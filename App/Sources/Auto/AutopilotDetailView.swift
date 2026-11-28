@@ -2,14 +2,16 @@ import MulticaKit
 import SwiftUI
 import UIKit
 
-/// One autopilot: status, prompt, triggers and run history, with Run Now,
-/// Edit and Delete for people who may change it.
+/// One autopilot: status, prompt, triggers, webhook deliveries, run
+/// history, subscribers and access, with Run Now, Edit and Delete for
+/// people who may change it.
 struct AutopilotDetailView: View {
     @Environment(WorkspaceSession.self) private var session
     @Environment(\.dismiss) private var dismiss
     let autopilotID: String
     let list: AutopilotsStore
     @State private var store: AutopilotDetailStore?
+    @State private var deliveries: WebhookDeliveriesStore?
     @State private var showEdit = false
     @State private var confirmDelete = false
     @State private var triggerSheet: TriggerSheet?
@@ -34,13 +36,21 @@ struct AutopilotDetailView: View {
                 store = AutopilotDetailStore(api: session.api, autopilotID: autopilotID, initial: initial) { changed in
                     list.detailChanged(id: id, to: changed)
                 }
+                deliveries = WebhookDeliveriesStore(api: session.api, autopilotID: autopilotID)
             }
             await store?.refresh()
+            // The first load waits for the triggers (onChange below).
+            if store?.hasWebhook == true, deliveries?.isLoaded == true { await deliveries?.refresh() }
         }
         .onRealtimeEvent(session) { event in
             await store?.apply(event)
+            if store?.hasWebhook == true { await deliveries?.apply(event) }
         } onReconnect: {
             await store?.refresh()
+            if store?.hasWebhook == true { await deliveries?.refresh() }
+        }
+        .onChange(of: store?.hasWebhook) { _, hasWebhook in
+            if hasWebhook == true, deliveries?.isLoaded == false { Task { await deliveries?.refresh() } }
         }
         .onChange(of: store?.isDeleted) { _, deleted in
             if deleted == true { dismiss() }
@@ -65,9 +75,19 @@ struct AutopilotDetailView: View {
                 }
             }
             triggers(store, autopilot)
+            if store.hasWebhook, let deliveries {
+                WebhookDeliveriesSection(store: deliveries, canWrite: store.canWrite)
+            }
+            AutopilotSubscribersSection(store: store, autopilot: autopilot)
+            if store.accessListSupported {
+                AutopilotAccessSection(store: store, autopilot: autopilot)
+            }
             runs(store, autopilot)
         }
-        .refreshable { await store.refresh() }
+        .refreshable {
+            await store.refresh()
+            if store.hasWebhook { await deliveries?.refresh() }
+        }
         .toolbar { toolbar(store, autopilot) }
         .sheet(isPresented: $showEdit) {
             AutopilotFormView(mode: .edit(autopilot)) { draft in await store.save(draft) }
@@ -206,6 +226,12 @@ struct TriggerRow: View {
                 if let subtitle {
                     Text(subtitle).font(.caption).foregroundStyle(.secondary)
                 }
+                if trigger.kind == .webhook {
+                    Label(filterSummary, systemImage: "line.3.horizontal.decrease")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                }
                 if trigger.kind == .webhook, let webhookURL {
                     Text(webhookURL.absoluteString)
                         .font(.caption.monospaced())
@@ -259,6 +285,15 @@ struct TriggerRow: View {
         return trigger.kind.title
     }
 
+    /// What the webhook accepts: every event, or its first rules.
+    private var filterSummary: String {
+        let filters = trigger.eventFilters
+        guard !filters.isEmpty else { return String(localized: "Accepts all events") }
+        var text = filters.prefix(3).map(\.summary).joined(separator: "; ")
+        if filters.count > 3 { text += " +\(filters.count - 3)" }
+        return text
+    }
+
     private var subtitle: String? {
         var parts: [String] = []
         if trigger.label?.isEmpty == false, let schedule = trigger.schedule { parts.append(schedule.summary()) }
@@ -267,9 +302,6 @@ struct TriggerRow: View {
             parts.append(String(localized: "Off"))
         } else if trigger.kind == .schedule, autopilotActive, let next = trigger.nextRunAt {
             parts.append(String(localized: "Next \(next.relative)"))
-        }
-        if trigger.kind == .webhook, trigger.eventFilterCount > 0 {
-            parts.append(String(localized: "\(trigger.eventFilterCount) event filters"))
         }
         if let fired = trigger.lastFiredAt { parts.append(String(localized: "Fired \(fired.relative)")) }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")

@@ -1,12 +1,18 @@
 import Foundation
 import Observation
 
-/// One autopilot page: the autopilot, its triggers and its run history.
+/// One autopilot page: the autopilot, its triggers, run history,
+/// subscribers and access list.
 @MainActor
 @Observable
 public final class AutopilotDetailStore {
     public private(set) var autopilot: LoadState<Autopilot>
     public private(set) var triggers: [AutopilotTrigger] = []
+    /// Members granted edit and run access, beyond those who always have it.
+    public private(set) var collaborators: [AutopilotCollaborator] = []
+    /// False until a detail answer carries the access list (older servers don't).
+    public private(set) var accessListSupported = false
+    public private(set) var isChangingAccess = false
     public private(set) var runs: [AutopilotRun] = []
     public private(set) var runsLoaded = false
     public private(set) var isRunning = false
@@ -34,6 +40,12 @@ public final class AutopilotDetailStore {
 
     public var canWrite: Bool { autopilot.value?.isWritable ?? false }
     public var canRunNow: Bool { canWrite && autopilot.value?.status == .active && !isRunning }
+    /// Grant and revoke access: narrower than write.
+    public var canManageAccess: Bool { autopilot.value?.canChangeAccess ?? false }
+    /// Whether there are webhook deliveries to show.
+    public var hasWebhook: Bool { triggers.contains { $0.kind == .webhook } }
+    public var subscriberIDs: [String] { autopilot.value?.subscriberIDs ?? [] }
+    public func isSubscribed(_ userID: String) -> Bool { subscriberIDs.contains(userID) }
 
     // MARK: Loading
 
@@ -44,6 +56,10 @@ public final class AutopilotDetailStore {
             let detail = try await api.autopilot(id: autopilotID)
             triggers = detail.triggers.sorted { $0.createdAt < $1.createdAt }
             triggersLoaded = true
+            if let collaborators = detail.collaborators {
+                self.collaborators = collaborators
+                accessListSupported = true
+            }
             // The detail omits list-only fields; keep or derive them.
             autopilot = .loaded(merged(detail.autopilot))
         } catch is CancellationError {
@@ -141,6 +157,63 @@ public final class AutopilotDetailStore {
         }
     }
 
+    // MARK: Subscribers
+
+    /// Replaces the subscriber list at once; reverts if the server refuses.
+    public func setSubscribers(_ userIDs: [String]) async {
+        guard let current = autopilot.value else { return }
+        var unique: [String] = []
+        for id in userIDs where !unique.contains(id) { unique.append(id) }
+        guard unique != current.subscriberIDs else { return }
+        let previous = current.subscribers
+        autopilot = .loaded(with(current) { $0.subscribers = unique.map { AutopilotSubscriber(userID: $0) } })
+        do {
+            publish(merged(try await api.setAutopilotSubscribers(id: autopilotID, userIDs: unique)))
+        } catch {
+            if let now = autopilot.value { autopilot = .loaded(with(now) { $0.subscribers = previous }) }
+            mutationError = error.userMessage
+        }
+    }
+
+    public func addSubscriber(_ userID: String) async {
+        await setSubscribers(subscriberIDs + [userID])
+    }
+
+    public func removeSubscriber(_ userID: String) async {
+        await setSubscribers(subscriberIDs.filter { $0 != userID })
+    }
+
+    // MARK: Access
+
+    /// Grants edit and run access; shown at once, reverted on refusal.
+    public func grantAccess(to userID: String) async {
+        guard canManageAccess, !collaborators.contains(where: { $0.userID == userID }) else { return }
+        let previous = collaborators
+        collaborators.append(AutopilotCollaborator(userID: userID, createdAt: .now))
+        isChangingAccess = true
+        defer { isChangingAccess = false }
+        do {
+            collaborators = try await api.grantAutopilotAccess(id: autopilotID, userID: userID)
+        } catch {
+            collaborators = previous
+            mutationError = error.userMessage
+        }
+    }
+
+    public func revokeAccess(from userID: String) async {
+        guard canManageAccess else { return }
+        let previous = collaborators
+        collaborators.removeAll { $0.userID == userID }
+        isChangingAccess = true
+        defer { isChangingAccess = false }
+        do {
+            collaborators = try await api.revokeAutopilotAccess(id: autopilotID, userID: userID)
+        } catch {
+            collaborators = previous
+            mutationError = error.userMessage
+        }
+    }
+
     // MARK: Triggers
 
     @discardableResult
@@ -149,13 +222,16 @@ public final class AutopilotDetailStore {
     }
 
     @discardableResult
-    public func addWebhook(label: String? = nil) async -> Bool {
-        await addTrigger(kind: .webhook, schedule: nil, label: label)
+    public func addWebhook(label: String? = nil, eventFilters: [WebhookEventFilter] = []) async -> Bool {
+        await addTrigger(kind: .webhook, schedule: nil, label: label, eventFilters: eventFilters)
     }
 
-    private func addTrigger(kind: AutopilotTriggerKind, schedule: AutopilotSchedule?, label: String?) async -> Bool {
+    private func addTrigger(
+        kind: AutopilotTriggerKind, schedule: AutopilotSchedule?, label: String?, eventFilters: [WebhookEventFilter] = []
+    ) async -> Bool {
         do {
-            let trigger = try await api.createAutopilotTrigger(autopilotID: autopilotID, kind: kind, schedule: schedule, label: label)
+            let trigger = try await api.createAutopilotTrigger(
+                autopilotID: autopilotID, kind: kind, schedule: schedule, label: label, eventFilters: eventFilters)
             triggers.append(trigger)
             await refreshAutopilotOnly()
             return true
@@ -165,12 +241,16 @@ public final class AutopilotDetailStore {
         }
     }
 
-    /// Saves a schedule and label edit. `label` nil leaves it unchanged; empty clears it.
+    /// Saves a schedule, label or event filter edit. `label` nil leaves it
+    /// unchanged and empty clears it; `eventFilters` nil leaves them and
+    /// empty accepts every event.
     @discardableResult
-    public func updateTrigger(_ trigger: AutopilotTrigger, schedule: AutopilotSchedule?, label: String?) async -> Bool {
+    public func updateTrigger(
+        _ trigger: AutopilotTrigger, schedule: AutopilotSchedule?, label: String?, eventFilters: [WebhookEventFilter]? = nil
+    ) async -> Bool {
         do {
             let updated = try await api.updateAutopilotTrigger(
-                autopilotID: autopilotID, triggerID: trigger.id, schedule: schedule, label: label)
+                autopilotID: autopilotID, triggerID: trigger.id, schedule: schedule, label: label, eventFilters: eventFilters)
             replaceTrigger(updated)
             await refreshAutopilotOnly()
             return true
@@ -252,6 +332,8 @@ public final class AutopilotDetailStore {
         if result.nextRunAt == nil { result.nextRunAt = current.nextRunAt }
         if result.lastRunStatus == nil { result.lastRunStatus = current.lastRunStatus }
         if result.canWrite == nil { result.canWrite = current.canWrite }
+        if result.canManageAccess == nil { result.canManageAccess = current.canManageAccess }
+        if result.subscribers == nil { result.subscribers = current.subscribers }
         return result
     }
 
