@@ -38,10 +38,10 @@ Status: ✅ built · 🟡 partial · ⬜ to do
 | --- | --- | --- |
 | Inbox (list, filters, mark read, archive) | Plain `List`, unread dot, leading swipe = read, trailing swipe = archive (tap to confirm), filter `Menu` | ✅ |
 | Inbox snooze / snoozed / archived | Swipe action → snooze `Menu` (later today, tomorrow, next week, custom date); segmented filter | ⬜ |
-| All issues: board and list layouts | List grouped by status with collapsible sections; board as horizontally paged columns on iPad; layout toggle in toolbar | 🟡 |
-| Issue filters, sort, display options | Filter sheet (`Form` with pickers and toggles), sort `Menu`, active filters as tokens in `.searchable` | ⬜ |
+| All issues: board and list layouts | List grouped by status; board as horizontally paged status columns (one per page on iPhone, three on iPad); layout picker in the view menu | ✅ |
+| Issue filters, sort, display options | Filter sheet (`Form` with pickers and toggles), sort `Menu`, active filters as tokens in `.searchable` | ✅ |
 | My work / Working / Subscribed | Built-in views in the Work sidebar | ✅ |
-| Saved views (list, create, edit) | Views section in Work; create/edit `Form` sheet | ⬜ |
+| Saved views (list, create, edit) | Views section in Work; create/edit `Form` sheet | ✅ |
 | Issue detail | Scrolling detail: title, property chips (`Menu` pickers), Markdown description, sub-issues, relations, activity | ✅ |
 | Issue edit title / description | Inline edit mode with a Markdown toolbar above the keyboard | ✅ |
 | Sub-issues and stages | Section with progress ring; add via sheet; reorder with `EditButton` | ✅ |
@@ -61,8 +61,8 @@ Status: ✅ built · 🟡 partial · ⬜ to do
 | Project create / edit, resources | `Form` sheet: title, icon, description, status, priority, lead, dates, access and members; resources section with swipe to remove and an add sheet (GitHub repo with branch, or a local folder on a chosen machine) | ✅ |
 | Project archive / restore, subscribe, delete | Toolbar menu; archive asks first when issues are open or autopilots would pause; completing a project offers to archive it | ✅ |
 | Project workflow | Workflow picker | ⬜ |
-| Pins | Pinned section at the top of Work | ⬜ |
-| Search | Global search sheet across issues and projects, recent searches | ⬜ |
+| Pins | Pinned section at the top of Work | ✅ |
+| Search | Global search sheet across issues and projects, recent searches | ✅ |
 
 ### Chat
 

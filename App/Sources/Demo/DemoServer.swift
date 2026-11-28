@@ -12,7 +12,9 @@
         func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
             let method = request.httpMethod ?? "GET"
             let path = request.url?.path ?? ""
-            let body = DemoData.response(method: method, path: path) ?? "{}"
+            let body =
+                DemoWork.response(method: method, path: path, body: request.httpBody)
+                ?? DemoData.response(method: method, path: path) ?? "{}"
             let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
             return (Data(body.utf8), response)
         }
