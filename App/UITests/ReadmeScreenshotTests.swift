@@ -13,13 +13,9 @@ final class ReadmeScreenshotTests: XCTestCase {
         continueAfterFailure = true
     }
 
-    override func tearDown() {
-        XCUIDevice.shared.appearance = .light
-        super.tearDown()
-    }
-
     @MainActor
     func testReadmeScreens() {
+        defer { XCUIDevice.shared.appearance = .light }
         // Portrait: the simulator crops landscape screenshots.
         if UIDevice.current.userInterfaceIdiom == .pad {
             tour(appearance: .light, prefix: "readme-ipad", showSidebar: true)
