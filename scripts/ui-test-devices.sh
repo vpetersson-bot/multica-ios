@@ -63,7 +63,7 @@ for entry in "${CLASSES[@]}"; do
       -project App/Multica.xcodeproj -scheme Multica -derivedDataPath build \
       -destination "id=$udid" -only-testing:MulticaUITests \
       -retry-tests-on-failure -test-iterations 2 \
-      -resultBundlePath "results/$label.xcresult" 2>&1 | tee "results/$label.log" | xcbeautify --renderer github-actions; then
+      -resultBundlePath "results/$label.xcresult" -quiet 2>&1 | tee "results/$label.log"; then
     summary+="| $label | $name | ✅ |\n"
   else
     failures+=("$label")
