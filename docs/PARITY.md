@@ -79,7 +79,8 @@
 | Feature | Status |
 | --- | --- |
 | Team tab: agents, squads, members, skills, runtimes, usage | ✅ |
-| Autopilots: list, pause/resume, run now | 🟡 |
+| Autopilots: list, create, edit, delete, pause/resume, run now, triggers (schedule, webhook), run history | ✅ |
+| Autopilot subscribers, access list, webhook event filters and deliveries | ⬜ |
 | Settings: profile and avatar, preferences, appearance, notifications, keyboard shortcuts, API tokens | ✅ |
 | Settings: workspace general, leave and delete, members, roles, invitations, invite links, billing summary | ✅ |
 | Settings: workflows and hand-offs, statuses, labels, custom properties, quick actions | ✅ |
@@ -88,4 +89,5 @@
 | Agents: create (manual and AI-assisted), edit, instructions, skills, env, custom args, runtime binding, archive/restore | ✅ |
 | Runtimes, skills, squads | ✅ |
 | Runtime profiles and sharing | ⬜ |
-| Docs (knowledge base) | ⬜ |
+| Docs (knowledge base): folders, search, view, edit, move, delete, history, restore | ✅ |
+| Docs live co-editing and comment threads | ⬜ |
