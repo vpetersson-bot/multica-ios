@@ -20,6 +20,8 @@ struct IssueDetailView: View {
     @State private var titleDraft = ""
     @State private var descriptionDraft: String?
     @State private var descriptionAttachmentIDs: [String] = []
+    @State private var scrollPosition = ScrollPosition(edge: .top)
+    @State private var awayFromBottom = false
     @FocusState private var composerFocused: Bool
     @FocusState private var titleFocused: Bool
 
@@ -80,20 +82,22 @@ struct IssueDetailView: View {
                 .padding()
             }
             .scrollDismissesKeyboard(.interactively)
+            .scrollPosition($scrollPosition)
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                geometry.visibleRect.maxY < geometry.contentSize.height - 160
+            } action: { _, away in
+                withAnimation(.snappy) { awayFromBottom = away }
+            }
             .refreshable { await store.refresh() }
             .safeAreaInset(edge: .bottom) {
-                if canEdit {
-                    CommentComposer(
-                        text: $draft, replyTo: $replyTo, attachments: $draftAttachments, isSending: store.isSendingComment,
-                        focused: $composerFocused,
-                        upload: { file in await store.upload(file.data, filename: file.filename, contentType: file.contentType) }
-                    ) {
-                        let body = CommentComposer.postBody(text: draft, attachments: draftAttachments)
-                        if await store.addComment(body, parentID: replyTo?.id, attachmentIDs: draftAttachments.map(\.id)) {
-                            draft = ""
-                            draftAttachments = []
-                            replyTo = nil
-                        }
+                VStack(alignment: .trailing, spacing: 8) {
+                    if awayFromBottom {
+                        jumpToLatestButton
+                            .padding(.trailing)
+                            .transition(.scale.combined(with: .opacity))
+                    }
+                    if canEdit {
+                        composer(store)
                     }
                 }
             }
@@ -234,6 +238,43 @@ struct IssueDetailView: View {
         }
     }
 
+    private func composer(_ store: IssueDetailStore) -> some View {
+        CommentComposer(
+            text: $draft, replyTo: $replyTo, attachments: $draftAttachments, isSending: store.isSendingComment,
+            focused: $composerFocused,
+            upload: { file in await store.upload(file.data, filename: file.filename, contentType: file.contentType) }
+        ) {
+            let body = CommentComposer.postBody(text: draft, attachments: draftAttachments)
+            if await store.addComment(body, parentID: replyTo?.id, attachmentIDs: draftAttachments.map(\.id)) {
+                draft = ""
+                draftAttachments = []
+                replyTo = nil
+            }
+        }
+    }
+
+    /// Floats above the composer once the reader scrolls up from the latest
+    /// comments; ⌘↓ does the same with a hardware keyboard.
+    private var jumpToLatestButton: some View {
+        Button("Jump to Latest", systemImage: "arrow.down") { jumpToLatest() }
+            .labelStyle(.iconOnly)
+            .font(.body.weight(.semibold))
+            .frame(width: 40, height: 40)
+            .background(.regularMaterial, in: Circle())
+            .overlay(Circle().strokeBorder(.separator))
+            .shadow(color: .black.opacity(0.12), radius: 6, y: 2)
+            .keyboardShortcut(.downArrow, modifiers: .command)
+            .accessibilityIdentifier("issue.jump-to-latest")
+    }
+
+    private func jumpToLatest() {
+        withAnimation(.smooth) { scrollPosition.scrollTo(edge: .bottom) }
+    }
+
+    private func jumpToTop() {
+        withAnimation(.smooth) { scrollPosition.scrollTo(edge: .top) }
+    }
+
     private func actionsMenu(_ issue: MulticaKit.Issue, store: IssueDetailStore) -> some View {
         Menu {
             if canEdit {
@@ -252,6 +293,10 @@ struct IssueDetailView: View {
                     }
                     Button("Start Date…", systemImage: "calendar.badge.clock") { editingStartDate = true }
                 }
+            }
+            Section {
+                Button("Jump to Latest", systemImage: "arrow.down.to.line") { jumpToLatest() }
+                Button("Jump to Top", systemImage: "arrow.up.to.line") { jumpToTop() }
             }
             Section {
                 ShareLink(item: issue.identifier + " " + issue.title)
