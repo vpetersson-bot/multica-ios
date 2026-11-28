@@ -7,7 +7,7 @@
     enum DemoSettings {
         static func response(method: String, path: String) -> String? {
             switch (method, path) {
-            case ("GET", "/api/config"): return #"{"feature_flags":{"plugins_v1":true,"billing_workspace_subscriptions":true}}"#
+            case ("GET", "/api/config"): return #"{"feature_flags":{"plugins_v1":true,"billing_workspace_subscriptions":true,"docs_v1":true}}"#
             case ("GET", "/api/notification-preferences"): return #"{"workspace_id":"ws-1","preferences":{"reactions":"muted"}}"#
             case ("GET", "/api/tokens"): return tokens
             case ("GET", "/api/workspaces/ws-1/invitations"): return invitations

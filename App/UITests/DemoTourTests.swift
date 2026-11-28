@@ -73,11 +73,13 @@ final class DemoTourTests: XCTestCase {
         XCTAssertTrue(find(app, "Coding Agent").waitForExistence(timeout: 10))
         snapshot(app, named: "08-team")
         visitAgentProfile(app)
+        visitDocs(app)
         visitTeamScreens(app)
 
         tapTab(app, "Auto")
         XCTAssertTrue(find(app, "Nightly triage").waitForExistence(timeout: 10))
         snapshot(app, named: "09-autopilots")
+        visitAutopilot(app)
 
         app.buttons["Account"].firstMatch.tap()
         app.buttons["Settings"].firstMatch.tap()
@@ -212,6 +214,42 @@ final class DemoTourTests: XCTestCase {
             attempts += 1
         }
         return element
+    }
+
+    /// Team → Docs: a folder, a doc and its editor.
+    @MainActor
+    private func visitDocs(_ app: XCUIApplication) {
+        teamLink(app, "Docs").tap()
+        XCTAssertTrue(find(app, "Welcome to Acme Docs").waitForExistence(timeout: 10))
+        snapshot(app, named: "08i-docs")
+        find(app, "Engineering").tap()
+        XCTAssertTrue(find(app, "iOS release checklist").waitForExistence(timeout: 10))
+        find(app, "iOS release checklist").tap()
+        XCTAssertTrue(find(app, "Before TestFlight").waitForExistence(timeout: 10))
+        snapshot(app, named: "08j-doc")
+        app.buttons["Edit"].firstMatch.tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "doc-editor").firstMatch.waitForExistence(timeout: 10))
+        snapshot(app, named: "08k-doc-edit")
+        app.navigationBars.buttons["Cancel"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Edit"].waitForExistence(timeout: 10))
+        goBack(app)
+        goBack(app)
+        goBack(app)
+    }
+
+    /// Auto → autopilot detail with triggers and runs, then the trigger editor.
+    @MainActor
+    private func visitAutopilot(_ app: XCUIApplication) {
+        find(app, "Nightly triage").tap()
+        XCTAssertTrue(find(app, "Bug form").waitForExistence(timeout: 10))
+        snapshot(app, named: "09b-autopilot")
+        let addTrigger = scrollTo(app, "Add Trigger")
+        snapshot(app, named: "09c-autopilot-runs")
+        addTrigger.tap()
+        XCTAssertTrue(app.navigationBars["New Trigger"].waitForExistence(timeout: 10))
+        snapshot(app, named: "09d-trigger-editor")
+        app.navigationBars["New Trigger"].buttons["Cancel"].tap()
+        goBack(app)
     }
 
     /// The project page's other segments and its edit form.
