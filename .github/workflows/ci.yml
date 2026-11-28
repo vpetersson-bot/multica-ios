@@ -23,13 +23,22 @@ jobs:
       - name: swift-format
         run: swift format lint --strict --recursive Package.swift Sources Tests App/Sources App/Tests App/UITests
 
-  actionlint:
-    name: Lint workflows
+  official-actions:
+    name: Official actions only
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: actionlint
-        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:latest -color
+      - name: Every step uses a GitHub-owned action
+        run: |
+          # Only actions published by GitHub (actions/*) or local ones (./) are
+          # allowed; no third-party actions or docker:// action images.
+          bad=$(grep -rnE '^\s*(-\s*)?uses:' .github/workflows \
+            | grep -vE 'uses:\s*["'"'"']?(actions/[A-Za-z0-9._-]+@|\./)' || true)
+          if [ -n "$bad" ]; then
+            echo "::error::Only official actions/* actions are allowed:"
+            echo "$bad"
+            exit 1
+          fi
 
   kit-linux:
     name: MulticaKit · Linux
@@ -103,7 +112,7 @@ jobs:
       - name: Select latest Xcode
         run: sudo xcode-select -s "$(find /Applications -maxdepth 1 -name 'Xcode_*.app' | sort -V | tail -1)"
       - name: Install tools
-        run: brew install xcodegen xcbeautify
+        run: brew install xcodegen
       - name: Generate project
         run: xcodegen generate --spec App/project.yml
       - name: Build for testing
@@ -115,7 +124,7 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
-            2>&1 | tee xcodebuild.log | xcbeautify --renderer github-actions
+            -quiet 2>&1 | tee xcodebuild.log
       - name: Show compiler errors
         if: failure()
         run: |
@@ -128,8 +137,7 @@ jobs:
             | jq -r '[.devices | to_entries[] | select(.key | test("iOS")) | .value[] | select(.name | test("^iPhone"))] | last | .udid')
           xcodebuild test-without-building \
             -project App/Multica.xcodeproj -scheme Multica -derivedDataPath build \
-            -destination "id=$udid" -only-testing:MulticaTests \
-            2>&1 | xcbeautify --renderer github-actions
+            -destination "id=$udid" -only-testing:MulticaTests -quiet
       - name: UI tests on every supported ${{ matrix.family }} screen class
         run: scripts/ui-test-devices.sh ${{ matrix.family }}
       - name: Upload screenshots

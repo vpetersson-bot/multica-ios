@@ -74,10 +74,11 @@ GitHub Actions runs on every push and pull request:
 
 | Job | What it checks |
 | --- | --- |
-| Lint | `swift format` in strict mode, `actionlint` |
+| Lint | `swift format` in strict mode |
+| Official actions only | Fails if a workflow uses any action not published by GitHub (`actions/*`) |
 | MulticaKit · Linux | Build with warnings as errors, run the test suite |
 | MulticaKit · macOS | Run the test suite with code coverage |
-| Self-hosted server integration | Starts the official self-hosted Docker stack, signs in, and runs the integration suite against its API and web origins |
+| Self-hosted Multica server | Starts the official self-hosted Docker stack, signs in, and runs the integration suite against its API and web origins |
 | iOS app · iPhone / iPad | Build once, run unit tests, then the UI suite (signed-in tour and landscape) on every supported iPhone and iPad screen class, with screenshots as artifacts |
 
 ## Design principles
