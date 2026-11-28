@@ -27,10 +27,10 @@ Status: ✅ built · 🟡 partial · ⬜ to do
 | Web screen | iOS design | Status |
 | --- | --- | --- |
 | Login (email → code) | Two-step `Form` with code autofill; disclosure for a self-hosted server | ✅ |
-| Google sign-in | `ASWebAuthenticationSession` | ⬜ |
-| Onboarding / welcome | Paged welcome, then create or join a workspace | ⬜ |
-| Create workspace | `Form` sheet: name, slug, issue prefix | ⬜ |
-| Invitations / join via link | List of pending invitations with Accept/Decline; universal link handling | ⬜ |
+| Google sign-in | `ASWebAuthenticationSession` on the web's desktop hand-off page; shown when the server offers Google | ✅ |
+| Onboarding / welcome | Optional "about you" questions, then invitations, invite link or a new workspace | ✅ |
+| Create workspace | `Form` sheet: name, URL (follows the name, server rules and reserved words), issue prefix | ✅ |
+| Invitations / join via link | Pending invitations with Accept/Decline in onboarding and the workspace list; join sheet for pasted or opened invite links | ✅ |
 
 ### Work
 
@@ -133,9 +133,13 @@ The web app has a settings sidebar. On iOS this is a grouped `Form` with the sam
 
 ## Platform features the web doesn't have
 
-- Push notifications for inbox items, with actions (mark read, reply)
-- Universal links: open `…/issues/ACME-123` in the app
-- Home Screen and Lock Screen widgets (inbox count, my open issues)
-- App Intents / Shortcuts: create issue, open inbox
+Details and server dependencies are in [PLATFORM.md](PLATFORM.md).
+
+- ✅ Local notifications for inbox items and agents going offline, with Mark as Read and Archive actions. Remote push is blocked on the server.
+- ✅ `multica://` links and web URLs (issues, projects, inbox, invites). Universal links are blocked on the server's `apple-app-site-association`.
+- ✅ Home Screen and Lock Screen widgets (inbox count, my open issues)
+- ✅ App Intents / Shortcuts: open inbox, my issues or an issue, new issue, unread and open-issue counts
+- ✅ English and Simplified Chinese
+- ⬜ TestFlight uploads: workflow ready, waiting for signing secrets ([RELEASING.md](RELEASING.md))
 - Handoff between iPhone, iPad and the web
 - Haptics on state changes, Dynamic Type and VoiceOver throughout

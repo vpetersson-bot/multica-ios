@@ -24,6 +24,14 @@ jobs:
       - name: swift-format
         run: swift format lint --strict --recursive Package.swift Sources Tests App/Sources App/Shared App/Widgets App/Tests App/UITests
 
+  localization:
+    name: Localization
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Every string is in a catalog and translated
+        run: python3 scripts/localization.py check
+
   official-actions:
     name: Official actions only
     runs-on: ubuntu-latest

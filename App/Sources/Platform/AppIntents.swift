@@ -74,8 +74,8 @@ struct UnreadCountIntent: AppIntent {
         guard let snapshot = WidgetSnapshot.load(from: SharedDefaults.store) else {
             return .result(value: 0, dialog: "Open Multica and sign in first.")
         }
-        let count = snapshot.inboxUnread
-        return .result(value: count, dialog: "You have \(count) unread notifications in \(snapshot.workspaceName).")
+        let count = snapshot.inboxUnread.formatted()
+        return .result(value: snapshot.inboxUnread, dialog: "You have \(count) unread notifications in \(snapshot.workspaceName).")
     }
 }
 
@@ -88,8 +88,8 @@ struct OpenIssueCountIntent: AppIntent {
         guard let snapshot = WidgetSnapshot.load(from: SharedDefaults.store) else {
             return .result(value: 0, dialog: "Open Multica and sign in first.")
         }
-        let count = snapshot.openIssueCount
-        return .result(value: count, dialog: "You have \(count) open issues in \(snapshot.workspaceName).")
+        let count = snapshot.openIssueCount.formatted()
+        return .result(value: snapshot.openIssueCount, dialog: "You have \(count) open issues in \(snapshot.workspaceName).")
     }
 }
 

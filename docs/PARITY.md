@@ -14,10 +14,15 @@
 | Tabs: Inbox · Work · Chat · Team · Auto, Settings from the account menu, iPad sidebar | ✅ | |
 | Realtime WebSocket (auth frame, heartbeat, jittered reconnect, refetch on reconnect) | ✅ | |
 | Pause socket in background, resume in foreground | ✅ | |
-| Google sign-in | ⬜ | |
-| Push notifications (APNs) | ⬜ | Needs server-side push-token registration |
-| Localization (string catalog, zh-Hans) | ⬜ | |
-| Universal links / deep links to issues | ⬜ | |
+| Google sign-in | ✅ | Through the web's desktop hand-off page |
+| Onboarding, create workspace, invitations, invite links | ✅ | |
+| Notifications for inbox items and agent offline alerts | ✅ | Local, from realtime and background refresh |
+| Remote push notifications (APNs) | ⬜ | Blocked: the server has no push-token API ([PLATFORM.md](PLATFORM.md)) |
+| Localization (string catalog, zh-Hans) | ✅ | Checked in CI |
+| Deep links (`multica://`, web URLs) to issues, projects, inbox, invites | ✅ | |
+| Universal links | ⬜ | Blocked: no `apple-app-site-association` on the server |
+| Widgets, App Intents and Shortcuts | ✅ | |
+| TestFlight from CI | 🟡 | Workflow ready; needs signing secrets ([RELEASING.md](RELEASING.md)) |
 
 ## Inbox
 
