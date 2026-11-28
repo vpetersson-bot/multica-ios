@@ -26,10 +26,14 @@
 
         static let projects: [String: String] = [
             "p1": #"""
-            {"id":"p1","workspace_id":"ws-1","title":"Mobile launch","description":"Ship the **native iOS client**: sign-in, inbox, issues and projects.","icon":"📱","status":"in_progress","priority":"high","visibility":"workspace","lead_type":"member","lead_id":"u1","creator_type":"member","creator_id":"u1","start_date":"2026-10-31","due_date":"2026-12-20","issue_count":7,"done_count":1,"resource_count":2,"progress":{"unit":"issues","scope":7,"completed":1,"started":3,"unstarted":3,"cancelled":0,"percent":14},"created_at":"2026-10-31T00:00:00Z","updated_at":"2026-11-28T08:00:00Z","last_activity_at":"2026-11-28T08:40:00Z"}
+            {"id":"p1","workspace_id":"ws-1","title":"Mobile launch","description":"Ship the **native iOS client**: sign-in, inbox, issues and projects.","icon":"📱","status":"in_progress","priority":"high","visibility":"workspace","lead_type":"member","lead_id":"u1","creator_type":"member","creator_id":"u1","workflow_id":"wf2","start_date":"2026-10-31","due_date":"2026-12-20","issue_count":7,"done_count":1,"resource_count":2,"progress":{"unit":"issues","scope":7,"completed":1,"started":3,"unstarted":3,"cancelled":0,"percent":14},"created_at":"2026-10-31T00:00:00Z","updated_at":"2026-11-28T08:00:00Z","last_activity_at":"2026-11-28T08:40:00Z"}
             """#,
             "p2": #"""
             {"id":"p2","workspace_id":"ws-1","title":"Onboarding revamp","icon":"🚀","status":"planned","priority":"medium","visibility":"private","issue_count":4,"done_count":0,"progress":{"unit":"issues","scope":4,"completed":0,"started":0,"unstarted":4,"cancelled":0,"percent":0},"created_at":"2026-11-01T00:00:00Z","updated_at":"2026-11-27T08:00:00Z"}
+            """#,
+            // Private, and the owner is not on its list until they join from Settings.
+            "p4": #"""
+            {"id":"p4","workspace_id":"ws-1","title":"Payroll migration","icon":"💼","status":"in_progress","priority":"medium","visibility":"private","lead_type":"member","lead_id":"u2","creator_type":"member","creator_id":"u2","issue_count":3,"done_count":1,"progress":{"unit":"issues","scope":3,"completed":1,"started":1,"unstarted":1,"cancelled":0,"percent":33},"created_at":"2026-11-10T00:00:00Z","updated_at":"2026-11-26T08:00:00Z"}
             """#,
             "p3": #"""
             {"id":"p3","workspace_id":"ws-1","title":"Legacy web app","icon":"🗄️","status":"completed","priority":"low","visibility":"workspace","issue_count":9,"done_count":9,"progress":{"unit":"issues","scope":9,"completed":9,"started":0,"unstarted":0,"cancelled":0,"percent":100},"archived_at":"2026-11-20T10:00:00Z","archived_by_type":"member","archived_by_id":"u2","created_at":"2026-06-01T00:00:00Z","updated_at":"2026-11-20T10:00:00Z"}

@@ -75,6 +75,36 @@ extension APIClient {
         try await perform("DELETE", "/api/projects/\(projectID)/resources/\(resourceID)")
     }
 
+    // MARK: Workflow
+
+    /// What switching to `workflowID` (nil for Default) would do to the project's issues. Changes nothing.
+    public func dryRunProjectWorkflow(projectID: String, workflowID: String?) async throws -> WorkflowMappingPlan {
+        let response: ProjectWorkflowDryRun = try await post(
+            "/api/projects/\(projectID)/workflow", body: SetProjectWorkflowRequest(workflowID: workflowID, dryRun: true))
+        return response.plan
+    }
+
+    /// Switches the workflow, moving issues on statuses it lacks as `statusMapping` says.
+    /// Admins and the project's member lead only.
+    public func setProjectWorkflow(projectID: String, workflowID: String?, statusMapping: [IssueStatus: IssueStatus]? = nil)
+        async throws -> ProjectWorkflowSwitchResult
+    {
+        try await post(
+            "/api/projects/\(projectID)/workflow",
+            body: SetProjectWorkflowRequest(workflowID: workflowID, statusMapping: statusMapping, dryRun: false))
+    }
+
+    // MARK: Owner access to private projects
+
+    /// Workspace owners only: every private project with its members, joined or not.
+    public func privateProjects() async throws -> [PrivateProjectOverview] {
+        let list: PrivateProjectOverviewList = try await get("/api/projects/private")
+        return list.projects
+    }
+
+    /// A workspace owner adds themselves to a private project.
+    public func joinPrivateProject(id: String) async throws -> Project { try await post("/api/projects/\(id)/join") }
+
     /// The workspace's registered runtimes; local ones name the machines folders live on.
     public func runtimes() async throws -> [RuntimeSummary] { try await get("/api/runtimes") }
 }

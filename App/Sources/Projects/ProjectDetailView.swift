@@ -14,13 +14,17 @@ enum ProjectTab: String, CaseIterable, Hashable {
     }
 }
 
-/// A project: Overview / Issues / Activity, with edit, archive, restore,
-/// subscribe and delete in the toolbar.
+/// A project: Overview / Issues / Activity, with edit, pin, workflow,
+/// archive, restore, subscribe and delete in the toolbar.
 struct ProjectDetailView: View {
     @Environment(WorkspaceSession.self) private var session
     @Environment(WorkspaceDirectory.self) private var directory
     @Environment(\.dismiss) private var dismiss
+    /// Only the Work tab provides pins; elsewhere the pin action is left out.
+    @Environment(PinsStore.self) private var pins: PinsStore?
     @State private var store: ProjectDetailStore?
+    @State private var workflows: ProjectWorkflowStore?
+    @State private var showWorkflow = false
     @State private var issues: IssueListStore?
     @State private var issueFilter: ProjectBreakdownRow?
     @State private var tab: ProjectTab = .overview
@@ -43,10 +47,15 @@ struct ProjectDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task {
             if store == nil {
-                store = ProjectDetailStore(api: session.api, projectID: project.id, initial: project)
+                let detail = ProjectDetailStore(api: session.api, projectID: project.id, initial: project)
+                store = detail
+                workflows = ProjectWorkflowStore(api: session.api) { [weak detail] in detail?.adopt($0) }
                 makeIssueStore(filter: nil)
             }
-            await store?.refresh()
+            guard let store, let workflows else { return }
+            async let detail: Void = store.refresh()
+            async let workflowList: Void = workflows.refresh()
+            _ = await (detail, workflowList)
         }
     }
 
@@ -59,6 +68,11 @@ struct ProjectDetailView: View {
         return dialogs(page, store: store, project: current)
             .refreshable { await store.refresh() }
             .onRealtimeEvent(session, perform: store.apply, onReconnect: store.refresh)
+            .onRealtimeEvent(session) { event in
+                await workflows?.apply(event)
+            } onReconnect: {
+                await workflows?.refresh()
+            }
             .errorAlert(Binding(get: { store.mutationError }, set: { if $0 == nil { store.clearError() } }))
     }
 
@@ -83,6 +97,8 @@ struct ProjectDetailView: View {
                             ProjectOverview(
                                 store: store, project: project, permissions: permissions,
                                 onStatusChange: { setStatus($0, store: store) },
+                                workflowName: workflows?.current(for: project)?.name,
+                                onOpenWorkflow: { showWorkflow = true },
                                 onFilter: { showIssues(filteredBy: $0) }, onShowActivity: { tab = .activity },
                                 onRestore: { Task { await restore(store) } })
                         }
@@ -115,8 +131,18 @@ struct ProjectDetailView: View {
                     ToolbarItem(placement: .primaryAction) { menu(store, project: current, permissions: permissions) }
                 }
             }
+            .sheet(isPresented: $showWorkflow) {
+                if let workflows {
+                    NavigationStack {
+                        ProjectWorkflowView(store: workflows, project: current)
+                            .toolbar {
+                                ToolbarItem(placement: .confirmationAction) { Button("Done") { showWorkflow = false } }
+                            }
+                    }
+                }
+            }
             .sheet(isPresented: $editing) {
-                ProjectFormView(mode: .edit(current, store: store), permissions: permissions) { _ in
+                ProjectFormView(mode: .edit(current, store: store), permissions: permissions, workflows: workflows) { _ in
                     Task { await directory.refresh() }
                 }
             }
@@ -163,11 +189,23 @@ struct ProjectDetailView: View {
             if permissions.canEdit && project.archivedAt == nil {
                 Button("New Issue", systemImage: "square.and.pencil") { showNewIssue = true }
             }
+            if let pins {
+                ProjectPinButton(pins: pins, projectID: project.id)
+            }
             Button(
                 store.isSubscribed ? "Unsubscribe" : "Subscribe",
                 systemImage: store.isSubscribed ? "bell.slash" : "bell"
             ) {
                 Task { await store.setSubscribed(!store.isSubscribed) }
+            }
+            if let workflow = workflows?.current(for: project) {
+                Divider()
+                Button {
+                    showWorkflow = true
+                } label: {
+                    Label("Workflow: \(workflow.name)", systemImage: "arrow.triangle.branch")
+                }
+                .accessibilityIdentifier("project-workflow")
             }
             if permissions.canEdit {
                 Divider()

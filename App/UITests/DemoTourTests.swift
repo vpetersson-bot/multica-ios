@@ -296,6 +296,19 @@ final class DemoTourTests: XCTestCase {
         snapshot(app, named: "05d-project-edit")
         app.navigationBars["Edit Project"].buttons["Cancel"].tap()
         app.segmentedControls.buttons["Overview"].firstMatch.tap()
+
+        // The project's workflow, and the confirmation a switch asks for.
+        app.buttons["project-menu"].firstMatch.tap()
+        app.buttons["project-workflow"].firstMatch.tap()
+        let defaultChoice = app.buttons["workflow-choice-wf1"].firstMatch
+        XCTAssertTrue(defaultChoice.waitForExistence(timeout: 10))
+        snapshot(app, named: "05e-project-workflow")
+        defaultChoice.tap()
+        let confirm = app.buttons["workflow-switch-confirm"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 10))
+        snapshot(app, named: "05f-project-workflow-switch")
+        app.buttons["Cancel"].firstMatch.tap()
+        app.buttons["Done"].firstMatch.tap()
     }
 
     /// A few settings pages, top to bottom: API tokens, members and

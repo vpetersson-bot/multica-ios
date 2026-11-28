@@ -34,6 +34,17 @@ struct WorkspaceGeneralView: View {
                 identity(workspace)
                 details
                 prefix(workspace)
+                if permissions.role == .owner {
+                    Section {
+                        NavigationLink {
+                            PrivateProjectsView()
+                        } label: {
+                            Label("Private Projects", systemImage: "lock")
+                        }
+                    } footer: {
+                        Text("See who is in each private project, and join one when you need to step in.")
+                    }
+                }
                 danger(workspace)
             }
         }

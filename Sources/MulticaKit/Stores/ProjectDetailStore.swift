@@ -223,6 +223,13 @@ public final class ProjectDetailStore {
         }
     }
 
+    /// Shows a newer copy of the project that another store got from the
+    /// server, such as after a workflow switch.
+    public func adopt(_ value: Project) {
+        guard value.id == projectID else { return }
+        setProject(value)
+    }
+
     public func clearError() { mutationError = nil }
 
     // MARK: Realtime

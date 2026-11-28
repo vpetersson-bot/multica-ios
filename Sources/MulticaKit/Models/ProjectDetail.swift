@@ -285,11 +285,14 @@ public struct CreateProjectRequest: Encodable, Sendable {
     public var memberIDs: [String]
     /// Attached in the same transaction as the project.
     public var resources: [CreateProjectResourceRequest]
+    /// The workflow to start with; nil (or the Default workflow) uses Default.
+    public var workflowID: String?
 
     public init(
         title: String, description: String? = nil, icon: String? = nil, status: ProjectStatus = .planned,
         priority: IssuePriority = .none, lead: ActorRef? = nil, startDate: String? = nil, dueDate: String? = nil,
-        visibility: ProjectVisibility = .workspace, memberIDs: [String] = [], resources: [CreateProjectResourceRequest] = []
+        visibility: ProjectVisibility = .workspace, memberIDs: [String] = [], resources: [CreateProjectResourceRequest] = [],
+        workflowID: String? = nil
     ) {
         self.title = title
         self.description = description
@@ -302,10 +305,12 @@ public struct CreateProjectRequest: Encodable, Sendable {
         self.visibility = visibility
         self.memberIDs = memberIDs
         self.resources = resources
+        self.workflowID = workflowID
     }
 
     enum CodingKeys: String, CodingKey {
         case title, description, icon, status, priority, visibility, resources
+        case workflowID = "workflow_id"
         case leadType = "lead_type"
         case leadID = "lead_id"
         case startDate = "start_date"
@@ -333,6 +338,7 @@ public struct CreateProjectRequest: Encodable, Sendable {
             try c.encode(memberIDs, forKey: .memberIDs)
         }
         if !resources.isEmpty { try c.encode(resources, forKey: .resources) }
+        try c.encodeIfPresent(workflowID.flatMap { $0.isEmpty ? nil : $0 }, forKey: .workflowID)
     }
 }
 

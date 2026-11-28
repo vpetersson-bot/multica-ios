@@ -2,7 +2,8 @@ import MulticaKit
 import SwiftUI
 
 /// Create or edit a project: title, icon, description, status, priority,
-/// lead, dates, access and members; repositories when creating.
+/// lead, dates, access and members; the workflow (picked when creating,
+/// switched from its own screen when editing); repositories when creating.
 struct ProjectFormView: View {
     enum Mode {
         case create
@@ -33,6 +34,9 @@ struct ProjectFormView: View {
     @State private var memberIDs: Set<String> = []
     @State private var initialMemberIDs: Set<String> = []
     @State private var repositories: [RepositoryDraft] = []
+    /// Nil starts the project on the Default workflow.
+    @State private var workflowID: String?
+    @State private var ownWorkflows: ProjectWorkflowStore?
     @State private var loaded = false
     @State private var isSaving = false
     @State private var confirmPublic = false
@@ -41,12 +45,22 @@ struct ProjectFormView: View {
 
     let mode: Mode
     var permissions: ProjectPermissions?
+    /// The project page's workflows, when it has them loaded.
+    var workflows: ProjectWorkflowStore?
     let onSave: (Project) -> Void
 
     private static let suggestedIcons = ["📁", "🚀", "📱", "🎨", "🐛", "📈", "🧪", "🛠️", "📚", "💡", "🔒", "🌐"]
 
     private var original: Project? {
         if case .edit(let project, _) = mode { return project }
+        return nil
+    }
+
+    private var workflowStore: ProjectWorkflowStore? { workflows ?? ownWorkflows }
+
+    /// The project being edited as the server last described it, so a workflow switch shows at once.
+    private var liveProject: Project? {
+        if case .edit(let project, let store) = mode { return store.project.value ?? project }
         return nil
     }
 
@@ -132,6 +146,8 @@ struct ProjectFormView: View {
 
                 accessSection
 
+                workflowSection
+
                 if original == nil { repositoriesSection }
 
                 if let errorMessage {
@@ -165,6 +181,10 @@ struct ProjectFormView: View {
             }
             .interactiveDismissDisabled(isDirty)
             .onAppear(perform: load)
+            .task {
+                if workflows == nil, ownWorkflows == nil { ownWorkflows = ProjectWorkflowStore(api: session.api) }
+                if let store = workflowStore, !store.isLoaded { await store.refresh() }
+            }
         }
     }
 
@@ -221,6 +241,39 @@ struct ProjectFormView: View {
                 )
             } else {
                 Text("Everyone in the workspace can see this project and its issues.")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var workflowSection: some View {
+        if let store = workflowStore, store.isLoaded {
+            Section {
+                if let live = liveProject {
+                    NavigationLink {
+                        ProjectWorkflowView(store: store, project: live)
+                    } label: {
+                        LabeledContent {
+                            Text(store.current(for: live)?.name ?? String(localized: "Default"))
+                        } label: {
+                            Label("Workflow", systemImage: "arrow.triangle.branch")
+                        }
+                    }
+                } else {
+                    Picker(selection: $workflowID) {
+                        ForEach(store.workflows) { workflow in
+                            Text(workflow.name).tag(workflow.isDefault ? nil : Optional(workflow.id))
+                        }
+                    } label: {
+                        Label("Workflow", systemImage: "arrow.triangle.branch")
+                    }
+                }
+            } footer: {
+                if original == nil {
+                    Text("The columns this project's issues move through and who picks them up at each step.")
+                } else {
+                    Text("Switching takes effect right away and may move issues to new statuses. It isn't part of Save.")
+                }
             }
         }
     }
@@ -313,7 +366,8 @@ struct ProjectFormView: View {
             title: trimmedTitle, description: description.trimmingCharacters(in: .whitespacesAndNewlines),
             icon: icon, status: status, priority: priority, lead: lead,
             startDate: hasStartDate ? DueDate.format(startDate) : nil, dueDate: hasDueDate ? DueDate.format(dueDate) : nil,
-            visibility: visibility, memberIDs: memberIDs.union(fixedMemberIDs).sorted(), resources: resources)
+            visibility: visibility, memberIDs: memberIDs.union(fixedMemberIDs).sorted(), resources: resources,
+            workflowID: workflowID)
         do {
             let project = try await session.api.createProject(request)
             onSave(project)

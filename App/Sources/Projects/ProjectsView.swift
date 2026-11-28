@@ -2,10 +2,12 @@ import MulticaKit
 import SwiftUI
 
 /// The projects page: scopes (all, active, closed, archived), sorting,
-/// search, create, and archive or restore from a swipe.
+/// search, create, pin from a leading swipe, and archive or restore from a trailing one.
 struct ProjectsView: View {
     @Environment(WorkspaceSession.self) private var session
     @Environment(WorkspaceDirectory.self) private var directory
+    /// Provided by the Work tab; without it there is nothing to pin to.
+    @Environment(PinsStore.self) private var pins: PinsStore?
     @State private var search = ""
     @State private var scope: ProjectScope = .all
     @State private var sort = ProjectSort.default
@@ -26,12 +28,19 @@ struct ProjectsView: View {
     var body: some View {
         List(projects) { project in
             NavigationLink(value: project) {
-                ProjectRow(project: project)
+                ProjectRow(project: project, isPinned: pins?.isPinned(.project, project.id) ?? false)
+            }
+            .swipeActions(edge: .leading) {
+                if let pins {
+                    ProjectPinButton(pins: pins, projectID: project.id)
+                        .tint(.orange)
+                }
             }
             .swipeActions(edge: .trailing) {
                 if canEdit { archiveButton(project) }
             }
             .contextMenu {
+                if let pins { ProjectPinButton(pins: pins, projectID: project.id) }
                 if canEdit { archiveButton(project) }
             }
         }
@@ -132,6 +141,7 @@ struct ProjectsView: View {
 struct ProjectRow: View {
     @Environment(WorkspaceDirectory.self) private var directory
     let project: Project
+    var isPinned = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -142,6 +152,10 @@ struct ProjectRow: View {
                     if project.visibility == .private {
                         Image(systemName: "lock.fill").font(.caption2).foregroundStyle(.secondary)
                             .accessibilityLabel("Private")
+                    }
+                    if isPinned {
+                        Image(systemName: "pin.fill").font(.caption2).foregroundStyle(.orange)
+                            .accessibilityLabel("Pinned")
                     }
                     if project.archivedAt != nil { ArchivedTag() }
                 }

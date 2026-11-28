@@ -11,6 +11,9 @@ struct ProjectOverview: View {
     let project: Project
     let permissions: ProjectPermissions
     let onStatusChange: (ProjectStatus) -> Void
+    /// Nil until the workspace's workflows load.
+    let workflowName: String?
+    let onOpenWorkflow: () -> Void
     let onFilter: (ProjectBreakdownRow) -> Void
     let onShowActivity: () -> Void
     let onRestore: () -> Void
@@ -140,6 +143,21 @@ struct ProjectOverview: View {
         }
         LabeledContent("Access") {
             Label(project.visibility.displayName, systemImage: project.visibility.systemImage)
+        }
+        if let workflowName {
+            Button(action: onOpenWorkflow) {
+                LabeledContent {
+                    HStack(spacing: 4) {
+                        Text(workflowName)
+                        Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+                    }
+                } label: {
+                    Label("Workflow", systemImage: "arrow.triangle.branch")
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("project-workflow-row")
         }
         if project.visibility == .private, !store.members.isEmpty {
             LabeledContent("Members", value: store.members.map(\.name).formatted(.list(type: .and, width: .short)))
