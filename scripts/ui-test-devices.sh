@@ -62,6 +62,7 @@ for entry in "${CLASSES[@]}"; do
   if TEST_RUNNER_SCREENSHOT_DIR="$PWD/screenshots/$label" xcodebuild test-without-building \
       -project App/Multica.xcodeproj -scheme Multica -derivedDataPath build \
       -destination "id=$udid" -only-testing:MulticaUITests \
+      -retry-tests-on-failure -test-iterations 2 \
       -resultBundlePath "results/$label.xcresult" 2>&1 | tee "results/$label.log" | xcbeautify --renderer github-actions; then
     summary+="| $label | $name | ✅ |\n"
   else

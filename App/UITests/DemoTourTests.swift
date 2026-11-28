@@ -36,7 +36,7 @@ final class DemoTourTests: XCTestCase {
         snapshot(app, named: "04b-working")
         goBackIfStacked(app)
 
-        find(app, "Mobile launch").tap()
+        scrollTo(app, "Mobile launch").tap()
         snapshot(app, named: "05-project")
         goBackIfStacked(app)
 
@@ -103,6 +103,19 @@ final class DemoTourTests: XCTestCase {
     private func goBackIfStacked(_ app: XCUIApplication) {
         let back = app.navigationBars.buttons["BackButton"]
         if back.waitForExistence(timeout: 2) { back.tap() }
+    }
+
+    /// Scrolls until an element below the fold is on screen; lists only
+    /// expose rows that are rendered, which matters on small iPhones.
+    @MainActor
+    private func scrollTo(_ app: XCUIApplication, _ text: String) -> XCUIElement {
+        let element = find(app, text)
+        var attempts = 0
+        while !element.isHittable && attempts < 6 {
+            app.swipeUp()
+            attempts += 1
+        }
+        return element
     }
 
     /// Matches any element whose label contains `text`; rows combine their
