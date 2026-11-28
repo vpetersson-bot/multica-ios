@@ -78,10 +78,11 @@
 
 | Feature | Status |
 | --- | --- |
-| Team tab: agents, squads, members (read-only) | 🟡 |
+| Team tab: agents, squads, members, skills, runtimes, usage | ✅ |
 | Autopilots: list, pause/resume, run now | 🟡 |
 | Profile editing, notification preferences | ⬜ |
-| Agents: create/edit, instructions, skills, env, runtime binding | ⬜ |
-| Runtimes, skills, autopilots, squads, labels, statuses, workflows | ⬜ |
+| Agents: create (manual and AI-assisted), edit, instructions, skills, env, custom args, runtime binding, archive/restore | ✅ |
+| Runtimes, skills, squads | ✅ |
+| Labels, statuses, workflows; runtime profiles and sharing | ⬜ |
 | Invitations, API tokens, billing | ⬜ |
 | Docs (knowledge base) | ⬜ |

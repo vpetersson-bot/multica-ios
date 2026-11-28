@@ -78,14 +78,14 @@ Status: ✅ built · 🟡 partial · ⬜ to do
 
 | Web screen | iOS design | Status |
 | --- | --- | --- |
-| Agents list (all / mine) | List with availability dot, owner, runtime, last active | 🟡 (read only) |
-| Agent detail: overview, activity, instructions, skills, env, custom args | Detail screen with sections; long text in a dedicated editor screen; Message starts a chat | 🟡 (profile and Message only) |
-| New agent (AI-assisted and manual) | Multi-step sheet; manual `Form` | ⬜ |
-| Squads list / detail | List; detail with leader and roster | 🟡 (list only) |
-| Member detail | Profile card with role, projects, recent activity | ⬜ |
-| Skills list / detail | List; detail with Markdown content | ⬜ |
-| Runtimes list / detail | List with status; detail with usage `Charts` and local skills | ⬜ |
-| Usage / analytics | `Charts` dashboards (runs, cost, by agent) | ⬜ |
+| Agents list (all / mine) | Mine / All / Archived scopes with counts, search, availability dot, owner, 30-day runs and a 7-day sparkline; swipe to archive or restore | ✅ |
+| Agent detail: overview, activity, instructions, skills, env, custom args | Detail screen with sections: overview, 30-day activity `Charts` and recent runs (Stop all), instructions and custom args in a dedicated editor screen, skills with on/off switches and a picker, env behind an audited reveal, runtime binding, profile and access form, archive and restore; Message starts a chat | ✅ |
+| New agent (AI-assisted and manual) | Sheet from Team or Agents: manual `Form` (name, description, runtime, access, instructions, skills), or a conversation with the builder agent whose draft is reviewed and edited before creating | ✅ |
+| Squads list / detail | List with leader and size; detail with leader, hand-off mode, roster with live status and roles (add, remove, set role, make leader), instructions; create, edit and delete | ✅ |
+| Member detail | Profile card with role, email, join date, owned agents and assigned issues | ✅ |
+| Skills list / detail | Searchable list; detail with rendered `SKILL.md` and files; create, edit, import from URL, delete | ✅ |
+| Runtimes list / detail | List with status, provider and owner; detail with properties, usage `Charts` (daily cost, by agent, by hour) over 7/30/90 days, its agents, local skills with import, delete when offline | ✅ |
+| Usage / analytics | `Charts` dashboard: cost, tokens, runs, success rate, time and cache share; daily cost, cost by agent, by model, time by agent, failures | ✅ |
 | Apps (integrations) | List of apps with connect state; detail opens web auth where needed | ⬜ |
 
 ### Auto
