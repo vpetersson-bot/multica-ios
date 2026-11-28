@@ -53,6 +53,46 @@ public final class AutopilotsStore {
         }
     }
 
+    /// Creates an autopilot and adds it to the list.
+    public func create(_ draft: AutopilotDraft) async -> Autopilot? {
+        do {
+            let created = try await api.createAutopilot(draft)
+            upsert(created)
+            return created
+        } catch {
+            mutationError = error.userMessage
+            return nil
+        }
+    }
+
+    /// A change saved on the detail page; nil `autopilot` means it was deleted.
+    public func detailChanged(id: String, to autopilot: Autopilot?) {
+        guard let autopilot else {
+            if var list = state.value {
+                list.removeAll { $0.id == id }
+                state = .loaded(list)
+            }
+            return
+        }
+        upsert(autopilot)
+    }
+
+    /// Any `autopilot:*` event refreshes the list, as on the web.
+    public func apply(_ event: RealtimeEvent) async {
+        guard event.domain == "autopilot" else { return }
+        await refresh()
+    }
+
+    private func upsert(_ autopilot: Autopilot) {
+        var list = state.value ?? []
+        if let index = list.firstIndex(where: { $0.id == autopilot.id }) {
+            list[index] = autopilot
+        } else {
+            list.append(autopilot)
+        }
+        state = .loaded(list)
+    }
+
     public func clearError() { mutationError = nil }
 
     private func replace(_ id: String, _ transform: (inout Autopilot) -> Void) {
