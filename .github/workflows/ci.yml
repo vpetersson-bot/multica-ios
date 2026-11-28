@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: swift-format
-        run: swift format lint --strict --recursive Package.swift Sources Tests App/Sources App/Shared App/Widgets App/Tests App/UITests
+        run: swift format lint --strict --recursive Package.swift Sources Tests App/Sources App/Shared App/Widgets App/Tests App/UITests App/MacUITests
 
   localization:
     name: Localization
@@ -144,6 +144,20 @@ jobs:
           xcodebuild test-without-building \
             -project App/Multica.xcodeproj -scheme MulticaMac -derivedDataPath build \
             -destination 'platform=macOS' -only-testing:MulticaTests -quiet
+      - name: UI tour
+        run: |
+          set -o pipefail
+          TEST_RUNNER_SCREENSHOT_DIR="$PWD/screenshots-macos" xcodebuild test-without-building \
+            -project App/Multica.xcodeproj -scheme MulticaMac -derivedDataPath build \
+            -destination 'platform=macOS' -only-testing:MulticaMacUITests \
+            -resultBundlePath results/MacUITour.xcresult -quiet
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots-macos
+          path: screenshots-macos
+          if-no-files-found: ignore
       # Unsigned until there is a Developer ID to sign and notarise with.
       # Open it with right-click › Open, or `xattr -dr com.apple.quarantine`.
       - name: Build the app (Release, Apple silicon and Intel)
@@ -169,6 +183,7 @@ jobs:
         with:
           name: TestResults-macos
           path: |
+            results
             build/Logs/Test
             xcodebuild.log
             xcodebuild-release.log

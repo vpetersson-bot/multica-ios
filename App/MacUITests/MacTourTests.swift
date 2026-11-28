@@ -1,0 +1,114 @@
+import XCTest
+
+/// Walks the Mac app against canned demo data (`-ui-demo`) and keeps a
+/// screenshot of the main window for every sidebar section, an issue, the
+/// menu commands and the Settings window. CI uploads them as the
+/// `screenshots-macos` artifact.
+final class MacTourTests: XCTestCase {
+    override func setUp() {
+        // Keep going after a miss so one broken screen doesn't hide the rest.
+        continueAfterFailure = true
+    }
+
+    @MainActor
+    func testTourOfMainScreens() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-demo"]
+        app.launch()
+        let window = app.windows.firstMatch
+        XCTAssertTrue(window.waitForExistence(timeout: 15))
+
+        XCTAssertTrue(find(app, "Inbox swipe actions feel sluggish").waitForExistence(timeout: 15))
+        snapshot(window, named: "mac-01-inbox")
+
+        find(app, "Design the issue detail screen").click()
+        XCTAssertTrue(find(app, "ACME-3").waitForExistence(timeout: 10))
+        snapshot(window, named: "mac-02-issue-detail")
+
+        select(app, "All Issues")
+        XCTAssertTrue(find(app, "Realtime reconnect drops events").waitForExistence(timeout: 10))
+        snapshot(window, named: "mac-03-all-issues")
+
+        select(app, "Urgent bugs")
+        XCTAssertTrue(find(app, "Realtime reconnect drops events").waitForExistence(timeout: 10))
+        snapshot(window, named: "mac-04-saved-view")
+
+        // Go › Search… (⌘K).
+        app.typeKey("k", modifierFlags: .command)
+        let searchField = app.searchFields.firstMatch
+        if searchField.waitForExistence(timeout: 5) {
+            searchField.click()
+            searchField.typeText("Realtime")
+            XCTAssertTrue(find(app, "Realtime reconnect drops events").waitForExistence(timeout: 10))
+            snapshot(app.windows.firstMatch, named: "mac-05-search")
+            app.typeKey(.escape, modifierFlags: [])
+        } else {
+            XCTFail("⌘K didn't open search")
+        }
+
+        select(app, "Mobile launch")
+        XCTAssertTrue(find(app, "of 7 issues done").waitForExistence(timeout: 10))
+        snapshot(window, named: "mac-06-project")
+
+        select(app, "Chat")
+        XCTAssertTrue(find(app, "Plan the iPad layout").waitForExistence(timeout: 10))
+        find(app, "Plan the iPad layout").click()
+        XCTAssertTrue(find(app, "How should the iPad layout work?").waitForExistence(timeout: 10))
+        snapshot(window, named: "mac-07-chat")
+
+        select(app, "Team")
+        XCTAssertTrue(find(app, "Coding Agent").waitForExistence(timeout: 10))
+        snapshot(window, named: "mac-08-team")
+
+        select(app, "Autopilots")
+        XCTAssertTrue(find(app, "Nightly triage").waitForExistence(timeout: 10))
+        snapshot(window, named: "mac-09-autopilots")
+
+        // File › New Issue (⌘N) opens the new-issue sheet.
+        app.typeKey("n", modifierFlags: .command)
+        XCTAssertTrue(app.sheets.firstMatch.waitForExistence(timeout: 5))
+        snapshot(window, named: "mac-10-new-issue")
+        app.typeKey(.escape, modifierFlags: [])
+
+        // Multica › Settings… (⌘,) opens the Settings window.
+        app.typeKey(",", modifierFlags: .command)
+        XCTAssertTrue(find(app, "dana@example.com").waitForExistence(timeout: 10))
+        snapshot(app.windows.firstMatch, named: "mac-11-settings")
+    }
+
+    /// Clicks a sidebar row by its title.
+    @MainActor
+    private func select(_ app: XCUIApplication, _ title: String) {
+        let row = app.outlines.firstMatch.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@ OR value == %@ OR title == %@", title, title, title)).firstMatch
+        if row.waitForExistence(timeout: 5) {
+            row.click()
+        } else {
+            find(app, title).click()
+        }
+    }
+
+    /// Matches any element whose label or value contains `text`.
+    @MainActor
+    private func find(_ app: XCUIApplication, _ text: String) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", text, text)).firstMatch
+    }
+
+    /// Keeps a screenshot of one window in the result bundle and, when CI sets
+    /// `SCREENSHOT_DIR` (via `TEST_RUNNER_SCREENSHOT_DIR`), writes it there.
+    @MainActor
+    private func snapshot(_ window: XCUIElement, named name: String) {
+        let screenshot = window.screenshot()
+        let attachment = XCTAttachment(screenshot: screenshot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        if let directory = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"], !directory.isEmpty {
+            try? FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
+            try? screenshot.pngRepresentation.write(to: URL(fileURLWithPath: directory).appendingPathComponent("\(name).png"))
+            let tree = URL(fileURLWithPath: directory).appendingPathComponent("\(name).txt")
+            try? XCUIApplication().debugDescription.write(to: tree, atomically: true, encoding: .utf8)
+        }
+    }
+}
