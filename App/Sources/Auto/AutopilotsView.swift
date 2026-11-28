@@ -26,16 +26,14 @@ struct AutopilotsView: View {
     private func content(_ store: AutopilotsStore) -> some View {
         LoadingContent(state: store.state, retry: store.refresh) { _ in
             List(store.visibleAutopilots) { autopilot in
-                AutopilotRow(autopilot: autopilot) { enabled in
-                    Task { await store.setEnabled(enabled, for: autopilot) }
-                }
-                .swipeActions(edge: .leading) {
-                    Button("Run Now", systemImage: "play.fill") { Task { await store.runNow(autopilot) } }
-                        .tint(.green)
-                }
-                .contextMenu {
-                    Button("Run Now", systemImage: "play.fill") { Task { await store.runNow(autopilot) } }
-                }
+                AutopilotRow(autopilot: autopilot, store: store)
+                    .swipeActions(edge: .leading) {
+                        Button("Run Now", systemImage: "play.fill") { Task { await store.runNow(autopilot) } }
+                            .tint(.green)
+                    }
+                    .contextMenu {
+                        Button("Run Now", systemImage: "play.fill") { Task { await store.runNow(autopilot) } }
+                    }
             }
             .overlay {
                 if store.visibleAutopilots.isEmpty {
@@ -55,10 +53,19 @@ struct AutopilotsView: View {
 struct AutopilotRow: View {
     @Environment(WorkspaceDirectory.self) private var directory
     let autopilot: Autopilot
-    let setEnabled: @MainActor @Sendable (Bool) -> Void
+    let store: AutopilotsStore
+
+    private var isEnabled: Binding<Bool> {
+        let autopilot = autopilot
+        let store = store
+        return Binding(
+            get: { autopilot.status == .active },
+            set: { enabled in Task { await store.setEnabled(enabled, for: autopilot) } }
+        )
+    }
 
     var body: some View {
-        Toggle(isOn: Binding(get: { autopilot.status == .active }, set: setEnabled)) {
+        Toggle(isOn: isEnabled) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(autopilot.title).font(.headline)
                 ActorLabel(type: autopilot.assigneeType, id: autopilot.assigneeID, size: 16)
