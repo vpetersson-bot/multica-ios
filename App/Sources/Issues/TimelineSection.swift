@@ -441,6 +441,16 @@ struct CommentComposer: View {
         .padding(.horizontal)
         .padding(.vertical, 8)
         .background(.bar)
+        .acceptsFiles(dropHandler)
+    }
+
+    /// Uploads a dropped (or, on the Mac, pasted) file and attaches it.
+    private var dropHandler: (@MainActor (PickedFile) async -> Void)? {
+        guard let upload else { return nil }
+        let attachments = $attachments
+        return { file in
+            if let attachment = await upload(file) { attachments.wrappedValue.append(attachment) }
+        }
     }
 
     /// The text to post: the draft followed by an embed per attached file.

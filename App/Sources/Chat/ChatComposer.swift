@@ -89,6 +89,9 @@ struct ChatComposer: View {
             Button("Stop", role: .destructive) { Task { await store.stop() } }
         }
         .errorAlert($attachError)
+        .acceptsFiles { file in
+            await attach(file.data, filename: file.filename, contentType: file.contentType)
+        }
     }
 
     private var attachMenu: some View {
