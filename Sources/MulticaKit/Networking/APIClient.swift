@@ -12,7 +12,7 @@ import Foundation
 /// suspended in the background can't hang forever.
 public actor APIClient {
     public nonisolated let server: ServerConfiguration
-    private let transport: any HTTPTransport
+    let transport: any HTTPTransport
     private let clientVersion: String
     private var token: String?
     private var workspaceSlug: String?

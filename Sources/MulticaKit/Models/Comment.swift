@@ -117,6 +117,8 @@ public struct TimelineEntry: Codable, Hashable, Sendable, Identifiable {
     public var reactions: [Reaction]
     public var attachments: [Attachment]
     public var resolvedAt: Date?
+    /// A comment deleted while it still had replies: kept, empty, so the replies keep their parent.
+    public var isDeleted: Bool = false
 
     public init(
         kind: Kind, id: String, actorType: ActorType, actorID: String, actorName: String? = nil,
@@ -152,6 +154,11 @@ public struct TimelineEntry: Codable, Hashable, Sendable, Identifiable {
         case parentID = "parent_id"
         case commentType = "comment_type"
         case resolvedAt = "resolved_at"
+        case isDeleted = "deleted"
+    }
+
+    private enum DeletionKeys: String, CodingKey {
+        case deletedAt = "deleted_at"
     }
 
     public init(from decoder: any Decoder) throws {
@@ -171,5 +178,9 @@ public struct TimelineEntry: Codable, Hashable, Sendable, Identifiable {
         reactions = try c.decodeIfPresent([Reaction].self, forKey: .reactions) ?? []
         attachments = try c.decodeIfPresent([Attachment].self, forKey: .attachments) ?? []
         resolvedAt = try c.decodeIfPresent(Date.self, forKey: .resolvedAt)
+        // Servers mark the placeholder with `deleted_at`; some builds also send `deleted`.
+        let deletedAt = try decoder.container(keyedBy: DeletionKeys.self).decodeIfPresent(String.self, forKey: .deletedAt)
+        let deletedFlag = try c.decodeIfPresent(Bool.self, forKey: .isDeleted) ?? false
+        isDeleted = deletedFlag || deletedAt != nil
     }
 }
