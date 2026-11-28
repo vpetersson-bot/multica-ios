@@ -139,7 +139,10 @@ struct DocView: View {
             .frame(maxWidth: 760, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
-        .refreshable { await store?.refresh() }
+        .refreshable {
+            await store.refresh()
+            await comments?.refresh()
+        }
     }
 
     @ToolbarContentBuilder
