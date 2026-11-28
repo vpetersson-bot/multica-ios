@@ -1,0 +1,135 @@
+# Screen inventory and native design
+
+Every screen in the Multica web app, and how the iOS app presents it. The web UI is the functional reference. The iOS design follows the Human Interface Guidelines and uses system components only: `NavigationSplitView`/`NavigationStack`, `TabView` (sidebar-adaptable on iPad), `List`, `Form`, `Menu`, `.searchable`, `.swipeActions`, `.contextMenu`, sheets with detents, `ShareLink`, `PhotosPicker`, `Charts`.
+
+## Information architecture
+
+The web app has a rail with four areas (**Work**, **Team**, **Chat**, **Auto**), plus global **Search**, **New issue** and **Settings**. On iOS the areas become tabs. Inbox is promoted to its own tab because it is the primary entry point on a phone.
+
+| Tab | Contents (web equivalent) |
+| --- | --- |
+| Inbox | Inbox, snoozed, archived |
+| Work | All issues, My work, Working, Subscribed, saved views, projects |
+| Chat | Chat sessions with agents |
+| Team | Agents, squads, members, skills, runtimes, analytics/usage |
+| Auto | Autopilots |
+
+Settings opens from the account avatar in the navigation bar. On iPad the tab bar becomes a sidebar (`.sidebarAdaptable`), and list/detail screens use `NavigationSplitView`.
+
+Search is a `.searchable` field on Work and a global search sheet. New issue is a toolbar button on every tab.
+
+## Screens
+
+Status: ✅ built · 🟡 partial · ⬜ to do
+
+### Auth and onboarding
+
+| Web screen | iOS design | Status |
+| --- | --- | --- |
+| Login (email → code) | Two-step `Form` with code autofill; disclosure for a self-hosted server | ✅ |
+| Google sign-in | `ASWebAuthenticationSession` | ⬜ |
+| Onboarding / welcome | Paged welcome, then create or join a workspace | ⬜ |
+| Create workspace | `Form` sheet: name, slug, issue prefix | ⬜ |
+| Invitations / join via link | List of pending invitations with Accept/Decline; universal link handling | ⬜ |
+
+### Work
+
+| Web screen | iOS design | Status |
+| --- | --- | --- |
+| Inbox (list, filters, mark read, archive) | Plain `List`, unread dot, leading swipe = read, trailing swipe = archive (tap to confirm), filter `Menu` | ✅ |
+| Inbox snooze / snoozed / archived | Swipe action → snooze `Menu` (later today, tomorrow, next week, custom date); segmented filter | ⬜ |
+| All issues: board and list layouts | List grouped by status with collapsible sections; board as horizontally paged columns on iPad; layout toggle in toolbar | 🟡 |
+| Issue filters, sort, display options | Filter sheet (`Form` with pickers and toggles), sort `Menu`, active filters as tokens in `.searchable` | ⬜ |
+| My work / Working / Subscribed | Built-in views in the Work sidebar | 🟡 (My Issues scopes) |
+| Saved views (list, create, edit) | Views section in Work; create/edit `Form` sheet | ⬜ |
+| Issue detail | Scrolling detail: title, property chips (`Menu` pickers), Markdown description, sub-issues, relations, activity | ✅ |
+| Issue edit title / description | Inline edit mode with a Markdown toolbar above the keyboard | ⬜ |
+| Sub-issues and stages | Section with progress ring; add via sheet; reorder with `EditButton` | ⬜ |
+| Blockers / relations | Relations section; add via issue search sheet | 🟡 (read only) |
+| Labels | Multi-select picker sheet with search and colour swatches | 🟡 (read only) |
+| Custom properties | Rows in an "Properties" disclosure group, typed editors | ⬜ |
+| Comments: post, reply, threads | Composer pinned above the keyboard, reply threading | ✅ |
+| Comments: edit, delete, resolve, reactions | `.contextMenu` on comment; emoji reaction bar | ⬜ |
+| Mentions (@member, @agent) | Inline suggestion list above the keyboard while typing `@` | ⬜ |
+| Attachments | `PhotosPicker`, camera, document picker; Quick Look preview | 🟡 (view only) |
+| Execution log / agent runs and transcripts | "Runs" section; transcript screen with tool calls as collapsible rows, live updates | ⬜ |
+| Wakeups | Row in issue detail; create sheet | ⬜ |
+| Deliverables preview | Quick Look | ⬜ |
+| New issue | `Form` sheet with pickers; agent-assignment hint | ✅ |
+| Projects list | List with icon, status, lead and progress bar | ✅ |
+| Project detail: overview, issues, activity | Segmented control (Overview / Issues / Activity); overview with `Charts` progress and breakdown by assignee/label | 🟡 (issues only) |
+| Project create / edit, resources | `Form` sheet; resources list (GitHub repo, local directory) | ⬜ |
+| Pins | Pinned section at the top of Work | ⬜ |
+| Search | Global search sheet across issues and projects, recent searches | ⬜ |
+
+### Chat
+
+| Web screen | iOS design | Status |
+| --- | --- | --- |
+| Session list | List with agent avatar, last message, unread dot, pinned first | ✅ |
+| Conversation | Message bubbles, Markdown, pending/retry, typing indicator, live replies | ✅ |
+| Cancel run, queue vs steer, quick actions | Stop button replaces Send while the agent is working; quick actions as suggestion chips | ⬜ |
+| Attachments in chat | `PhotosPicker` / document picker in the composer | ⬜ |
+| Pin, rename, archive sessions | Swipe actions and `.contextMenu` | ⬜ |
+
+### Team
+
+| Web screen | iOS design | Status |
+| --- | --- | --- |
+| Agents list (all / mine) | List with availability dot, owner, runtime, last active | 🟡 (read only, in Settings) |
+| Agent detail: overview, activity, instructions, skills, env, custom args | Detail screen with sections; long text in a dedicated editor screen | ⬜ |
+| New agent (AI-assisted and manual) | Multi-step sheet; manual `Form` | ⬜ |
+| Squads list / detail | List; detail with leader and roster | ⬜ |
+| Member detail | Profile card with role, projects, recent activity | ⬜ |
+| Skills list / detail | List; detail with Markdown content | ⬜ |
+| Runtimes list / detail | List with status; detail with usage `Charts` and local skills | ⬜ |
+| Usage / analytics | `Charts` dashboards (runs, cost, by agent) | ⬜ |
+| Apps (integrations) | List of apps with connect state; detail opens web auth where needed | ⬜ |
+
+### Auto
+
+| Web screen | iOS design | Status |
+| --- | --- | --- |
+| Autopilots list | List with schedule summary and enabled toggle | ⬜ |
+| Autopilot detail: triggers, runs | Sections; trigger editor `Form`; run history list | ⬜ |
+
+### Docs
+
+| Web screen | iOS design | Status |
+| --- | --- | --- |
+| Docs list and folders | Hierarchical `List` with `OutlineGroup` | ⬜ |
+| Doc view / edit | Rendered Markdown; edit mode with Markdown toolbar | ⬜ |
+| Doc history | List of versions; restore with confirmation | ⬜ |
+
+### Settings
+
+The web app has a settings sidebar. On iOS this is a grouped `Form` with the same sections.
+
+| Web tab | iOS design | Status |
+| --- | --- | --- |
+| Profile (avatar, name, about you) | `Form`; `PhotosPicker` for the avatar | 🟡 (read only) |
+| Account | Email, sign out, delete account | 🟡 |
+| Preferences | Toggles and pickers | ⬜ |
+| Appearance | Light/dark/system picker; app icon choice | ⬜ |
+| Notifications | Per-event toggles; push permission state | ⬜ |
+| Keyboard shortcuts | iPad hardware keyboard shortcuts via `.keyboardShortcut`, listed in the ⌘ overlay | ⬜ |
+| API tokens | List, create (show once, copy), revoke | ⬜ |
+| Workspace (general) | Name, avatar, issue prefix, context; leave/delete with confirmation | 🟡 |
+| Members and invitations | List with role `Menu`; invite sheet; share links | 🟡 (read only) |
+| Workflows (issue statuses) | Reorderable list; status editor (name, colour, icon, category) | ⬜ |
+| Labels | List with colour swatches; editor sheet | ⬜ |
+| Properties | Custom property list and editor | ⬜ |
+| Quick actions | List and editor | ⬜ |
+| Code (GitHub, VCS) | Connection status; connect through web auth | ⬜ |
+| Messaging channels (Slack, Telegram, …) | Connection status; connect through web auth | ⬜ |
+| MCP servers | List and editor | ⬜ |
+| Plugins, voice input, billing | Status screens; manage billing on the web (`Link`) | ⬜ |
+
+## Platform features the web doesn't have
+
+- Push notifications for inbox items, with actions (mark read, reply)
+- Universal links: open `…/issues/ACME-123` in the app
+- Home Screen and Lock Screen widgets (inbox count, my open issues)
+- App Intents / Shortcuts: create issue, open inbox
+- Handoff between iPhone, iPad and the web
+- Haptics on state changes, Dynamic Type and VoiceOver throughout
