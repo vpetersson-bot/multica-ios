@@ -374,6 +374,11 @@ struct CommentComposer: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             }
+            if let upload, focused.wrappedValue {
+                PasteImageBar { file in
+                    if let attachment = await upload(file) { attachments.append(attachment) }
+                }
+            }
             if !attachments.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack {

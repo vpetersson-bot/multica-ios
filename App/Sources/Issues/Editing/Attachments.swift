@@ -1,3 +1,4 @@
+import Combine
 import MulticaKit
 import PhotosUI
 import QuickLook
@@ -194,5 +195,68 @@ enum AttachmentPreview {
         guard let data = try? await api.attachmentData(id: attachment.id) else { return nil }
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         return (try? data.write(to: file)) != nil ? file : nil
+    }
+}
+
+/// An image pasted from the clipboard. Screenshots and other PNG/GIF images
+/// upload as they are; anything else (HEIC included) as JPEG, like photos.
+struct PastedImage: Transferable, Sendable {
+    let file: PickedFile
+
+    static var transferRepresentation: some TransferRepresentation {
+        DataRepresentation(importedContentType: .image) { data in
+            guard let file = PickedFile.pastedImage(data) else { throw CocoaError(.fileReadCorruptFile) }
+            return PastedImage(file: file)
+        }
+    }
+}
+
+extension PickedFile {
+    static func pastedImage(_ data: Data) -> PickedFile? {
+        let png: [UInt8] = [0x89, 0x50, 0x4E, 0x47]
+        if data.starts(with: png) { return PickedFile(data: data, filename: "Pasted image.png", contentType: "image/png") }
+        if data.starts(with: Array("GIF8".utf8)) {
+            return PickedFile(data: data, filename: "Pasted image.gif", contentType: "image/gif")
+        }
+        guard let jpeg = UIImage(data: data)?.jpegData(compressionQuality: 0.85) else { return nil }
+        return PickedFile(data: jpeg, filename: "Pasted image.jpg", contentType: "image/jpeg")
+    }
+}
+
+/// Shown above a composer while the clipboard holds an image. Text fields
+/// can't take a pasted image on iOS, so this offers the system Paste button,
+/// which reads the clipboard without a permission prompt.
+struct PasteImageBar: View {
+    let onPaste: @MainActor (PickedFile) async -> Void
+    @State private var hasImage = UIPasteboard.general.hasImages
+
+    var body: some View {
+        Group {
+            if hasImage {
+                HStack {
+                    Label("Image on the clipboard", systemImage: "photo.on.rectangle")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    PasteButton(payloadType: PastedImage.self) { images in
+                        let files = images.map(\.file)
+                        Task { @MainActor in
+                            for file in files { await onPaste(file) }
+                        }
+                    }
+                    .labelStyle(.titleAndIcon)
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.small)
+                    .accessibilityIdentifier("composer.paste-image")
+                }
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIPasteboard.changedNotification)) { _ in refresh() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in refresh() }
+        .onAppear(perform: refresh)
+    }
+
+    private func refresh() {
+        hasImage = UIPasteboard.general.hasImages
     }
 }

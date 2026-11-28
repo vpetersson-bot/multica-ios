@@ -36,6 +36,11 @@ struct ChatComposer: View {
             if !store.pendingTask.queuedTasks.isEmpty {
                 QueuedFollowUps(store: store)
             }
+            if focused.wrappedValue {
+                PasteImageBar { file in
+                    await attach(file.data, filename: file.filename, contentType: file.contentType)
+                }
+            }
             if !store.draftAttachments.isEmpty {
                 DraftAttachmentStrip(store: store)
             }
