@@ -37,10 +37,10 @@ public actor APIClient {
         try await send(method: "GET", path: path, query: query, body: Optional<EmptyBody>.none)
     }
 
-    public func post<Response: Decodable & Sendable>(_ path: String, body: (some Encodable & Sendable)? = Optional<EmptyBody>.none)
-        async throws -> Response
-    {
-        try await send(method: "POST", path: path, body: body)
+    public func post<Response: Decodable & Sendable>(
+        _ path: String, query: [URLQueryItem] = [], body: (some Encodable & Sendable)? = Optional<EmptyBody>.none
+    ) async throws -> Response {
+        try await send(method: "POST", path: path, query: query, body: body)
     }
 
     public func put<Response: Decodable & Sendable>(_ path: String, body: some Encodable & Sendable) async throws -> Response {
@@ -83,7 +83,14 @@ public actor APIClient {
     ) async throws -> Response {
         let data = try body.map { try JSONEncoder.multica.encode($0) }
         let request = try makeRequest(method: method, path: path, query: query, body: data)
+        return try await execute(request)
+    }
 
+    /// Sends a prepared request (e.g. a multipart upload) through the same
+    /// error, 401 and decoding handling as every JSON call.
+    func execute<Response: Decodable & Sendable>(_ request: URLRequest) async throws -> Response {
+        let method = request.httpMethod ?? "GET"
+        let path = request.url?.path ?? ""
         let responseData: Data
         let response: HTTPURLResponse
         do {
