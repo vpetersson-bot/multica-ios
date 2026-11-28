@@ -11,6 +11,8 @@ public struct ServerInfo: Codable, Hashable, Sendable {
     public var deployment: String
     public var serverVersion: String?
     public var attachmentPublicURL: String?
+    /// Frontend feature flags, e.g. `docs_v1`.
+    public var featureFlags: [String: Bool] = [:]
 
     public init(
         allowSignup: Bool = true, workspaceCreationDisabled: Bool = false, googleClientID: String? = nil,
@@ -26,6 +28,9 @@ public struct ServerInfo: Codable, Hashable, Sendable {
 
     public var isSelfHosted: Bool { deployment == "self_host" }
 
+    /// Docs is behind the server's `docs_v1` flag; off until the server says on.
+    public var docsEnabled: Bool { featureFlags["docs_v1"] == true }
+
     enum CodingKeys: String, CodingKey {
         case allowSignup = "allow_signup"
         case workspaceCreationDisabled = "workspace_creation_disabled"
@@ -33,6 +38,7 @@ public struct ServerInfo: Codable, Hashable, Sendable {
         case deployment = "daemon_setup_target"
         case serverVersion = "server_version"
         case attachmentPublicURL = "attachment_public_url"
+        case featureFlags = "feature_flags"
     }
 
     public init(from decoder: any Decoder) throws {
@@ -43,5 +49,6 @@ public struct ServerInfo: Codable, Hashable, Sendable {
         deployment = (try? c.decodeIfPresent(String.self, forKey: .deployment)) ?? "unknown"
         serverVersion = try? c.decodeIfPresent(String.self, forKey: .serverVersion)
         attachmentPublicURL = try? c.decodeIfPresent(String.self, forKey: .attachmentPublicURL)
+        featureFlags = ((try? c.decodeIfPresent([String: Bool].self, forKey: .featureFlags)) ?? nil) ?? [:]
     }
 }
