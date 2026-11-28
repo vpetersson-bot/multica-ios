@@ -128,6 +128,7 @@ private struct StepRow: View {
     }
 }
 
+@MainActor
 enum HandlerText {
     static func describe(_ handler: WorkflowHandler, directory: WorkspaceDirectory) -> String {
         switch handler.type {
