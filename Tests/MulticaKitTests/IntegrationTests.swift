@@ -12,11 +12,16 @@ import Testing
 ///
 /// - `MULTICA_INTEGRATION_URL`: API or web origin, e.g. `http://localhost:8080`
 /// - `MULTICA_INTEGRATION_TOKEN`: a session token for a signed-in user
+/// - `MULTICA_INTEGRATION_REALTIME=0` skips the WebSocket test. On Linux,
+///   URLSession WebSockets need a libcurl built with `ws`/`wss`; Ubuntu
+///   24.04's libcurl 8.5 (the `swift:6.2` image) has neither, so the socket
+///   never opens there. Apple platforms are unaffected.
 enum Integration {
     static let environment = ProcessInfo.processInfo.environment
     static let server = environment["MULTICA_INTEGRATION_URL"].flatMap(ServerConfiguration.parse)
     static let token = environment["MULTICA_INTEGRATION_TOKEN"]
     static var isConfigured: Bool { server != nil && token?.isEmpty == false }
+    static var realtimeEnabled: Bool { environment["MULTICA_INTEGRATION_REALTIME"] != "0" }
 
     static func client(workspaceSlug: String? = nil) async -> APIClient {
         let api = APIClient(server: server!)
@@ -117,7 +122,8 @@ struct IntegrationTests {
         _ = try await api.labels()
     }
 
-    @Test func realtimeDeliversIssueUpdates() async throws {
+    @Test(.enabled(if: Integration.realtimeEnabled, "Needs URLSession WebSocket support"))
+    func realtimeDeliversIssueUpdates() async throws {
         let workspace = try await Integration.makeWorkspace()
         let api = await Integration.client(workspaceSlug: workspace.slug)
         let token = Integration.token

@@ -65,15 +65,17 @@ jobs:
           curl -fsS http://localhost:8080/api/config | jq '{daemon_setup_target, allow_signup, server_version}'
       - name: Sign in
         run: echo "MULTICA_INTEGRATION_TOKEN=$(scripts/selfhosted-token.sh http://localhost:8080 ci@example.com multica-backend-1)" >> "$GITHUB_ENV"
+      # The swift:6.2 image is Ubuntu 24.04, whose libcurl has no ws/wss, so the
+      # WebSocket test is skipped there (see IntegrationTests.swift).
       - name: Integration tests via the API origin
         run: |
           docker run --rm --network host -v "$PWD:/src" -w /src \
-            -e MULTICA_INTEGRATION_URL=http://localhost:8080 -e MULTICA_INTEGRATION_TOKEN \
+            -e MULTICA_INTEGRATION_URL=http://localhost:8080 -e MULTICA_INTEGRATION_TOKEN -e MULTICA_INTEGRATION_REALTIME=0 \
             swift:6.2 swift test --filter "IntegrationTests|SelfHostedAddressTests"
       - name: Integration tests via the web origin
         run: |
           docker run --rm --network host -v "$PWD:/src" -w /src \
-            -e MULTICA_INTEGRATION_URL=http://localhost:3000 -e MULTICA_INTEGRATION_TOKEN \
+            -e MULTICA_INTEGRATION_URL=http://localhost:3000 -e MULTICA_INTEGRATION_TOKEN -e MULTICA_INTEGRATION_REALTIME=0 \
             swift:6.2 swift test --filter "IntegrationTests|SelfHostedAddressTests"
       - name: Backend logs
         if: failure()
