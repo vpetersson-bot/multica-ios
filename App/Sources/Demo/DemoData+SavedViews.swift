@@ -13,13 +13,15 @@
             """#
 
         /// Custom-property values on the demo issues, by issue ID.
-        static let propertyValues: [String: [String: Any]] = [
-            "i1": ["pr1": "o1", "pr2": "Acme Bank"],
-            "i2": ["pr1": "o2"],
-            "i3": ["pr1": "o1", "pr2": "Globex"],
-            "i4": ["pr1": "o2", "pr2": "ACME Bank"],
-            "i5": ["pr2": "Initech"],
-        ]
+        static var propertyValues: [String: [String: Any]] {
+            [
+                "i1": ["pr1": "o1", "pr2": "Acme Bank"],
+                "i2": ["pr1": "o2"],
+                "i3": ["pr1": "o1", "pr2": "Globex"],
+                "i4": ["pr1": "o2", "pr2": "ACME Bank"],
+                "i5": ["pr2": "Initech"],
+            ]
+        }
 
         /// Whether an issue meets the query's property filters and condition tree.
         static func matches(_ issue: [String: Any], filters: [String: Any]) -> Bool {
