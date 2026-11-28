@@ -56,7 +56,7 @@ jobs:
   ios:
     name: iOS app · build & test
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v5
       - name: Select latest Xcode
@@ -65,30 +65,31 @@ jobs:
         run: brew install xcodegen xcbeautify
       - name: Generate project
         run: xcodegen generate --spec App/project.yml
-      - name: Pick a simulator
-        id: sim
-        run: |
-          udid=$(xcrun simctl list devices available --json \
-            | jq -r '[.devices | to_entries[] | select(.key | test("iOS")) | .value[] | select(.name | test("^iPhone"))] | last | .udid')
-          echo "Using simulator $udid"
-          echo "udid=$udid" >> "$GITHUB_OUTPUT"
-      - name: Build and test
-        env:
-          TEST_RUNNER_SCREENSHOT_DIR: ${{ github.workspace }}/screenshots
+      - name: Build for testing
         run: |
           set -o pipefail
-          xcodebuild test \
+          xcodebuild build-for-testing \
             -project App/Multica.xcodeproj \
             -scheme Multica \
-            -destination "id=${{ steps.sim.outputs.udid }}" \
-            -resultBundlePath TestResults.xcresult \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
-            SWIFT_TREAT_WARNINGS_AS_ERRORS=NO \
             2>&1 | tee xcodebuild.log | xcbeautify --renderer github-actions
       - name: Show compiler errors
         if: failure()
         run: |
           grep -E "(error|warning): " xcodebuild.log | sort -u | head -100 || true
+      - name: Unit tests
+        run: |
+          set -o pipefail
+          udid=$(xcrun simctl list devices available --json \
+            | jq -r '[.devices | to_entries[] | select(.key | test("iOS")) | .value[] | select(.name | test("^iPhone"))] | last | .udid')
+          xcodebuild test-without-building \
+            -project App/Multica.xcodeproj -scheme Multica -derivedDataPath build \
+            -destination "id=$udid" -only-testing:MulticaTests \
+            2>&1 | xcbeautify --renderer github-actions
+      - name: UI tests on every supported iPhone and iPad screen class
+        run: scripts/ui-test-devices.sh
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v5
@@ -102,5 +103,5 @@ jobs:
         with:
           name: TestResults
           path: |
-            TestResults.xcresult
+            results
             xcodebuild.log
