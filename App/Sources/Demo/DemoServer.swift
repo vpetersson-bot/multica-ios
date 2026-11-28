@@ -59,6 +59,7 @@
             case ("GET", "/api/autopilots"): return autopilots
             default: break
             }
+            if let response = DemoIssueEditing.response(method: method, path: path) { return response }
             if method == "POST", path.hasPrefix("/api/inbox/") { return inboxItem(path: path) }
             if method == "GET", path.hasPrefix("/api/issues/"), path.hasSuffix("/timeline") { return timeline }
             if method == "GET", path.hasPrefix("/api/issues/") { return issues[2] }

@@ -105,6 +105,8 @@ public struct Issue: Codable, Hashable, Sendable, Identifiable {
     public var blockedBy: [IssueReference]
     public var blocking: [IssueReference]
     public var metadata: [String: JSONValue]
+    /// Custom property values keyed by property definition ID.
+    public var properties: [String: JSONValue] = [:]
     public var createdAt: Date
     public var updatedAt: Date
     public var lastActivityAt: Date?
@@ -158,7 +160,7 @@ public struct Issue: Codable, Hashable, Sendable, Identifiable {
 
     enum CodingKeys: String, CodingKey {
         case id, number, identifier, title, description, status, priority, position, stage, labels, reactions,
-            blocking, metadata, revision
+            blocking, metadata, revision, properties
         case workspaceID = "workspace_id"
         case statusCategory = "status_category"
         case statusName = "status_name"
@@ -203,6 +205,7 @@ public struct Issue: Codable, Hashable, Sendable, Identifiable {
         blockedBy = try c.decodeIfPresent([IssueReference].self, forKey: .blockedBy) ?? []
         blocking = try c.decodeIfPresent([IssueReference].self, forKey: .blocking) ?? []
         metadata = try c.decodeIfPresent([String: JSONValue].self, forKey: .metadata) ?? [:]
+        properties = try c.decodeIfPresent([String: JSONValue].self, forKey: .properties) ?? [:]
         createdAt = try c.decode(Date.self, forKey: .createdAt)
         updatedAt = try c.decode(Date.self, forKey: .updatedAt)
         lastActivityAt = try c.decodeIfPresent(Date.self, forKey: .lastActivityAt)
@@ -318,6 +321,14 @@ public struct UpdateIssueRequest: Encodable, Sendable {
     public var parentIssueID: FieldUpdate<String> = .unchanged
     public var dueDate: FieldUpdate<String> = .unchanged
     public var startDate: FieldUpdate<String> = .unchanged
+    /// Ordered stage among sibling sub-issues; `.clear` unstages.
+    public var stage: FieldUpdate<Int> = .unchanged
+    public var position: Double?
+    /// Issue IDs to add as blockers, and to remove.
+    public var blockedBy: [String]?
+    public var removeBlockedBy: [String]?
+    /// Uploads to bind to the issue alongside a description edit.
+    public var attachmentIDs: [String]?
 
     public init(title: String? = nil, description: String? = nil, status: IssueStatus? = nil, priority: IssuePriority? = nil) {
         self.title = title
@@ -334,6 +345,10 @@ public struct UpdateIssueRequest: Encodable, Sendable {
         case parentIssueID = "parent_issue_id"
         case dueDate = "due_date"
         case startDate = "start_date"
+        case stage, position
+        case blockedBy = "blocked_by"
+        case removeBlockedBy = "remove_blocked_by"
+        case attachmentIDs = "attachment_ids"
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -355,6 +370,11 @@ public struct UpdateIssueRequest: Encodable, Sendable {
         try parentIssueID.encode(into: &c, forKey: .parentIssueID)
         try dueDate.encode(into: &c, forKey: .dueDate)
         try startDate.encode(into: &c, forKey: .startDate)
+        try stage.encode(into: &c, forKey: .stage)
+        try c.encodeIfPresent(position, forKey: .position)
+        try c.encodeIfPresent(blockedBy, forKey: .blockedBy)
+        try c.encodeIfPresent(removeBlockedBy, forKey: .removeBlockedBy)
+        try c.encodeIfPresent(attachmentIDs, forKey: .attachmentIDs)
     }
 }
 

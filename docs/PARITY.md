@@ -38,15 +38,16 @@
 | Timeline: activity, threaded comments, reactions, attachments | ✅ |
 | Post comments and replies | ✅ |
 | Create issue | ✅ |
-| Edit title and description | ⬜ |
-| Labels (add/remove), sub-issues, stages, blockers editing | ⬜ |
-| Comment edit/delete/resolve, add reactions, mention picker | ⬜ |
-| Attachments upload (camera, photos, files) | ⬜ |
+| Edit title and description | ✅ |
+| Labels (add/remove), sub-issues, stages, blockers editing | ✅ |
+| Comment edit/delete/resolve, add reactions, mention picker | ✅ |
+| Attachments upload (camera, photos, files) | ✅ |
+| Delete issue, subscribe/unsubscribe, issue reactions | ✅ |
 | Agent run transcripts and live task progress, cancel a run | ✅ |
 | All-issues view, saved views, filters, sort, board layout | ⬜ |
 | Search (issues, projects) | ⬜ |
 | Pins | ⬜ |
-| Custom properties | ⬜ |
+| Custom properties | ✅ |
 
 ## Chat
 

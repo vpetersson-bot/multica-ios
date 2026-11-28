@@ -1,14 +1,27 @@
 import MulticaKit
 import SwiftUI
+import UIKit
 
 struct IssueDetailView: View {
     @Environment(WorkspaceSession.self) private var session
     @Environment(WorkspaceDirectory.self) private var directory
+    @Environment(\.dismiss) private var dismiss
     @State private var store: IssueDetailStore?
+    @State private var subIssues: SubIssuesStore?
     @State private var draft = ""
+    @State private var draftAttachments: [MulticaKit.Attachment] = []
     @State private var replyTo: TimelineEntry?
     @State private var editingDueDate = false
+    @State private var editingStartDate = false
+    @State private var editingLabels = false
+    @State private var addingBlocker = false
+    @State private var choosingParent = false
+    @State private var confirmingDelete = false
+    @State private var titleDraft = ""
+    @State private var descriptionDraft: String?
+    @State private var descriptionAttachmentIDs: [String] = []
     @FocusState private var composerFocused: Bool
+    @FocusState private var titleFocused: Bool
 
     let issueID: String
     var onChange: @MainActor (MulticaKit.Issue) -> Void = { _ in }
@@ -24,24 +37,40 @@ struct IssueDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task {
             if store == nil {
-                store = IssueDetailStore(api: session.api, issueID: issueID, onIssueChanged: onChange)
+                store = IssueDetailStore(api: session.api, issueID: issueID, currentUserID: session.user.id, onIssueChanged: onChange)
+                subIssues = SubIssuesStore(api: session.api, parentID: issueID, onIssueChanged: onChange)
             }
-            await store?.refresh()
+            let detail = store
+            let children = subIssues
+            await withTaskGroup(of: Void.self) { group in
+                if let detail { group.addTask { await detail.refresh() } }
+                if let children { group.addTask { await children.refresh() } }
+            }
         }
     }
+
+    /// Guests read; everyone else edits, as on web.
+    private var canEdit: Bool { directory.member(userID: session.user.id)?.role != .guest }
 
     @ViewBuilder
     private func content(_ store: IssueDetailStore) -> some View {
         LoadingContent(state: store.issue, retry: store.refresh) { issue in
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    header(issue)
+                    header(issue, store: store)
                     properties(issue, store: store)
-                    if let description = issue.description, !description.isEmpty {
-                        MarkdownText(source: description)
-                            .font(.body)
+                    if !store.issueReactions.isEmpty || canEdit {
+                        ReactionsRow(groups: store.issueReactions, canReact: canEdit) { emoji in
+                            Task { await store.toggleIssueReaction(emoji) }
+                        }
                     }
-                    if !issue.blockedBy.isEmpty || !issue.blocking.isEmpty {
+                    descriptionSection(issue, store: store)
+                    PropertiesSection(store: store, issue: issue, canEdit: canEdit)
+                    if let subIssues {
+                        SubIssuesSection(store: subIssues, canEdit: canEdit)
+                    }
+                    AttachmentsSection(store: store, canEdit: canEdit)
+                    if canEdit || !issue.blockedBy.isEmpty || !issue.blocking.isEmpty {
                         relations(issue)
                     }
                     IssueRunsSection(issueID: issueID)
@@ -53,30 +82,190 @@ struct IssueDetailView: View {
             .scrollDismissesKeyboard(.interactively)
             .refreshable { await store.refresh() }
             .safeAreaInset(edge: .bottom) {
-                CommentComposer(text: $draft, replyTo: $replyTo, isSending: store.isSendingComment, focused: $composerFocused) {
-                    let text = draft
-                    let parent = replyTo?.id
-                    if await store.addComment(text, parentID: parent) {
-                        draft = ""
-                        replyTo = nil
+                if canEdit {
+                    CommentComposer(
+                        text: $draft, replyTo: $replyTo, attachments: $draftAttachments, isSending: store.isSendingComment,
+                        focused: $composerFocused,
+                        upload: { file in await store.upload(file.data, filename: file.filename, contentType: file.contentType) }
+                    ) {
+                        let body = CommentComposer.postBody(text: draft, attachments: draftAttachments)
+                        if await store.addComment(body, parentID: replyTo?.id, attachmentIDs: draftAttachments.map(\.id)) {
+                            draft = ""
+                            draftAttachments = []
+                            replyTo = nil
+                        }
                     }
                 }
             }
             .navigationTitle(issue.identifier)
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
-                    ShareLink(item: issue.identifier + " " + issue.title)
+                    actionsMenu(issue, store: store)
                 }
             }
+            .sheet(isPresented: $editingLabels) {
+                LabelPickerSheet(selected: issue.labels) { label in
+                    Task { await store.toggleLabel(label) }
+                }
+                .presentationDetents([.medium, .large])
+            }
+            .sheet(isPresented: $addingBlocker) {
+                IssuePickerSheet(
+                    title: "Add Blocker",
+                    search: IssueSearchStore(api: session.api, excluding: Set(issue.blockedBy.map(\.id) + [issue.id]))
+                ) { blocker in
+                    Task { await store.addBlocker(blocker.id) }
+                }
+            }
+            .sheet(isPresented: $editingStartDate) {
+                DatePickerSheet(title: "Start Date", initial: issue.startDate.flatMap(DueDate.parse)) { date in
+                    Task { await store.setStartDate(date.map(DueDate.format)) }
+                }
+                .presentationDetents([.medium, .large])
+            }
+            .sheet(isPresented: $choosingParent) {
+                IssuePickerSheet(title: "Set Parent Issue", search: IssueSearchStore(api: session.api, excluding: [issue.id])) { parent in
+                    Task { await store.setParent(parent.id) }
+                }
+            }
+            .confirmationDialog("Delete \(issue.identifier)?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+                Button("Delete Issue", role: .destructive) {
+                    Task {
+                        if await store.deleteIssue() { dismiss() }
+                    }
+                }
+            } message: {
+                Text("The issue, its comments and its attachments are deleted. This can't be undone.")
+            }
         }
-        .onRealtimeEvent(session, perform: store.apply, onReconnect: store.refresh)
+        .onRealtimeEvent(
+            session,
+            perform: { event in
+                await store.apply(event)
+                await subIssues?.apply(event)
+            },
+            onReconnect: {
+                await store.refresh()
+                await subIssues?.refresh()
+            }
+        )
         .errorAlert(Binding(get: { store.mutationError }, set: { if $0 == nil { store.clearError() } }))
     }
 
-    private func header(_ issue: MulticaKit.Issue) -> some View {
-        Text(issue.title)
+    private func header(_ issue: MulticaKit.Issue, store: IssueDetailStore) -> some View {
+        TextField("Issue title", text: $titleDraft, axis: .vertical)
             .font(.title2.bold())
-            .textSelection(.enabled)
+            .focused($titleFocused)
+            .disabled(!canEdit)
+            .submitLabel(.done)
+            .accessibilityIdentifier("issue.title")
+            .onAppear { titleDraft = issue.title }
+            .onChange(of: issue.title) { _, title in
+                if !titleFocused { titleDraft = title }
+            }
+            .onChange(of: titleDraft) { _, text in
+                // Titles are one line: Return commits instead of adding a newline.
+                guard text.contains(where: \.isNewline) else { return }
+                titleDraft = text.filter { !$0.isNewline }
+                titleFocused = false
+            }
+            .onChange(of: titleFocused) { _, focused in
+                guard !focused else { return }
+                if titleDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    titleDraft = issue.title
+                } else {
+                    Task { await store.setTitle(titleDraft) }
+                }
+            }
+    }
+
+    @ViewBuilder
+    private func descriptionSection(_ issue: MulticaKit.Issue, store: IssueDetailStore) -> some View {
+        if let binding = Binding($descriptionDraft) {
+            VStack(alignment: .trailing, spacing: 8) {
+                MarkdownEditor(
+                    text: binding,
+                    upload: { file in
+                        let attachment = await store.upload(file.data, filename: file.filename, contentType: file.contentType)
+                        if let attachment { descriptionAttachmentIDs.append(attachment.id) }
+                        return attachment
+                    }
+                )
+                .accessibilityIdentifier("issue.description.editor")
+                HStack {
+                    Button("Cancel") {
+                        descriptionDraft = nil
+                        descriptionAttachmentIDs = []
+                    }
+                    Button("Save") {
+                        let text = binding.wrappedValue
+                        let ids = descriptionAttachmentIDs
+                        descriptionDraft = nil
+                        descriptionAttachmentIDs = []
+                        Task { await store.setDescription(text, attachmentIDs: ids) }
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
+            }
+        } else if let description = issue.description, !description.isEmpty {
+            MarkdownText(source: description)
+                .font(.body)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+                .contextMenu {
+                    if canEdit {
+                        Button("Edit Description", systemImage: "pencil") { descriptionDraft = description }
+                    }
+                }
+                .overlay(alignment: .topTrailing) {
+                    if canEdit {
+                        Button("Edit Description", systemImage: "pencil") { descriptionDraft = description }
+                            .labelStyle(.iconOnly)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .offset(y: -22)
+                            .accessibilityIdentifier("issue.description.edit")
+                    }
+                }
+        } else if canEdit {
+            Button("Add a description…") { descriptionDraft = "" }
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("issue.description.edit")
+        }
+    }
+
+    private func actionsMenu(_ issue: MulticaKit.Issue, store: IssueDetailStore) -> some View {
+        Menu {
+            if canEdit {
+                if store.isSubscribed {
+                    Button("Unsubscribe", systemImage: "bell.slash") { Task { await store.setSubscribed(false) } }
+                } else {
+                    Button("Subscribe", systemImage: "bell") { Task { await store.setSubscribed(true) } }
+                }
+                Section {
+                    Button("Labels…", systemImage: "tag") { editingLabels = true }
+                    Button("Add Blocker…", systemImage: "exclamationmark.octagon") { addingBlocker = true }
+                    if issue.parentIssueID == nil {
+                        Button("Set Parent Issue…", systemImage: "arrow.up.square") { choosingParent = true }
+                    } else {
+                        Button("Remove Parent", systemImage: "arrow.up.square") { Task { await store.setParent(nil) } }
+                    }
+                    Button("Start Date…", systemImage: "calendar.badge.clock") { editingStartDate = true }
+                }
+            }
+            Section {
+                ShareLink(item: issue.identifier + " " + issue.title)
+                Button("Copy Identifier", systemImage: "number") { UIPasteboard.general.string = issue.identifier }
+            }
+            if canEdit {
+                Section {
+                    Button("Delete Issue", systemImage: "trash", role: .destructive) { confirmingDelete = true }
+                }
+            }
+        } label: {
+            Label("Actions", systemImage: "ellipsis.circle")
+        }
+        .accessibilityIdentifier("issue.actions")
     }
 
     private func properties(_ issue: MulticaKit.Issue, store: IssueDetailStore) -> some View {
@@ -156,15 +345,55 @@ struct IssueDetailView: View {
                     .presentationDetents([.medium, .large])
                 }
 
-                ForEach(issue.labels) { LabelChip(label: $0) }
+                if issue.parentIssueID != nil {
+                    StageMenu(current: issue.stage, maxStage: issue.stage ?? 0) { stage in
+                        Task { await store.setStage(stage) }
+                    } label: {
+                        PropertyChip {
+                            Image(systemName: "square.stack.3d.down.right")
+                        } text: {
+                            Text(issue.stage.map { "Stage \($0)" } ?? String(localized: "Stage"))
+                        }
+                    }
+                }
+
+                Button {
+                    editingLabels = true
+                } label: {
+                    if issue.labels.isEmpty {
+                        PropertyChip {
+                            Image(systemName: "tag")
+                        } text: {
+                            Text("Labels")
+                        }
+                    } else {
+                        HStack(spacing: 6) {
+                            ForEach(issue.labels) { LabelChip(label: $0) }
+                        }
+                    }
+                }
+                .accessibilityIdentifier("issue.labels")
             }
             .buttonStyle(.plain)
+            .disabled(!canEdit)
         }
         .scrollClipDisabled()
     }
 
     private func relations(_ issue: MulticaKit.Issue) -> some View {
         VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Blockers").font(.headline)
+                Spacer()
+                if canEdit {
+                    Button("Add Blocker", systemImage: "plus") { addingBlocker = true }
+                        .labelStyle(.iconOnly)
+                        .accessibilityIdentifier("issue.blockers.add")
+                }
+            }
+            if issue.blockedBy.isEmpty && issue.blocking.isEmpty {
+                Text("Not blocked by anything").foregroundStyle(.secondary)
+            }
             ForEach(issue.blockedBy) { blocker in
                 NavigationLink(value: IssueRoute(id: blocker.id)) {
                     Label {
@@ -172,6 +401,13 @@ struct IssueDetailView: View {
                     } icon: {
                         Image(systemName: blocker.closed == true ? "checkmark.circle" : "exclamationmark.octagon")
                             .foregroundStyle(blocker.closed == true ? .green : .red)
+                    }
+                }
+                .contextMenu {
+                    if canEdit {
+                        Button("Remove Blocker", systemImage: "minus.circle", role: .destructive) {
+                            Task { await store?.removeBlocker(blocker.id) }
+                        }
                     }
                 }
             }
