@@ -192,7 +192,7 @@ struct InboxRow: View {
     }
 }
 
-struct IssueRoute: Hashable {
+struct IssueRoute: Hashable, Codable {
     let id: String
 }
 
@@ -204,11 +204,19 @@ struct AccountButton: View {
     @State private var showCreateWorkspace = false
     @State private var showJoinWorkspace = false
     @State private var confirmSignOut = false
+    #if os(macOS)
+        @Environment(\.openSettings) private var openSettings
+    #endif
 
     var body: some View {
         Menu {
             Section(session.workspace.name) {
-                Button("Settings", systemImage: "gearshape") { showSettings = true }
+                #if os(macOS)
+                    // The Mac has a Settings window (⌘,) rather than a sheet.
+                    Button("Settings…", systemImage: "gearshape") { openSettings() }
+                #else
+                    Button("Settings", systemImage: "gearshape") { showSettings = true }
+                #endif
             }
             if model.workspaces.count > 1 {
                 Section("Switch Workspace") {

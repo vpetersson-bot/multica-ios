@@ -435,6 +435,7 @@ struct CommentComposer: View {
                 }
                 .disabled(isSending || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && attachments.isEmpty)
                 .accessibilityLabel("Send")
+                .keyboardShortcut(.return, modifiers: .command)
             }
         }
         .padding(.horizontal)

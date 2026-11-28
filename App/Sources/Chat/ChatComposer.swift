@@ -126,6 +126,7 @@ struct ChatComposer: View {
             }
             .disabled(!hasContent || store.isUploading)
             .accessibilityLabel("Send")
+            .keyboardShortcut(.return, modifiers: .command)
             .contextMenu {
                 if store.isAgentWorking && store.canSendWhileWorking {
                     if store.pendingTask.canSupplement != false && store.draftAttachments.isEmpty {
