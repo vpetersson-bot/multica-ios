@@ -1,34 +1,56 @@
 import MulticaKit
 import SwiftUI
 
+/// Every settings page, grouped like the web sidebar: Personal, Workspace,
+/// Issues and Connections. Admin-only pages show a lock to members and open
+/// read-only; guests see personal settings only.
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(WorkspaceSession.self) private var session
-    @Environment(WorkspaceDirectory.self) private var directory
     @State private var confirmSignOut = false
+    @State private var features = ServerFeatures()
+
+    private var pages: [SettingsPage] {
+        SettingsPage.visible(for: session.role).filter { page in
+            switch page {
+            case .plugins: features.pluginsEnabled
+            case .billing: features.billingEnabled
+            default: true
+            }
+        }
+    }
 
     var body: some View {
         Form {
             Section {
-                HStack(spacing: 14) {
-                    Avatar(name: session.user.name, path: session.user.avatarURL, size: 52)
-                    VStack(alignment: .leading) {
-                        Text(session.user.name).font(.headline)
-                        Text(session.user.email).font(.subheadline).foregroundStyle(.secondary)
+                NavigationLink(value: SettingsPage.profile) {
+                    HStack(spacing: 14) {
+                        Avatar(name: session.user.name, path: session.user.avatarURL, size: 52)
+                        VStack(alignment: .leading) {
+                            Text(session.user.name).font(.headline)
+                            Text(session.user.email).font(.subheadline).foregroundStyle(.secondary)
+                        }
                     }
+                    .padding(.vertical, 4)
                 }
-                .padding(.vertical, 4)
             }
 
-            Section("Workspace") {
-                LabeledContent("Current", value: session.workspace.name)
-                if model.workspaces.count > 1 {
-                    Button("Switch Workspace") { model.showWorkspacePicker() }
-                }
-                NavigationLink {
-                    MembersView()
-                } label: {
-                    LabeledContent("Members", value: "\(directory.members.count)")
+            ForEach(SettingsPage.Group.allCases, id: \.self) { group in
+                let rows = pages.filter { $0.group == group && $0 != .profile }
+                if !rows.isEmpty {
+                    Section {
+                        if group == .workspace {
+                            LabeledContent("Current", value: session.workspace.name)
+                            if model.workspaces.count > 1 {
+                                Button("Switch Workspace") { model.showWorkspacePicker() }
+                            }
+                        }
+                        ForEach(rows) { page in
+                            NavigationLink(value: page) { row(page) }
+                        }
+                    } header: {
+                        Text(group.title)
+                    }
                 }
             }
 
@@ -51,7 +73,7 @@ struct SettingsView: View {
             }
 
             Section {
-                Link(destination: URL(string: "https://multica.ai")!) {
+                Link(destination: model.server.webURL) {
                     Label("Open Multica on the Web", systemImage: "safari")
                 }
                 LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–")
@@ -62,8 +84,50 @@ struct SettingsView: View {
             }
         }
         .navigationTitle("Settings")
+        .navigationDestination(for: SettingsPage.self) { page in
+            destination(page)
+        }
+        .task { features = (try? await session.api.serverFeatures()) ?? features }
         .confirmationDialog("Sign out of Multica?", isPresented: $confirmSignOut, titleVisibility: .visible) {
             Button("Sign Out", role: .destructive) { Task { await model.signOut() } }
+        }
+    }
+
+    private func row(_ page: SettingsPage) -> some View {
+        HStack {
+            Label(page.title, systemImage: page.systemImage)
+            if page.isAdminOnly, !session.isAdmin {
+                Spacer()
+                Image(systemName: "lock.fill")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+                    .accessibilityLabel("Admins only")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func destination(_ page: SettingsPage) -> some View {
+        let canEdit = SettingsPage.canEdit(page, role: session.role)
+        switch page {
+        case .profile: ProfileSettingsView()
+        case .preferences: PreferencesSettingsView()
+        case .appearance: AppearanceSettingsView()
+        case .notifications: NotificationSettingsView()
+        case .shortcuts: KeyboardShortcutsView()
+        case .voiceInput: VoiceInputSettingsView()
+        case .tokens: TokensSettingsView()
+        case .general: WorkspaceGeneralView(canEdit: canEdit)
+        case .members: MembersSettingsView()
+        case .billing: BillingSettingsView()
+        case .workflows: WorkflowsSettingsView()
+        case .labels: LabelsSettingsView()
+        case .properties: PropertiesSettingsView(canEdit: canEdit)
+        case .quickActions: QuickActionsSettingsView()
+        case .code: CodeSettingsView(canEdit: canEdit)
+        case .channels: ChannelsSettingsView()
+        case .mcp: MCPSettingsView(canEdit: canEdit)
+        case .plugins: PluginsSettingsView(canEdit: canEdit)
         }
     }
 }

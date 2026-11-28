@@ -78,8 +78,11 @@
 | --- | --- |
 | Team tab: agents, squads, members (read-only) | 🟡 |
 | Autopilots: list, pause/resume, run now | 🟡 |
-| Profile editing, notification preferences | ⬜ |
+| Settings: profile and avatar, preferences, appearance, notifications, keyboard shortcuts, API tokens | ✅ |
+| Settings: workspace general, leave and delete, members, roles, invitations, invite links, billing summary | ✅ |
+| Settings: workflows and hand-offs, statuses, labels, custom properties, quick actions | ✅ |
+| Settings: GitHub and forges, repositories, channels, MCP servers, plugins | ✅ |
+| Connecting channels and installing plugins (web hand-off) | 🟡 |
 | Agents: create/edit, instructions, skills, env, runtime binding | ⬜ |
-| Runtimes, skills, autopilots, squads, labels, statuses, workflows | ⬜ |
-| Invitations, API tokens, billing | ⬜ |
+| Runtimes, skills, autopilots, squads | ⬜ |
 | Docs (knowledge base) | ⬜ |

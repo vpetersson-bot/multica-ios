@@ -101,8 +101,17 @@ struct SettingsModelTests {
     }
 
     @Test func shareLinkURLUsesWebOrigin() {
-        let link = ShareLink(id: "s", code: "abc123", role: .member)
+        let link = WorkspaceShareLink(id: "s", code: "abc123", role: .member)
         #expect(link.url(webOrigin: URL(string: "https://multica.example/")!).absoluteString == "https://multica.example/join?code=abc123")
+    }
+
+    @Test func webAddressesFollowTheServer() {
+        #expect(ServerConfiguration.cloud.webURL.absoluteString == "https://multica.ai")
+        let selfHosted = ServerConfiguration(apiURL: URL(string: "http://192.168.1.5:8080/")!)
+        #expect(selfHosted.webURL.absoluteString == "http://192.168.1.5:8080")
+        #expect(
+            ServerConfiguration.cloud.webSettingsURL(workspaceSlug: "acme", tab: "billing").absoluteString
+                == "https://multica.ai/acme/settings?tab=billing")
     }
 
     @Test func tokenDecodesPlaintextOnlyOnCreate() throws {

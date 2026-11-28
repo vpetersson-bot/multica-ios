@@ -63,6 +63,7 @@ final class DemoTourTests: XCTestCase {
         app.buttons["Settings"].firstMatch.tap()
         XCTAssertTrue(find(app, "dana@example.com").waitForExistence(timeout: 10))
         snapshot(app, named: "10-settings")
+        tourSettings(app)
     }
 
     @MainActor
@@ -165,6 +166,31 @@ final class DemoTourTests: XCTestCase {
         snapshot(app, named: "05d-project-edit")
         app.navigationBars["Edit Project"].buttons["Cancel"].tap()
         app.segmentedControls.buttons["Overview"].firstMatch.tap()
+    }
+
+    /// A few settings pages, top to bottom: API tokens, members and
+    /// invitations, workflows and statuses, and labels.
+    @MainActor
+    private func tourSettings(_ app: XCUIApplication) {
+        scrollTo(app, "API Tokens").tap()
+        XCTAssertTrue(find(app, "Laptop CLI").waitForExistence(timeout: 10))
+        snapshot(app, named: "10a-settings-tokens")
+        goBack(app)
+
+        scrollTo(app, "Members").tap()
+        XCTAssertTrue(find(app, "alex@example.com").waitForExistence(timeout: 10))
+        snapshot(app, named: "10b-settings-members")
+        goBack(app)
+
+        scrollTo(app, "Workflows").tap()
+        XCTAssertTrue(find(app, "Design review").waitForExistence(timeout: 10))
+        snapshot(app, named: "10c-settings-workflows")
+        goBack(app)
+
+        scrollTo(app, "Labels").tap()
+        XCTAssertTrue(find(app, "bug").waitForExistence(timeout: 10))
+        snapshot(app, named: "10d-settings-labels")
+        goBack(app)
     }
 
     /// Taps the navigation bar's back button. Matches UIKit's identifier first,

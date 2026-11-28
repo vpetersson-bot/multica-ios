@@ -83,10 +83,12 @@ extension APIClient {
         try await perform("DELETE", "/api/workspaces/\(workspaceID)/invitations/\(invitationID)")
     }
 
-    public func shareLinks(workspaceID: String) async throws -> [ShareLink] { try await get("/api/workspaces/\(workspaceID)/share-links") }
+    public func shareLinks(workspaceID: String) async throws -> [WorkspaceShareLink] {
+        try await get("/api/workspaces/\(workspaceID)/share-links")
+    }
 
     /// `expiresInHours == nil` never expires.
-    public func createShareLink(workspaceID: String, role: MemberRole, expiresInHours: Int?) async throws -> ShareLink {
+    public func createShareLink(workspaceID: String, role: MemberRole, expiresInHours: Int?) async throws -> WorkspaceShareLink {
         try await post("/api/workspaces/\(workspaceID)/share-links", body: ShareLinkBody(role: role, expires_in: expiresInHours))
     }
 

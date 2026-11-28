@@ -220,7 +220,7 @@ public struct Invitation: Codable, Hashable, Sendable, Identifiable {
     }
 }
 
-public struct ShareLink: Codable, Hashable, Sendable, Identifiable {
+public struct WorkspaceShareLink: Codable, Hashable, Sendable, Identifiable {
     public var id: String
     public var code: String
     public var role: MemberRole
@@ -359,5 +359,26 @@ public struct WorkspacePermissions: Sendable, Equatable {
     public func canChangeRole(of member: Member, to newRole: MemberRole) -> Bool {
         if member.role == .owner, newRole != .owner, ownerCount <= 1 { return false }
         return newRole != member.role
+    }
+}
+
+extension ServerConfiguration {
+    /// Where the web app lives: Multica Cloud's API is on `api.`, and
+    /// self-hosted servers usually serve both from one origin.
+    public var webURL: URL {
+        guard var components = URLComponents(url: apiURL, resolvingAgainstBaseURL: false), let host = components.host else {
+            return apiURL
+        }
+        if host.hasPrefix("api."), host.split(separator: ".").count > 2 { components.host = String(host.dropFirst(4)) }
+        components.path = ""
+        return components.url ?? apiURL
+    }
+
+    /// A settings page on the web, for what the app hands over to the browser.
+    public func webSettingsURL(workspaceSlug: String, tab: String) -> URL {
+        var components = URLComponents(url: webURL, resolvingAgainstBaseURL: false) ?? URLComponents()
+        components.path = "/\(workspaceSlug)/settings"
+        components.queryItems = [URLQueryItem(name: "tab", value: tab)]
+        return components.url ?? webURL
     }
 }

@@ -7,7 +7,7 @@ import Observation
 public final class MembersAdminStore {
     public private(set) var members: LoadState<[Member]> = .idle
     public private(set) var invitations: [Invitation] = []
-    public private(set) var shareLinks: [ShareLink] = []
+    public private(set) var shareLinks: [WorkspaceShareLink] = []
     public private(set) var mutationError: String?
     public private(set) var isMutating = false
 
@@ -34,7 +34,7 @@ public final class MembersAdminStore {
     }
 
     public var pendingInvitations: [Invitation] { invitations.filter { $0.status == .pending } }
-    public var activeShareLinks: [ShareLink] { shareLinks.filter(\.isActive) }
+    public var activeShareLinks: [WorkspaceShareLink] { shareLinks.filter(\.isActive) }
 
     public func refresh() async {
         if members.value == nil { members = .loading }
@@ -85,8 +85,8 @@ public final class MembersAdminStore {
     }
 
     @discardableResult
-    public func createShareLink(role: MemberRole, expiresInHours: Int?) async -> ShareLink? {
-        var created: ShareLink?
+    public func createShareLink(role: MemberRole, expiresInHours: Int?) async -> WorkspaceShareLink? {
+        var created: WorkspaceShareLink?
         await mutate {
             let link = try await api.createShareLink(workspaceID: workspaceID, role: role, expiresInHours: expiresInHours)
             shareLinks.insert(link, at: 0)
@@ -95,7 +95,7 @@ public final class MembersAdminStore {
         return created
     }
 
-    public func revoke(_ link: ShareLink) async {
+    public func revoke(_ link: WorkspaceShareLink) async {
         await mutate {
             try await api.revokeShareLink(workspaceID: workspaceID, linkID: link.id)
             shareLinks.removeAll { $0.id == link.id }

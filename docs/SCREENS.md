@@ -109,23 +109,25 @@ The web app has a settings sidebar. On iOS this is a grouped `Form` with the sam
 
 | Web tab | iOS design | Status |
 | --- | --- | --- |
-| Profile (avatar, name, about you) | `Form`; `PhotosPicker` for the avatar | 🟡 (read only) |
-| Account | Email, sign out, delete account | 🟡 |
-| Preferences | Toggles and pickers | ⬜ |
-| Appearance | Light/dark/system picker; app icon choice | ⬜ |
-| Notifications | Per-event toggles; push permission state | ⬜ |
-| Keyboard shortcuts | iPad hardware keyboard shortcuts via `.keyboardShortcut`, listed in the ⌘ overlay | ⬜ |
-| API tokens | List, create (show once, copy), revoke | ⬜ |
-| Workspace (general) | Name, avatar, issue prefix, context; leave/delete with confirmation | 🟡 |
-| Members and invitations | List with role `Menu`; invite sheet; share links | 🟡 (read only) |
-| Workflows (issue statuses) | Reorderable list; status editor (name, colour, icon, category) | ⬜ |
-| Labels | List with colour swatches; editor sheet | ⬜ |
-| Properties | Custom property list and editor | ⬜ |
-| Quick actions | List and editor | ⬜ |
-| Code (GitHub, VCS) | Connection status; connect through web auth | ⬜ |
-| Messaging channels (Slack, Telegram, …) | Connection status; connect through web auth | ⬜ |
-| MCP servers | List and editor | ⬜ |
-| Plugins, voice input, billing | Status screens; manage billing on the web (`Link`) | ⬜ |
+| Profile (avatar, name, about you) | `Form`; `PhotosPicker` for the avatar (cropped to a 512 px square), name, description agents read with a 2000-character counter | ✅ |
+| Account | Email and sign-out on the profile page | ✅ |
+| Preferences | Language and time zone saved to the account (searchable zone list with UTC offsets); app language links to iOS Settings | ✅ |
+| Appearance | Light / dark / system picker, stored on the device; text size and contrast follow iOS accessibility settings | ✅ |
+| Notifications | Per-event toggles in the web's sections, nested rows, auto-archive presets and custom keys; this device's notification permission | ✅ |
+| Keyboard shortcuts | iPad hardware keyboard: ⌘1–⌘5 switch tabs via `.keyboardShortcut`; the page lists them | ✅ |
+| Voice input | Points to keyboard dictation and its iOS settings (the web tab is desktop-only local models) | ✅ |
+| API tokens | List with prefix, last use and expiry; create with 30/90/365 days or never; token shown once with copy and the CLI login command; revoke with confirmation | ✅ |
+| Workspace (general) | Logo, name, description, agent context, slug with copy; issue prefix sheet; leave (blocked for the sole owner) and delete (type the name) with confirmation | ✅ |
+| Members and invitations | Members with a role `Menu` (owner/admin rules as on the web), swipe to remove; pending invitations with revoke; invite sheet (member, admin, guest with projects); invite links with role and expiry, share sheet and copy | ✅ |
+| Billing | Plan, status, seats and renewal; Stripe portal for admins; manage on the web (`Link`) | ✅ |
+| Workflows (issue statuses) | Workflow list, create, rename, delete; each step's hand-off (handler, instructions, next/back status). Statuses by category with drag to reorder, editor (name, description, colour, icon, category on create), archive and archived list. Adding or removing a workflow's columns links to the web | ✅ |
+| Labels | Issue and skill scopes, search, colour swatches; editor sheet with the web palette and a custom colour; delete with confirmation | ✅ |
+| Properties | List with type and usage, 20-property cap; editor with type (fixed after create) and coloured options; archive and restore | ✅ |
+| Quick actions | List with target, visibility and use count; editor with prompt checks, run-with picker and visibility; archive, restore, delete | ✅ |
+| Code (GitHub, VCS) | GitHub accounts, connect in the browser, disconnect, pause; PR switches; merge-status picker; repositories add/edit/remove with duplicate check; Forgejo/Gitea/GitLab connect form with the one-time webhook secret, rotate, disconnect | ✅ |
+| Messaging channels (Slack, Telegram, …) | Connected agents per channel with an open-chat link; disconnect; connecting (bot tokens, QR scans) opens the web page | ✅ |
+| MCP servers | List with transport and usage; add or replace config (command with args and env, or HTTP with headers); rename; delete | ✅ |
+| Plugins | Installed plugins with scopes; enable/disable, uninstall; install and configure on the web | ✅ |
 
 ## Platform features the web doesn't have
 
