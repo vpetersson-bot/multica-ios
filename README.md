@@ -75,7 +75,7 @@ Early development. The foundation layer (`MulticaKit`) and the first app screens
 Package.swift          MulticaKit: models, API client, auth, realtime, observable stores
 Sources/MulticaKit/    UI-free, so it builds and tests on Linux too
 Tests/MulticaKitTests/ Swift Testing suite with recorded payload fixtures
-App/                   SwiftUI iOS/iPadOS app (XcodeGen spec in App/project.yml)
+App/                   SwiftUI app for iOS, iPadOS and macOS (XcodeGen spec in App/project.yml)
 App/Tests, App/UITests App unit tests and XCUITest smoke tests
 ```
 
@@ -84,7 +84,7 @@ App/Tests, App/UITests App unit tests and XCUITest smoke tests
 ## Requirements
 
 - Xcode 16 or newer (Swift 6, strict concurrency)
-- iOS / iPadOS 18 or newer
+- iOS / iPadOS 18 or newer, or macOS 15 or newer
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`)
 
 ## Getting started
@@ -95,6 +95,12 @@ open App/Multica.xcodeproj
 ```
 
 Choose your signing team in the Multica target, then run.
+
+## The Mac app
+
+The same target builds a native macOS app (macOS 15 or newer). It is SwiftUI on the Mac, not Mac Catalyst. Pick the **MulticaMac** scheme and **My Mac**, then run. Platform differences live in small seams in `App/Sources/Platform`, so every screen is shared.
+
+CI's **macOS app** job builds it with Swift warnings as errors, runs the unit tests on macOS, and uploads an unsigned universal build as the `Multica-macOS-unsigned` artifact. To open the unsigned build, right-click it and choose **Open**.
 
 ## Self-hosted servers
 
