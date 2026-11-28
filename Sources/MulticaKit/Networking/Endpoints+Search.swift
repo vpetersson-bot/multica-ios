@@ -2,10 +2,10 @@ import Foundation
 
 extension APIClient {
     /// Ranked issue search over titles, descriptions and comments.
-    public func searchIssues(_ text: String, limit: Int = 20, includeClosed: Bool = true) async throws -> [IssueSearchHit] {
+    public func searchIssueHits(_ text: String, limit: Int = 20, includeClosed: Bool = true) async throws -> [IssueSearchHit] {
         var query = [URLQueryItem(name: "q", value: text), URLQueryItem(name: "limit", value: String(limit))]
         if includeClosed { query.append(URLQueryItem(name: "include_closed", value: "true")) }
-        let response: IssueSearchResponse = try await get("/api/issues/search", query: query)
+        let response: IssueSearchHitsResponse = try await get("/api/issues/search", query: query)
         return response.issues
     }
 

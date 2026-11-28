@@ -45,7 +45,7 @@ public final class SearchStore {
         }
         state = .loading
         do {
-            async let issues = api.searchIssues(query)
+            async let issues = api.searchIssueHits(query)
             async let projects = api.searchProjects(query)
             let results = SearchResults(issues: try await issues, projects: (try? await projects) ?? [])
             guard query == trimmedText else { return }

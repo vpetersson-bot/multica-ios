@@ -71,7 +71,7 @@ public struct ProjectSearchHit: Decodable, Hashable, Sendable, Identifiable {
     }
 }
 
-public struct IssueSearchResponse: Decodable, Sendable {
+public struct IssueSearchHitsResponse: Decodable, Sendable {
     public var issues: [IssueSearchHit]
 }
 
