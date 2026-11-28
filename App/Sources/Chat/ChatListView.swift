@@ -1,0 +1,161 @@
+import MulticaKit
+import SwiftUI
+
+struct ChatListView: View {
+    @Environment(WorkspaceSession.self) private var session
+    @Environment(WorkspaceDirectory.self) private var directory
+    @State private var path: [ChatSession] = []
+    @State private var showAgentPicker = false
+    @State private var errorMessage: String?
+
+    private var chats: ChatSessionsStore { session.chats }
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            list
+        }
+    }
+
+    private var list: some View {
+        LoadingContent(state: chats.state, retry: chats.refresh) { _ in
+            List(chats.visibleSessions) { chat in
+                NavigationLink(value: chat) {
+                    ChatSessionRow(session: chat)
+                }
+            }
+            .listStyle(.plain)
+            .overlay {
+                if chats.visibleSessions.isEmpty {
+                    ContentUnavailableView {
+                        Label("No conversations", systemImage: "bubble.left.and.bubble.right")
+                    } description: {
+                        Text("Chat directly with any agent in this workspace.")
+                    } actions: {
+                        Button("Start a Chat") { showAgentPicker = true }
+                            .buttonStyle(.borderedProminent)
+                    }
+                }
+            }
+        }
+        .navigationTitle("Chat")
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) { WorkspaceSwitcherButton() }
+            ToolbarItem(placement: .primaryAction) {
+                Button("New Chat", systemImage: "square.and.pencil") { showAgentPicker = true }
+            }
+        }
+        .refreshable { await chats.refresh() }
+        .navigationDestination(for: ChatSession.self) { ChatConversationView(chat: $0) }
+        .sheet(isPresented: $showAgentPicker) {
+            AgentPickerView { agent in
+                showAgentPicker = false
+                Task {
+                    do {
+                        let chat = try await chats.startSession(agentID: agent.id)
+                        path.append(chat)
+                    } catch {
+                        errorMessage = error.userMessage
+                    }
+                }
+            }
+        }
+        .errorAlert($errorMessage)
+    }
+}
+
+struct ChatSessionRow: View {
+    @Environment(WorkspaceDirectory.self) private var directory
+    let session: ChatSession
+
+    var body: some View {
+        let agent = directory.agent(id: session.agentID)
+        HStack(spacing: 12) {
+            Avatar(name: agent?.name ?? "", url: agent?.avatarURL.flatMap(URL.init(string:)), isAgent: true, size: 40)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack {
+                    Text(session.title.isEmpty ? (agent?.name ?? String(localized: "Chat")) : session.title)
+                        .font(.body.weight(session.hasUnread ? .semibold : .regular))
+                        .lineLimit(1)
+                    if session.pinned {
+                        Image(systemName: "pin.fill").font(.caption2).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Text((session.lastMessage?.createdAt ?? session.updatedAt).relative)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                HStack {
+                    Text(session.lastMessage?.content ?? agent?.name ?? "")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                    Spacer()
+                    if session.hasUnread {
+                        Circle().fill(.tint).frame(width: 10, height: 10)
+                    }
+                }
+            }
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+struct AgentPickerView: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(WorkspaceDirectory.self) private var directory
+    @State private var search = ""
+    let onSelect: (Agent) -> Void
+
+    private var agents: [Agent] {
+        directory.agents.filter { !$0.isArchived && (search.isEmpty || $0.name.localizedCaseInsensitiveContains(search)) }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List(agents) { agent in
+                Button {
+                    onSelect(agent)
+                } label: {
+                    HStack(spacing: 12) {
+                        Avatar(name: agent.name, url: agent.avatarURL.flatMap(URL.init(string:)), isAgent: true, size: 36)
+                        VStack(alignment: .leading) {
+                            Text(agent.name).font(.headline)
+                            if !agent.description.isEmpty {
+                                Text(agent.description).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                            }
+                        }
+                        Spacer()
+                        AvailabilityDot(availability: agent.runtimeAvailability)
+                    }
+                }
+                .foregroundStyle(.primary)
+            }
+            .searchable(text: $search)
+            .navigationTitle("Chat With")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            }
+        }
+    }
+}
+
+struct AvailabilityDot: View {
+    let availability: String?
+
+    var body: some View {
+        Circle()
+            .fill(color)
+            .frame(width: 8, height: 8)
+            .accessibilityLabel(availability ?? "")
+    }
+
+    private var color: Color {
+        switch availability {
+        case "online"?: .green
+        case "unstable"?: .orange
+        case "offline"?: .gray
+        default: .clear
+        }
+    }
+}
