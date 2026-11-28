@@ -166,6 +166,7 @@ User-facing text lives in String Catalogs:
 - `App/Resources/Localizable.xcstrings` covers the app, its intents, and `MulticaKit`, which looks strings up in the main bundle.
 - `App/Widgets/Localizable.xcstrings` covers the widgets.
 - `App/Resources/InfoPlist.xcstrings` covers permission prompts.
+- `App/Resources/AppShortcuts.xcstrings` covers Siri and Shortcuts phrases.
 
 The languages are English and Simplified Chinese. Terminology follows the web app's zh-Hans locale (任务, 智能体, 工作区, 收件箱…).
 

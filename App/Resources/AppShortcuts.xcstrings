@@ -1,0 +1,86 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Open my ${applicationName} inbox" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开我的 ${applicationName} 收件箱"
+          }
+        }
+      }
+    },
+    "Show ${applicationName} inbox" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示 ${applicationName} 收件箱"
+          }
+        }
+      }
+    },
+    "Show my ${applicationName} issues" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示我的 ${applicationName} 任务"
+          }
+        }
+      }
+    },
+    "Open my issues in ${applicationName}" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 ${applicationName} 中打开我的任务"
+          }
+        }
+      }
+    },
+    "New ${applicationName} issue" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新建 ${applicationName} 任务"
+          }
+        }
+      }
+    },
+    "Create an issue in ${applicationName}" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 ${applicationName} 中创建任务"
+          }
+        }
+      }
+    },
+    "How many unread ${applicationName} notifications do I have" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我有多少条 ${applicationName} 未读通知"
+          }
+        }
+      }
+    },
+    "How many open ${applicationName} issues do I have" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我有多少个 ${applicationName} 未完成任务"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
