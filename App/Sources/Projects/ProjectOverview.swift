@@ -100,7 +100,7 @@ struct ProjectOverview: View {
     @ViewBuilder
     private var properties: some View {
         if permissions.canEdit {
-            Picker(selection: Binding(get: { project.status }, set: onStatusChange)) {
+            Picker(selection: Binding(get: { project.status }, set: { onStatusChange($0) })) {
                 ForEach(ProjectStatus.allCases, id: \.self) { status in
                     Label(status.displayName, systemImage: "circle.fill").tint(status.color).tag(status)
                 }

@@ -75,7 +75,7 @@ struct RuntimeRow: View {
 
     private var subtitle: String {
         var parts = [runtime.provider.capitalized]
-        if let owner = runtime.ownerID.flatMap { directory.member(userID: $0) } { parts.append(owner.name) }
+        if let ownerID = runtime.ownerID, let owner = directory.member(userID: ownerID) { parts.append(owner.name) }
         if !runtime.isOnline, let seen = runtime.lastSeenAt { parts.append(String(localized: "seen \(seen.relative)")) }
         return parts.filter { !$0.isEmpty }.joined(separator: " · ")
     }
@@ -123,7 +123,9 @@ struct RuntimeDetailView: View {
                 LabeledContent("Mode", value: runtime.isCloud ? String(localized: "Cloud") : String(localized: "Local"))
                 if !runtime.deviceInfo.isEmpty { LabeledContent("Device", value: runtime.deviceInfo) }
                 if let version = runtime.cliVersion { LabeledContent("Daemon", value: version) }
-                if let owner = runtime.ownerID.flatMap { directory.member(userID: $0) } { LabeledContent("Owner", value: owner.name) }
+                if let ownerID = runtime.ownerID, let owner = directory.member(userID: ownerID) {
+                    LabeledContent("Owner", value: owner.name)
+                }
                 LabeledContent(
                     "Access",
                     value: runtime.visibility == "public"

@@ -97,7 +97,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Select latest Xcode
-        run: sudo xcode-select -s "$(find /Applications -maxdepth 1 -name 'Xcode_*.app' | sort -V | tail -1)"
+        run: |
+          sudo xcode-select -s "$(find /Applications -maxdepth 1 -name 'Xcode_*.app' | sort -V | tail -1)"
+          xcodebuild -version
       - run: swift test --enable-code-coverage
 
   ios:
@@ -111,7 +113,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Select latest Xcode
-        run: sudo xcode-select -s "$(find /Applications -maxdepth 1 -name 'Xcode_*.app' | sort -V | tail -1)"
+        run: |
+          sudo xcode-select -s "$(find /Applications -maxdepth 1 -name 'Xcode_*.app' | sort -V | tail -1)"
+          xcodebuild -version
       - name: Install tools
         run: brew install xcodegen
       - name: Generate project
@@ -124,7 +128,7 @@ jobs:
             -scheme Multica \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_ALLOWED=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
             -quiet 2>&1 | tee xcodebuild.log
       - name: Show compiler errors
         if: failure()
