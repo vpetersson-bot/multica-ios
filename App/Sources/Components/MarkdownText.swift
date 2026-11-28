@@ -1,3 +1,4 @@
+import MulticaKit
 import SwiftUI
 
 /// Renders issue, comment and chat Markdown with native views.
