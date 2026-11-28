@@ -33,6 +33,6 @@ struct FilterTokenTests {
     }
 
     @Test func sortTitlesCoverTheWebMenu() {
-        #expect(IssueSortField.allCases.allSatisfy { !$0.title.isEmpty && $0.title != $0.rawValue })
+        #expect(IssueSortField.allCases.allSatisfy { !$0.displayName.isEmpty && $0.displayName != $0.rawValue })
     }
 }

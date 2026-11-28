@@ -87,9 +87,7 @@ struct IssueFilterForm: View {
             } label: {
                 FilterSummaryRow(
                     title: "Assignee", systemImage: "person.crop.circle",
-                    summary: summary(
-                        .assignee,
-                        names: actorNames(filters.assignees) + (filters.includeNoAssignee ? [String(localized: "No assignee")] : [])))
+                    summary: summary(.assignee, names: assigneeNames))
             }
             NavigationLink {
                 FilterChoiceList(title: "Creator", values: creators, selection: $filters.creators, negated: negation(.creator)) { actor in
@@ -116,10 +114,7 @@ struct IssueFilterForm: View {
             } label: {
                 FilterSummaryRow(
                     title: "Project", systemImage: "folder",
-                    summary: summary(
-                        .project,
-                        names: filters.projectIDs.map { directory.project(id: $0)?.title ?? String(localized: "Unknown project") }
-                            + (filters.includeNoProject ? [String(localized: "No project")] : [])))
+                    summary: summary(.project, names: projectNames))
             }
             NavigationLink {
                 FilterChoiceList(
@@ -136,7 +131,7 @@ struct IssueFilterForm: View {
             } label: {
                 FilterSummaryRow(
                     title: "Label", systemImage: "tag",
-                    summary: summary(.label, names: filters.labelIDs.map { id in directory.labels.first { $0.id == id }?.name ?? id }))
+                    summary: summary(.label, names: labelNames))
             }
             NavigationLink {
                 FilterChoiceList(
@@ -158,6 +153,24 @@ struct IssueFilterForm: View {
     }
 
     private var statusNames: [String] { filters.statuses.map { directory.statusDefinition(for: $0).name } }
+
+    private var assigneeNames: [String] {
+        var names = actorNames(filters.assignees)
+        if filters.includeNoAssignee { names.append(String(localized: "No assignee")) }
+        return names
+    }
+
+    private var projectNames: [String] {
+        var names: [String] = filters.projectIDs.map { id in
+            directory.project(id: id)?.title ?? String(localized: "Unknown project")
+        }
+        if filters.includeNoProject { names.append(String(localized: "No project")) }
+        return names
+    }
+
+    private var labelNames: [String] {
+        filters.labelIDs.map { id in directory.labels.first { $0.id == id }?.name ?? id }
+    }
 
     private var assignees: [ActorFilter] { directory.assignableActors.map(ActorFilter.init) }
 

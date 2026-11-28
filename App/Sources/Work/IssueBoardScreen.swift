@@ -210,11 +210,11 @@ private struct IssueBoardContent: View {
             .pickerStyle(.inline)
             Picker(selection: sortField) {
                 ForEach(IssueSortField.allCases, id: \.self) { field in
-                    Text(field.title).tag(field)
+                    Text(field.displayName).tag(field)
                 }
             } label: {
                 Label("Sort By", systemImage: "arrow.up.arrow.down")
-                Text(store.display.sortField.title)
+                Text(store.display.sortField.displayName)
             }
             .pickerStyle(.menu)
             Picker("Order", selection: $store.display.ascending) {
@@ -356,7 +356,7 @@ struct LoadMoreRow: View {
 }
 
 extension IssueSortField {
-    var title: String {
+    var displayName: String {
         switch self {
         case .position: String(localized: "Manual")
         case .status: String(localized: "Status")
