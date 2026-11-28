@@ -6,6 +6,7 @@ import XCTest
 /// and one iPad class; `scripts/update-screenshots.sh` copies the frames into
 /// `docs/screenshots/`.
 final class ReadmeScreenshotTests: XCTestCase {
+
     override func setUpWithError() throws {
         try XCTSkipUnless(
             ProcessInfo.processInfo.environment["README_SCREENSHOTS"] == "1",
@@ -15,66 +16,73 @@ final class ReadmeScreenshotTests: XCTestCase {
 
     @MainActor
     func testReadmeScreens() {
-        defer { XCUIDevice.shared.appearance = .light }
         // Portrait only: the simulator crops landscape screenshots.
         if UIDevice.current.userInterfaceIdiom == .pad {
-            tour(appearance: .light, prefix: "readme-ipad")
+            tour(appearance: "light", prefix: "readme-ipad")
         } else {
-            tour(appearance: .light, prefix: "readme-light")
-            tour(appearance: .dark, prefix: "readme-dark")
+            tour(appearance: "light", prefix: "readme-light")
+            tour(appearance: "dark", prefix: "readme-dark")
         }
     }
 
     @MainActor
-    private func tour(appearance: XCUIDevice.Appearance, prefix: String) {
-        XCUIDevice.shared.appearance = appearance
+    private func tour(appearance: String, prefix: String) {
         let app = XCUIApplication()
-        app.launchArguments = ["-ui-demo"]
+        // Sets the app's own Appearance preference (`@AppStorage("appearance")`)
+        // through the arguments domain; the simulator's system setting is unreliable.
+        app.launchArguments = ["-ui-demo", "-appearance", appearance]
         app.launch()
         defer { app.terminate() }
 
         XCTAssertTrue(find(app, "Inbox swipe actions feel sluggish").waitForExistence(timeout: 15))
-        snapshot(app, named: "\(prefix)-1-inbox")
+        settledSnapshot(app, named: "\(prefix)-1-inbox")
 
         tap(app, "Design the issue detail screen")
         XCTAssertTrue(app.navigationBars["ACME-3"].waitForExistence(timeout: 10))
         let run = scrollTo(app, "Tighten the property chip spacing")
         XCTAssertTrue(run.waitForExistence(timeout: 10))
-        snapshot(app, named: "\(prefix)-2-issue")
+        settledSnapshot(app, named: "\(prefix)-2-issue")
         goBackIfStacked(app)
 
         tapTab(app, "Work")
         tap(app, "All Issues")
         XCTAssertTrue(find(app, "Realtime reconnect drops events").waitForExistence(timeout: 10))
-        snapshot(app, named: "\(prefix)-3-work")
+        settledSnapshot(app, named: "\(prefix)-3-work")
         goBackIfStacked(app)
 
         scrollTo(app, "Mobile launch")
         tap(app, "Mobile launch")
         XCTAssertTrue(find(app, "of 7 issues done").waitForExistence(timeout: 10))
-        snapshot(app, named: "\(prefix)-4-project")
+        settledSnapshot(app, named: "\(prefix)-4-project")
         goBackIfStacked(app)
 
         tapTab(app, "Chat")
         tap(app, "Plan the iPad layout")
         XCTAssertTrue(find(app, "How should the iPad layout work?").waitForExistence(timeout: 10))
-        snapshot(app, named: "\(prefix)-5-chat")
+        settledSnapshot(app, named: "\(prefix)-5-chat")
         goBackIfStacked(app)
 
         tapTab(app, "Team")
         XCTAssertTrue(find(app, "Coding Agent").waitForExistence(timeout: 10))
-        snapshot(app, named: "\(prefix)-6-team")
+        settledSnapshot(app, named: "\(prefix)-6-team")
 
         tapTab(app, "Auto")
         tap(app, "Nightly triage")
         XCTAssertTrue(find(app, "Bug form").waitForExistence(timeout: 10))
-        snapshot(app, named: "\(prefix)-7-autopilot")
+        settledSnapshot(app, named: "\(prefix)-7-autopilot")
         goBackIfStacked(app)
 
         tapHittable(app.buttons.matching(NSPredicate(format: "label == 'Account'")), "Account")
         tapHittable(app.buttons.matching(NSPredicate(format: "label == 'Settings'")), "Settings")
         XCTAssertTrue(find(app, "dana@example.com").waitForExistence(timeout: 10))
-        snapshot(app, named: "\(prefix)-8-settings")
+        settledSnapshot(app, named: "\(prefix)-8-settings")
+    }
+
+    /// Lets lists and async sections finish laying out before the capture.
+    @MainActor
+    private func settledSnapshot(_ app: XCUIApplication, named name: String) {
+        Thread.sleep(forTimeInterval: 1)
+        snapshot(app, named: name)
     }
 
     /// Pops a pushed screen; on iPad the split view keeps the list on screen and
