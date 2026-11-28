@@ -29,11 +29,16 @@ final class DemoTourTests: XCTestCase {
         find(app, "All Issues").tap()
         XCTAssertTrue(find(app, "Realtime reconnect drops events").waitForExistence(timeout: 10))
         snapshot(app, named: "04-all-issues")
-        goBack(app)
+        goBackIfStacked(app)
+
+        find(app, "Working").tap()
+        XCTAssertTrue(find(app, "Inbox swipe actions feel sluggish").waitForExistence(timeout: 10))
+        snapshot(app, named: "04b-working")
+        goBackIfStacked(app)
 
         find(app, "Mobile launch").tap()
         snapshot(app, named: "05-project")
-        goBack(app)
+        goBackIfStacked(app)
 
         tapTab(app, "Chat")
         XCTAssertTrue(find(app, "Plan the iPad layout").waitForExistence(timeout: 10))
@@ -90,6 +95,14 @@ final class DemoTourTests: XCTestCase {
         }
         let candidates = app.navigationBars.buttons.matching(NSPredicate(format: "label != 'Account'"))
         if candidates.count > 0 { candidates.element(boundBy: 0).tap() }
+    }
+
+    /// Work is a split view: on iPhone the detail column is pushed and has a
+    /// back button; on iPad the sidebar stays on screen and there is nothing to pop.
+    @MainActor
+    private func goBackIfStacked(_ app: XCUIApplication) {
+        let back = app.navigationBars.buttons["BackButton"]
+        if back.waitForExistence(timeout: 2) { back.tap() }
     }
 
     /// Matches any element whose label contains `text`; rows combine their

@@ -97,7 +97,7 @@ struct MainTabView: View {
             .badge(session.inbox.unreadCount)
 
             Tab("Work", systemImage: "checklist", value: AppTab.work) {
-                NavigationStack { WorkView() }
+                WorkView()
             }
 
             Tab("Chat", systemImage: "bubble.left.and.text.bubble.right", value: AppTab.chat) {
