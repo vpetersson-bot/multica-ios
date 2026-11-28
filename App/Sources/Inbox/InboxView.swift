@@ -276,24 +276,34 @@ struct AgentAlertRow: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline) {
-                    Label(
-                        alert.kind == .offline ? "Offline" : "Online",
-                        systemImage: alert.kind == .offline ? "bolt.horizontal.circle" : "checkmark.circle"
-                    )
+                    Group {
+                        if alert.kind == .offline {
+                            Label("Offline", systemImage: "bolt.horizontal.circle").foregroundStyle(.orange)
+                        } else {
+                            Label("Online", systemImage: "checkmark.circle").foregroundStyle(.green)
+                        }
+                    }
                     .font(.caption)
-                    .foregroundStyle(alert.kind == .offline ? .orange : .green)
                     Spacer()
                     Text(alert.date.relative)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-                Text(alert.kind == .offline ? "\(alert.agentName) is offline" : "\(alert.agentName) is back online")
-                    .font(.subheadline.weight(alert.read ? .regular : .semibold))
-                Text(
-                    alert.kind == .offline
-                        ? "Its runtime stopped responding. Tasks for it wait until it's back."
-                        : "Its runtime is responding again."
-                )
+                Group {
+                    if alert.kind == .offline {
+                        Text("\(alert.agentName) is offline")
+                    } else {
+                        Text("\(alert.agentName) is back online")
+                    }
+                }
+                .font(.subheadline.weight(alert.read ? .regular : .semibold))
+                Group {
+                    if alert.kind == .offline {
+                        Text("Its runtime stopped responding. Tasks for it wait until it's back.")
+                    } else {
+                        Text("Its runtime is responding again.")
+                    }
+                }
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             }

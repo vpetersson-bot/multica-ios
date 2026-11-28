@@ -27,10 +27,10 @@ final class LocalNotifications: NSObject {
             identifier: NotificationPayload.Category.inboxItem.rawValue,
             actions: [
                 UNNotificationAction(
-                    identifier: Action.markRead, title: String(localized: "Mark as Read"),
+                    identifier: Action.markRead, title: String(localized: "Mark as Read"), options: [],
                     icon: UNNotificationActionIcon(systemImageName: "envelope.open")),
                 UNNotificationAction(
-                    identifier: Action.archive, title: String(localized: "Archive"),
+                    identifier: Action.archive, title: String(localized: "Archive"), options: [],
                     icon: UNNotificationActionIcon(systemImageName: "archivebox")),
             ],
             intentIdentifiers: [])

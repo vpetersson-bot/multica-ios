@@ -41,7 +41,7 @@ final class WidgetSync {
     func watch(_ session: WorkspaceSession) {
         token?.cancel()
         token = session.observe { [weak session] event in
-            guard let session, ["issue", "inbox"].contains(event.domain) else { return }
+            guard let session, event.domain == "issue" || event.domain == "inbox" else { return }
             await WidgetSync.shared.update(session)
         } onReconnect: { [weak session] in
             guard let session else { return }
