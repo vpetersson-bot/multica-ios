@@ -11,7 +11,7 @@ The web app has a rail with four areas (**Work**, **Team**, **Chat**, **Auto**),
 | Inbox | Inbox, snoozed, archived |
 | Work | All issues, My work, Working, Subscribed, saved views, projects |
 | Chat | Chat sessions with agents |
-| Team | Agents, squads, members, skills, runtimes, analytics/usage |
+| Team | Agents, squads, members, skills, runtimes, analytics/usage; Docs (knowledge base) while the server enables it |
 | Auto | Autopilots |
 
 Settings opens from the account avatar in the navigation bar. On iPad the tab bar becomes a sidebar (`.sidebarAdaptable`), and list/detail screens use `NavigationSplitView`.
@@ -92,16 +92,18 @@ Status: ✅ built · 🟡 partial · ⬜ to do
 
 | Web screen | iOS design | Status |
 | --- | --- | --- |
-| Autopilots list | List with schedule summary and enabled toggle; Run Now via swipe or context menu | ✅ |
-| Autopilot detail: triggers, runs | Sections; trigger editor `Form`; run history list | ⬜ |
+| Autopilots list | List with schedule summary and enabled toggle; Run Now via swipe or context menu; New Autopilot sheet | ✅ |
+| Autopilot detail: triggers, runs | Sections for status, prompt, triggers and run history; Run Now, Edit and Delete in the toolbar for people who may change it; pause reasons shown | ✅ |
+| Trigger editor | `Form` sheet: repeat (daily, certain days, monthly, every few hours or minutes, custom cron), time, weekdays, time zone, and the server's next run times; webhook URL copy, share and replace | ✅ (webhook event filters view-only) |
+| Autopilot create / edit | `Form` sheet: title, prompt, agent or squad, create an issue or run only, project | ✅ (subscribers and access list on the web) |
 
 ### Docs
 
 | Web screen | iOS design | Status |
 | --- | --- | --- |
-| Docs list and folders | Hierarchical `List` with `OutlineGroup` | ⬜ |
-| Doc view / edit | Rendered Markdown; edit mode with Markdown toolbar | ⬜ |
-| Doc history | List of versions; restore with confirmation | ⬜ |
+| Docs list and folders | Team → Docs. One `List` per folder (subfolders, then docs), pushed like Files; server search across titles and content; new doc or folder, rename, move picker, delete for those allowed | ✅ |
+| Doc view / edit | Rendered Markdown; Edit switches to a Markdown editor with a formatting bar above the keyboard; saves on the loaded revision and offers Keep Mine / Use Theirs on a conflict | ✅ (no live co-editing or doc comments yet) |
+| Doc history | Sheet listing versions with authors; open one to read it; Restore with confirmation | ✅ |
 
 ### Settings
 

@@ -113,7 +113,7 @@ struct MainTabView: View {
             }
 
             Tab("Auto", systemImage: "clock.arrow.2.circlepath", value: AppTab.auto) {
-                NavigationStack { AutopilotsView() }
+                AutopilotsView()
             }
         }
         .tabViewStyle(.sidebarAdaptable)

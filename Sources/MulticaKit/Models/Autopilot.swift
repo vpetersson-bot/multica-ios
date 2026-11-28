@@ -9,6 +9,15 @@ public struct AutopilotStatus: OpenEnum {
     public static let archived: AutopilotStatus = "archived"
 }
 
+/// What a run does: file an issue for the assignee, or run without one.
+public struct AutopilotExecutionMode: OpenEnum {
+    public let rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+
+    public static let createIssue: AutopilotExecutionMode = "create_issue"
+    public static let runOnly: AutopilotExecutionMode = "run_only"
+}
+
 /// A recurring or triggered job that files issues for (or runs) an agent or squad.
 public struct Autopilot: Codable, Hashable, Sendable, Identifiable {
     public var id: String
@@ -19,19 +28,24 @@ public struct Autopilot: Codable, Hashable, Sendable, Identifiable {
     public var assigneeID: String
     public var status: AutopilotStatus
     public var pauseReason: String?
-    public var executionMode: String
+    public var executionMode: AutopilotExecutionMode
     public var triggerKinds: [String]
     public var lastRunAt: Date?
     public var nextRunAt: Date?
     public var lastRunStatus: String?
+    public var issueTitleTemplate: String?
+    /// Whether the signed-in member may edit, trigger or delete it. Nil on
+    /// older servers, which the app treats as allowed: the server is the gate.
+    public var canWrite: Bool?
     public var createdAt: Date
     public var updatedAt: Date
 
     public init(
         id: String, title: String, description: String? = nil, projectID: String? = nil, assigneeType: ActorType = .agent,
-        assigneeID: String, status: AutopilotStatus = .active, pauseReason: String? = nil, executionMode: String = "create_issue",
+        assigneeID: String, status: AutopilotStatus = .active, pauseReason: String? = nil,
+        executionMode: AutopilotExecutionMode = .createIssue,
         triggerKinds: [String] = [], lastRunAt: Date? = nil, nextRunAt: Date? = nil, lastRunStatus: String? = nil,
-        createdAt: Date, updatedAt: Date
+        issueTitleTemplate: String? = nil, canWrite: Bool? = nil, createdAt: Date, updatedAt: Date
     ) {
         self.id = id
         self.title = title
@@ -46,11 +60,16 @@ public struct Autopilot: Codable, Hashable, Sendable, Identifiable {
         self.lastRunAt = lastRunAt
         self.nextRunAt = nextRunAt
         self.lastRunStatus = lastRunStatus
+        self.issueTitleTemplate = issueTitleTemplate
+        self.canWrite = canWrite
         self.createdAt = createdAt
         self.updatedAt = updatedAt
     }
 
     public var assignee: ActorRef { ActorRef(type: assigneeType, id: assigneeID) }
+
+    /// Edit, Run Now and Delete are offered unless the server says no.
+    public var isWritable: Bool { canWrite != false }
 
     enum CodingKeys: String, CodingKey {
         case id, title, description, status
@@ -63,6 +82,8 @@ public struct Autopilot: Codable, Hashable, Sendable, Identifiable {
         case lastRunAt = "last_run_at"
         case nextRunAt = "next_run_at"
         case lastRunStatus = "last_run_status"
+        case issueTitleTemplate = "issue_title_template"
+        case canWrite = "can_write"
         case createdAt = "created_at"
         case updatedAt = "updated_at"
     }
@@ -77,11 +98,13 @@ public struct Autopilot: Codable, Hashable, Sendable, Identifiable {
         assigneeID = try c.decodeIfPresent(String.self, forKey: .assigneeID) ?? ""
         status = try c.decodeIfPresent(AutopilotStatus.self, forKey: .status) ?? .active
         pauseReason = try c.decodeIfPresent(String.self, forKey: .pauseReason)
-        executionMode = try c.decodeIfPresent(String.self, forKey: .executionMode) ?? "create_issue"
+        executionMode = try c.decodeIfPresent(AutopilotExecutionMode.self, forKey: .executionMode) ?? .createIssue
         triggerKinds = try c.decodeIfPresent([String].self, forKey: .triggerKinds) ?? []
         lastRunAt = try c.decodeIfPresent(Date.self, forKey: .lastRunAt)
         nextRunAt = try c.decodeIfPresent(Date.self, forKey: .nextRunAt)
         lastRunStatus = try c.decodeIfPresent(String.self, forKey: .lastRunStatus)
+        issueTitleTemplate = try c.decodeIfPresent(String.self, forKey: .issueTitleTemplate)
+        canWrite = try c.decodeIfPresent(Bool.self, forKey: .canWrite)
         createdAt = try c.decode(Date.self, forKey: .createdAt)
         updatedAt = try c.decode(Date.self, forKey: .updatedAt)
     }
