@@ -189,9 +189,16 @@ final class DemoTourTests: XCTestCase {
         teamLink(app, "Runtimes").tap()
         find(app, "Claude (studio.local)").tap()
         XCTAssertTrue(find(app, "Claude").waitForExistence(timeout: 10))
-        // The local skills section sits below the fold.
-        XCTAssertTrue(scrollTo(app, "Local Skills").exists)
+        // Sharing sits below the fold on smaller screens.
+        XCTAssertTrue(scrollTo(app, "Sharing").exists)
         snapshot(app, named: "08g-runtime")
+        goBack(app)
+        find(app, "Custom Runtimes").tap()
+        XCTAssertTrue(find(app, "Claude Sandbox").waitForExistence(timeout: 10))
+        find(app, "Claude Sandbox").tap()
+        XCTAssertTrue(find(app, "claude-sandbox").waitForExistence(timeout: 10))
+        snapshot(app, named: "08g2-custom-runtime")
+        goBack(app)
         goBack(app)
         goBack(app)
 

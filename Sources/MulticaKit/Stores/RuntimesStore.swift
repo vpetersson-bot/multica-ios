@@ -42,6 +42,20 @@ public final class RuntimesStore {
         }
     }
 
+    /// Takes a runtime the server returned after a change.
+    public func replace(_ runtime: AgentRuntime) {
+        guard var list = state.value, let index = list.firstIndex(where: { $0.id == runtime.id }) else { return }
+        list[index] = runtime
+        state = .loaded(list)
+    }
+
+    /// Drops the runtimes a deleted custom profile registered.
+    public func removeRuntimes(ofProfile profileID: String) {
+        if let list = state.value { state = .loaded(list.filter { $0.profileID != profileID }) }
+    }
+
+    public func runtime(id: String) -> AgentRuntime? { state.value?.first { $0.id == id } }
+
     public func clearError() { mutationError = nil }
 
     public func apply(_ event: RealtimeEvent) async {

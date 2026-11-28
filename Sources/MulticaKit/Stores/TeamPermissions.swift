@@ -43,9 +43,21 @@ public struct TeamPermissions: Sendable, Equatable {
         return isAdmin || (!squad.creatorID.isEmpty && squad.creatorID == userID)
     }
 
+    /// Delete a runtime. A custom runtime goes with its profile, which only admins delete.
     public func canDelete(_ runtime: AgentRuntime) -> Bool {
         guard !isGuest else { return false }
+        if runtime.isCustom { return isAdmin }
         return isAdmin || (runtime.ownerID != nil && runtime.ownerID == userID)
+    }
+
+    /// Create, edit and delete custom runtime profiles.
+    public var canManageRuntimeProfiles: Bool { !isGuest && isAdmin }
+
+    /// Change who may bind agents to a runtime. Only its owner may lend the
+    /// machine out; workspace admins do not bypass that.
+    public func canShare(_ runtime: AgentRuntime) -> Bool {
+        guard !isGuest else { return false }
+        return runtime.ownerID != nil && runtime.ownerID == userID
     }
 
     /// Bind an agent to a runtime: its owner, anyone when public, or a member it is shared with.
