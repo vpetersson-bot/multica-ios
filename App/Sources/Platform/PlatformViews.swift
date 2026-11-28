@@ -80,6 +80,16 @@ extension View {
         #endif
     }
 
+    /// Keeps a menu open after a choice, for multi-select menus on iOS. Mac
+    /// menus always close; their checkmarks still show the selection.
+    func keepsMenuOpen() -> some View {
+        #if os(iOS)
+            menuActionDismissBehavior(.disabled)
+        #else
+            self
+        #endif
+    }
+
     /// Grouped rows in rounded sections: inset-grouped on iOS, inset on macOS.
     func groupedListStyle() -> some View {
         #if os(iOS)

@@ -93,7 +93,7 @@ struct TimelineSection: View {
                         }
                     }
                 }
-                Button("Copy Text", systemImage: "doc.on.doc") { Clipboard.copy(entry.content) }
+                Button("Copy Text", systemImage: "doc.on.doc") { Clipboard.copy(entry.content ?? "") }
                 if permissions.canEdit {
                     Button("Edit", systemImage: "pencil") { editing = entry }
                 }

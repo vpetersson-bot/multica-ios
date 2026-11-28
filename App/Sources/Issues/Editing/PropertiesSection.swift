@@ -101,7 +101,7 @@ private struct PropertyRow: View {
             } label: {
                 valueLabel(IssuePropertyValue.strings(value).compactMap { property.option(id: $0) })
             }
-            .menuActionDismissBehavior(.disabled)
+            .keepsMenuOpen()
         case .actor, .multiActor:
             actorMenu
         case .date:
