@@ -1,0 +1,129 @@
+import XCTest
+
+/// Takes the README screenshots from the demo data (`-ui-demo`): the main screens on
+/// iPhone in light and dark mode, and on iPad with the sidebar open.
+/// `scripts/ui-test-devices.sh` turns it on (`README_SCREENSHOTS=1`) for one iPhone
+/// and one iPad class; `scripts/update-screenshots.sh` copies the frames into
+/// `docs/screenshots/`.
+final class ReadmeScreenshotTests: XCTestCase {
+    override func setUpWithError() throws {
+        try XCTSkipUnless(
+            ProcessInfo.processInfo.environment["README_SCREENSHOTS"] == "1",
+            "README screenshots are only taken on the screen classes CI picks for them")
+        continueAfterFailure = true
+    }
+
+    @MainActor
+    func testReadmeScreens() {
+        defer { XCUIDevice.shared.appearance = .light }
+        // Portrait: the simulator crops landscape screenshots.
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            tour(appearance: .light, prefix: "readme-ipad", showSidebar: true)
+        } else {
+            tour(appearance: .light, prefix: "readme-light")
+            tour(appearance: .dark, prefix: "readme-dark")
+        }
+    }
+
+    @MainActor
+    private func tour(appearance: XCUIDevice.Appearance, prefix: String, showSidebar: Bool = false) {
+        XCUIDevice.shared.appearance = appearance
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-demo"]
+        app.launch()
+        defer { app.terminate() }
+
+        XCTAssertTrue(find(app, "Inbox swipe actions feel sluggish").waitForExistence(timeout: 15))
+        if showSidebar {
+            // In portrait the tabs sit in a bar at the top; open them as a sidebar.
+            let toggle = app.buttons["ToggleSideBar"]
+            if toggle.waitForExistence(timeout: 5) { toggle.tap() }
+            _ = app.cells["Work"].waitForExistence(timeout: 5)
+        }
+        snapshot(app, named: "\(prefix)-1-inbox")
+
+        find(app, "Design the issue detail screen").tap()
+        XCTAssertTrue(app.navigationBars["ACME-3"].waitForExistence(timeout: 10))
+        let run = scrollTo(app, "Tighten the property chip spacing")
+        XCTAssertTrue(run.waitForExistence(timeout: 10))
+        snapshot(app, named: "\(prefix)-2-issue")
+        goBackIfStacked(app)
+
+        tapTab(app, "Work")
+        find(app, "All Issues").tap()
+        XCTAssertTrue(find(app, "Realtime reconnect drops events").waitForExistence(timeout: 10))
+        snapshot(app, named: "\(prefix)-3-work")
+        goBackIfStacked(app)
+
+        scrollTo(app, "Mobile launch").tap()
+        XCTAssertTrue(find(app, "of 7 issues done").waitForExistence(timeout: 10))
+        snapshot(app, named: "\(prefix)-4-project")
+        goBackIfStacked(app)
+
+        tapTab(app, "Chat")
+        find(app, "Plan the iPad layout").tap()
+        XCTAssertTrue(find(app, "How should the iPad layout work?").waitForExistence(timeout: 10))
+        snapshot(app, named: "\(prefix)-5-chat")
+        goBackIfStacked(app)
+
+        tapTab(app, "Team")
+        XCTAssertTrue(find(app, "Coding Agent").waitForExistence(timeout: 10))
+        snapshot(app, named: "\(prefix)-6-team")
+
+        tapTab(app, "Auto")
+        find(app, "Nightly triage").tap()
+        XCTAssertTrue(find(app, "Bug form").waitForExistence(timeout: 10))
+        snapshot(app, named: "\(prefix)-7-autopilot")
+        goBackIfStacked(app)
+
+        app.buttons["Account"].firstMatch.tap()
+        app.buttons["Settings"].firstMatch.tap()
+        XCTAssertTrue(find(app, "dana@example.com").waitForExistence(timeout: 10))
+        snapshot(app, named: "\(prefix)-8-settings")
+    }
+
+    /// Pops a pushed screen; on iPad the split view keeps the list on screen and
+    /// there is nothing to pop.
+    @MainActor
+    private func goBackIfStacked(_ app: XCUIApplication) {
+        let back = app.navigationBars.buttons["BackButton"]
+        if back.waitForExistence(timeout: 2) { back.tap() }
+    }
+
+    /// Scrolls until an element below the fold is on screen. Drags on the trailing
+    /// side so that in the iPad split view it scrolls the detail column, not the list.
+    @MainActor
+    @discardableResult
+    private func scrollTo(_ app: XCUIApplication, _ text: String) -> XCUIElement {
+        let element = find(app, text)
+        var attempts = 0
+        while !element.isHittable && attempts < 6 {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.75))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.3))
+            start.press(forDuration: 0.05, thenDragTo: end)
+            attempts += 1
+        }
+        return element
+    }
+
+    /// Matches any element whose label contains `text`; rows combine their
+    /// children into one accessibility element, so exact text lookups miss.
+    @MainActor
+    private func find(_ app: XCUIApplication, _ text: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    /// iPhone shows a tab bar; iPad shows the same tabs as sidebar cells.
+    @MainActor
+    private func tapTab(_ app: XCUIApplication, _ name: String) {
+        let tab = app.tabBars.buttons[name]
+        let sidebarItem = app.cells[name]
+        if tab.waitForExistence(timeout: 3) {
+            tab.tap()
+        } else if sidebarItem.exists {
+            sidebarItem.tap()
+        } else {
+            app.buttons[name].firstMatch.tap()
+        }
+    }
+}
