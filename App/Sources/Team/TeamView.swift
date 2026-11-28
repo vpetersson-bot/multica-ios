@@ -11,7 +11,11 @@ struct TeamView: View {
         List {
             Section {
                 ForEach(activeAgents.prefix(6)) { agent in
-                    AgentRow(agent: agent)
+                    NavigationLink {
+                        AgentDetailView(agent: agent)
+                    } label: {
+                        AgentRow(agent: agent)
+                    }
                 }
                 NavigationLink {
                     AgentsView()
