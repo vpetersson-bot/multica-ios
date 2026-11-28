@@ -17,6 +17,7 @@
             }
             let body =
                 DemoProjectAccess.response(method: method, path: path, body: request.httpBody)
+                ?? DemoInbox.response(method: method, path: path, body: request.httpBody)
                 ?? DemoWork.response(method: method, path: path, body: request.httpBody)
                 ?? DemoRuntimes.response(method: method, path: path, body: request.httpBody)
                 ?? DemoData.response(method: method, path: path) ?? "{}"
@@ -61,8 +62,6 @@
             case ("GET", "/api/issue-statuses"): return #"{"statuses":[]}"#
             case ("GET", "/api/labels"): return #"{"labels":[\#(labelIOS),\#(labelBug)]}"#
             case ("GET", "/api/projects"): return projects
-            case ("GET", "/api/inbox"): return inbox
-            case ("GET", "/api/inbox/unread-summary"): return #"[{"workspace_id":"ws-1","count":2}]"#
             case ("GET", "/api/issues"): return #"{"issues":[\#(issues.joined(separator: ","))],"total":\#(issues.count)}"#
             case ("GET", "/api/issues/subscribed"): return #"{"issue_ids":["i3","i4"]}"#
             case ("GET", "/api/working-agents"):
@@ -72,7 +71,6 @@
             default: break
             }
             if let response = DemoIssueEditing.response(method: method, path: path) { return response }
-            if method == "POST", path.hasPrefix("/api/inbox/") { return inboxItem(path: path) }
             if method == "GET", path.hasPrefix("/api/issues/"), path.hasSuffix("/timeline") { return timeline }
             if method == "GET", path.hasPrefix("/api/issues/") { return issues[2] }
             if method == "GET", path.hasPrefix("/api/chat/sessions/"), path.hasSuffix("/messages") { return chatMessages }
@@ -115,24 +113,6 @@
             issue(6, "Write onboarding copy", "backlog", "low", assignee: "u2"),
             issue(7, "Stripe webhook retries", "blocked", "high", assignee: "ag2"),
         ]
-
-        static let inbox = #"""
-            [{"id":"n1","workspace_id":"ws-1","actor_type":"agent","actor_id":"ag1","type":"agent_completed","severity":"info","issue_id":"i2","issue_identifier":"ACME-2","title":"Inbox swipe actions feel sluggish","issue_status":"in_review","read":false,"archived":false,"created_at":"2026-11-28T08:55:00Z"},
-             {"id":"n2","workspace_id":"ws-1","actor_type":"member","actor_id":"u2","type":"mentioned","severity":"action_required","issue_id":"i3","issue_identifier":"ACME-3","title":"Design the issue detail screen","issue_status":"in_review","read":false,"archived":false,"created_at":"2026-11-28T08:30:00Z"},
-             {"id":"n3","workspace_id":"ws-1","actor_type":"agent","actor_id":"ag2","type":"agent_blocked","severity":"attention","issue_id":"i7","issue_identifier":"ACME-7","title":"Stripe webhook retries","issue_status":"blocked","read":true,"archived":false,"created_at":"2026-11-27T16:00:00Z"}]
-            """#
-
-        /// `POST /api/inbox/{id}/read|archive` answers with the updated item.
-        static func inboxItem(path: String) -> String? {
-            let parts = path.split(separator: "/")
-            guard parts.count == 4,
-                var items = try? JSONSerialization.jsonObject(with: Data(inbox.utf8)) as? [[String: Any]],
-                let index = items.firstIndex(where: { $0["id"] as? String == String(parts[2]) })
-            else { return nil }
-            items[index][parts[3] == "archive" ? "archived" : "read"] = true
-            let data = try? JSONSerialization.data(withJSONObject: items[index])
-            return data.map { String(decoding: $0, as: UTF8.self) }
-        }
 
         static let timeline = #"""
             [{"type":"activity","id":"a1","actor_type":"member","actor_id":"u1","created_at":"2026-11-20T09:00:00Z","action":"created","details":{}},
