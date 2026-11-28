@@ -148,7 +148,7 @@ struct ScheduleEditor: View {
                     .autocorrectionDisabled()
             }
             NavigationLink {
-                TimeZonePicker(selection: $schedule.timezone)
+                ScheduleTimeZonePicker(selection: $schedule.timezone)
             } label: {
                 LabeledContent("Time Zone", value: schedule.timezone)
             }
@@ -226,7 +226,7 @@ struct WeekdayPicker: View {
 }
 
 /// Every IANA zone, searchable, with the device's zone first.
-struct TimeZonePicker: View {
+struct ScheduleTimeZonePicker: View {
     @Environment(\.dismiss) private var dismiss
     @Binding var selection: String
     @State private var search = ""
