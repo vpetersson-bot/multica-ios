@@ -50,7 +50,7 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: .build
-          key: spm-linux-${{ hashFiles('Package.swift', 'Package.resolved') }}
+          key: spm-linux-${{ github.repository }}-${{ hashFiles('Package.swift', 'Package.resolved') }}
       - run: swift build --build-tests -Xswiftc -warnings-as-errors
       - run: swift test --skip-build --parallel
 
