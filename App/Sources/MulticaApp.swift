@@ -92,7 +92,7 @@ struct MainTabView: View {
     var body: some View {
         TabView(selection: $selection) {
             Tab("Inbox", systemImage: "tray", value: AppTab.inbox) {
-                NavigationStack { InboxView() }
+                InboxView()
             }
             .badge(session.inbox.unreadCount)
 

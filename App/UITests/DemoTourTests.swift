@@ -18,7 +18,7 @@ final class DemoTourTests: XCTestCase {
         snapshot(app, named: "01-inbox")
 
         find(app, "Design the issue detail screen").tap()
-        XCTAssertTrue(find(app, "Activity").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["ACME-3"].waitForExistence(timeout: 10))
         snapshot(app, named: "02-issue-detail")
         app.navigationBars.buttons.element(boundBy: 0).tap()
 

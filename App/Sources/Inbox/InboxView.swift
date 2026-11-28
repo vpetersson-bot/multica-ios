@@ -5,12 +5,19 @@ struct InboxView: View {
     @Environment(WorkspaceSession.self) private var session
     @Environment(WorkspaceDirectory.self) private var directory
     @State private var actionError: String?
+    @State private var path: [IssueRoute] = []
 
     private var inbox: InboxStore { session.inbox }
 
     var body: some View {
+        NavigationStack(path: $path) {
+            content
+        }
+    }
+
+    private var content: some View {
         @Bindable var inbox = session.inbox
-        LoadingContent(state: inbox.state, retry: inbox.refresh) { _ in
+        return LoadingContent(state: inbox.state, retry: inbox.refresh) { _ in
             List {
                 ForEach(inbox.visibleItems) { item in
                     row(for: item)
@@ -53,8 +60,20 @@ struct InboxView: View {
         let content = InboxRow(item: item)
         Group {
             if let issueID = item.issueID {
-                NavigationLink(value: IssueRoute(id: issueID)) { content }
-                    .simultaneousGesture(TapGesture().onEnded { Task { await inbox.markRead(item) } })
+                // A plain button: mark read, then push. A gesture attached to a
+                // NavigationLink swallows the tap on iOS 26.
+                Button {
+                    Task { await inbox.markRead(item) }
+                    path.append(IssueRoute(id: issueID))
+                } label: {
+                    HStack {
+                        content
+                        Image(systemName: "chevron.forward")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                    }
+                }
+                .foregroundStyle(.primary)
             } else {
                 content
                     .contentShape(Rectangle())
