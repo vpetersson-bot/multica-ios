@@ -3,13 +3,24 @@ import SwiftUI
 
 @main
 struct MulticaApp: App {
-    @State private var model = AppModel(
-        // UI tests start signed out with nothing persisted between runs.
-        credentials: ProcessInfo.processInfo.arguments.contains("-ui-testing")
-            ? InMemoryCredentialStore() as any CredentialStore : KeychainCredentialStore(),
-        clientVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"
-    )
+    @State private var model = MulticaApp.makeModel()
     @Environment(\.scenePhase) private var scenePhase
+
+    private static func makeModel() -> AppModel {
+        let arguments = ProcessInfo.processInfo.arguments
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"
+        #if DEBUG
+            if arguments.contains("-ui-demo") {
+                return AppModel(
+                    credentials: InMemoryCredentialStore(DemoData.session), transport: DemoTransport(),
+                    webSocketConnector: DemoWebSocketConnector(), clientVersion: version)
+            }
+        #endif
+        // UI tests start signed out with nothing persisted between runs.
+        let credentials: any CredentialStore =
+            arguments.contains("-ui-testing") ? InMemoryCredentialStore() : KeychainCredentialStore()
+        return AppModel(credentials: credentials, clientVersion: version)
+    }
 
     private static let isHostingUnitTests = NSClassFromString("XCTestCase") != nil
 
