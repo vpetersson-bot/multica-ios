@@ -236,6 +236,7 @@ private struct WorkflowSwitchConfirmation: View {
                         store.clearError()
                     }
                     .disabled(store.isSwitching)
+                    .accessibilityIdentifier("workflow-switch-cancel")
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     if store.isSwitching {

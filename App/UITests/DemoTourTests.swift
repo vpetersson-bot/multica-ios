@@ -253,7 +253,7 @@ final class DemoTourTests: XCTestCase {
         button(app, "Edit").tap()
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "doc-editor").firstMatch.waitForExistence(timeout: 10))
         snapshot(app, named: "08k-doc-edit")
-        app.navigationBars.buttons["Cancel"].firstMatch.tap()
+        barButton(app, "Cancel", "Close").tap()
         XCTAssertTrue(app.buttons["Edit"].waitForExistence(timeout: 10))
         goBack(app)
         goBack(app)
@@ -273,7 +273,7 @@ final class DemoTourTests: XCTestCase {
         addTrigger.tap()
         XCTAssertTrue(app.navigationBars["New Trigger"].waitForExistence(timeout: 10))
         snapshot(app, named: "09d-trigger-editor")
-        app.navigationBars["New Trigger"].buttons["Cancel"].tap()
+        barButton(app.navigationBars["New Trigger"], "Cancel", "Close").tap()
         goBack(app)
     }
 
@@ -294,7 +294,7 @@ final class DemoTourTests: XCTestCase {
         button(app, "project-edit").tap()
         XCTAssertTrue(app.navigationBars["Edit Project"].waitForExistence(timeout: 10))
         snapshot(app, named: "05d-project-edit")
-        app.navigationBars["Edit Project"].buttons["Cancel"].tap()
+        barButton(app.navigationBars["Edit Project"], "Cancel", "Close").tap()
         app.segmentedControls.buttons["Overview"].firstMatch.tap()
 
         // The project's workflow, and the confirmation a switch asks for.
@@ -307,8 +307,9 @@ final class DemoTourTests: XCTestCase {
         let confirm = app.buttons["workflow-switch-confirm"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 10))
         snapshot(app, named: "05f-project-workflow-switch")
-        app.buttons["Cancel"].firstMatch.tap()
-        app.buttons["Done"].firstMatch.tap()
+        barButton(app, "workflow-switch-cancel", "Cancel", "Close").tap()
+        XCTAssertTrue(defaultChoice.waitForExistence(timeout: 10))
+        barButton(app, "project-workflow-done", "Done", "Close").tap()
     }
 
     /// A few settings pages, top to bottom: API tokens, members and
@@ -338,6 +339,18 @@ final class DemoTourTests: XCTestCase {
 
     /// Taps the navigation bar's back button. Matches UIKit's identifier first,
     /// then falls back to the leading bar button that isn't the account menu.
+    /// The first of `names` (identifiers or labels) that exists under `root`.
+    /// iOS 26 draws some bar buttons as glyphs: a cancellation-placed
+    /// "Done" or "Cancel" can surface as "Close".
+    @MainActor
+    private func barButton(_ root: XCUIElement, _ names: String...) -> XCUIElement {
+        for name in names {
+            let button = root.buttons[name].firstMatch
+            if button.waitForExistence(timeout: 2) { return button }
+        }
+        return root.buttons[names[0]].firstMatch
+    }
+
     @MainActor
     private func goBack(_ app: XCUIApplication) {
         let back = app.navigationBars.buttons["BackButton"]

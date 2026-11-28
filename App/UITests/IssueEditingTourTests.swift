@@ -18,7 +18,8 @@ final class IssueEditingTourTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["ACME-3"].waitForExistence(timeout: 10))
 
         XCTAssertTrue(scrollTo(app, "Markdown toolbar above the keyboard").exists)
-        XCTAssertTrue(find(app, "Platform").exists)
+        // The settings demo's property catalog answers first: Effort and Customer.
+        XCTAssertTrue(find(app, "Effort").exists)
         snapshot(app, named: "11-issue-sub-issues")
 
         button(app, "issue.actions").tap()

@@ -136,7 +136,10 @@ struct ProjectDetailView: View {
                     NavigationStack {
                         ProjectWorkflowView(store: workflows, project: current)
                             .toolbar {
-                                ToolbarItem(placement: .confirmationAction) { Button("Done") { showWorkflow = false } }
+                                ToolbarItem(placement: .confirmationAction) {
+                                    Button("Done") { showWorkflow = false }
+                                        .accessibilityIdentifier("project-workflow-done")
+                                }
                             }
                     }
                 }
