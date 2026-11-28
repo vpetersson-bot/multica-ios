@@ -102,6 +102,18 @@ The same target builds a native macOS app (macOS 15 or newer). It is SwiftUI on 
 
 CI's **macOS app** job builds it with Swift warnings as errors, runs the unit tests and a UI tour on macOS (the tour's screenshots are uploaded as `screenshots-macos`), and uploads an unsigned universal build as the `Multica-macOS-unsigned` artifact. To open the unsigned build, right-click it and choose **Open**.
 
+### Releasing the Mac app
+
+`.github/workflows/release-macos.yml` signs the app with a cloud-managed Developer ID certificate, notarises and staples it, and publishes `Multica-<version>-macOS.zip`. Push a `v1.2.3` tag, or run it by hand from `master` in the Actions tab. Its job uses the `prod` environment, so every run waits for approval, and only that environment holds the secrets:
+
+| Secret | Value |
+| --- | --- |
+| `APPLE_TEAM_ID` | The 10-character team ID |
+| `ASC_KEY_ID`, `ASC_ISSUER_ID` | An App Store Connect API key with the Admin role, which cloud-managed Developer ID signing needs |
+| `ASC_KEY_P8` | The key's `AuthKey_<id>.p8`, base64-encoded (`base64 -i AuthKey_XXXX.p8`) |
+
+The bundle ID is `com.vpetersson.multica`. To change it, set the `MULTICA_BUNDLE_ID` repository variable. Tag runs attach the zip to the GitHub release. For tags to deploy, the `prod` environment must allow `v*` tags as well as protected branches. Without the secrets, for example in a fork, the workflow prints a notice and succeeds without signing anything.
+
 ## Self-hosted servers
 
 The app works with [self-hosted Multica](https://github.com/multica-ai/multica/blob/main/SELF_HOSTING.md) as well as Multica Cloud. On the sign-in screen, expand **Self-hosted server** and enter either address of your deployment:
