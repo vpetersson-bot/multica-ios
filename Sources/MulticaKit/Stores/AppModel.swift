@@ -127,6 +127,30 @@ public final class AppModel {
         await session.start()
     }
 
+    /// The signed-in person changed their profile.
+    public func didUpdateUser(_ user: User) {
+        self.user = user
+        activeSession?.replace(user: user)
+    }
+
+    /// The workspace's name, logo or prefix changed.
+    public func didUpdateWorkspace(_ workspace: Workspace) {
+        if let index = workspaces.firstIndex(where: { $0.id == workspace.id }) { workspaces[index] = workspace }
+        if activeSession?.workspace.id == workspace.id { activeSession?.replace(workspace: workspace) }
+    }
+
+    /// After leaving or deleting a workspace: on to another one, or the picker.
+    public func didLeaveWorkspace(id: String) async {
+        await stopActiveSession()
+        await api?.setWorkspaceSlug(nil)
+        workspaces.removeAll { $0.id == id }
+        do {
+            try await loadWorkspaces(preferredSlug: nil)
+        } catch {
+            phase = .choosingWorkspace(workspaces)
+        }
+    }
+
     private func stopActiveSession() async {
         guard let session = activeSession else { return }
         activeSession = nil
@@ -201,8 +225,8 @@ public struct ServerCheckError: Error, LocalizedError, Sendable {
 @MainActor
 @Observable
 public final class WorkspaceSession {
-    public let workspace: Workspace
-    public let user: User
+    public private(set) var workspace: Workspace
+    public private(set) var user: User
     public let api: APIClient
     public let directory: WorkspaceDirectory
     public let inbox: InboxStore
@@ -250,6 +274,9 @@ public final class WorkspaceSession {
         listenTask = nil
         await realtime.shutdown()
     }
+
+    func replace(user: User) { self.user = user }
+    func replace(workspace: Workspace) { self.workspace = workspace }
 
     /// App went to the background: drop the socket.
     public func pause() async { await realtime.stop() }

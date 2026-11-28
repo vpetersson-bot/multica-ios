@@ -52,6 +52,7 @@ struct MulticaApp: App {
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @AppStorage(AppAppearance.storageKey) private var appearance: AppAppearance = .system
 
     var body: some View {
         Group {
@@ -73,6 +74,7 @@ struct RootView: View {
             }
         }
         .environment(\.multicaServer, model.server)
+        .preferredColorScheme(appearance.colorScheme)
         .animation(.default, value: phaseKey)
     }
 
@@ -115,9 +117,35 @@ struct MainTabView: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
+        .background { TabShortcuts(selection: $selection) }
     }
 }
 
-enum AppTab: String, Hashable {
+/// ⌘1–⌘5 switch tabs with a hardware keyboard, listed in Settings › Keyboard Shortcuts.
+private struct TabShortcuts: View {
+    @Binding var selection: AppTab
+
+    var body: some View {
+        ForEach(Array(AppTab.allCases.enumerated()), id: \.element) { index, tab in
+            Button(tab.title) { selection = tab }
+                .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
+        }
+        .frame(width: 0, height: 0)
+        .opacity(0)
+        .accessibilityHidden(true)
+    }
+}
+
+enum AppTab: String, Hashable, CaseIterable {
     case inbox, work, chat, team, auto
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .inbox: "Inbox"
+        case .work: "Work"
+        case .chat: "Chat"
+        case .team: "Team"
+        case .auto: "Auto"
+        }
+    }
 }

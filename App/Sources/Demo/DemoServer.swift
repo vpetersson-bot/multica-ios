@@ -42,6 +42,7 @@
             if let team = DemoTeam.response(method: method, path: path) { return team }
             if let response = runsResponse(method: method, path: path) { return response }
             if let project = DemoProjects.response(method: method, path: path) { return project }
+            if let settings = DemoSettings.response(method: method, path: path) { return settings }
             switch (method, path) {
             case ("GET", "/api/me"): return me
             case ("POST", "/api/auth/refresh"): return #"{"renewed":false}"#
