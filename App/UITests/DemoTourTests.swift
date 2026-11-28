@@ -38,7 +38,9 @@ final class DemoTourTests: XCTestCase {
         goBackIfStacked(app)
 
         scrollTo(app, "Mobile launch").tap()
+        XCTAssertTrue(find(app, "of 7 issues done").waitForExistence(timeout: 10))
         snapshot(app, named: "05-project")
+        tourProject(app)
         goBackIfStacked(app)
 
         tapTab(app, "Chat")
@@ -142,6 +144,27 @@ final class DemoTourTests: XCTestCase {
         snapshot(app, named: "08c-new-chat")
         goBack(app)
         goBack(app)
+    }
+
+    /// The project page's other segments and its edit form.
+    @MainActor
+    private func tourProject(_ app: XCUIApplication) {
+        app.swipeUp()
+        snapshot(app, named: "05a-project-breakdown")
+
+        app.segmentedControls.buttons["Activity"].firstMatch.tap()
+        XCTAssertTrue(find(app, "Workspace switcher on iPad").waitForExistence(timeout: 10))
+        snapshot(app, named: "05b-project-activity")
+
+        app.segmentedControls.buttons["Issues"].firstMatch.tap()
+        XCTAssertTrue(find(app, "Inbox swipe actions feel sluggish").waitForExistence(timeout: 10))
+        snapshot(app, named: "05c-project-issues")
+
+        app.buttons["project-edit"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Edit Project"].waitForExistence(timeout: 10))
+        snapshot(app, named: "05d-project-edit")
+        app.navigationBars["Edit Project"].buttons["Cancel"].tap()
+        app.segmentedControls.buttons["Overview"].firstMatch.tap()
     }
 
     /// Taps the navigation bar's back button. Matches UIKit's identifier first,

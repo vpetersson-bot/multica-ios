@@ -63,7 +63,14 @@
 | Feature | Status |
 | --- | --- |
 | List with progress, project issues | ✅ |
-| Create/edit project, resources, members, progress charts, activity | ⬜ |
+| Scopes (all, active, closed, archived), sort, search | ✅ |
+| Create and edit: title, icon, description, status, priority, lead, dates | ✅ |
+| Access: workspace or private, project members | ✅ |
+| Overview: progress, weekly trend chart, forecast, breakdown by assignee and label | ✅ |
+| Activity feed with paging | ✅ |
+| Resources: add or remove a GitHub repository or a local folder | ✅ |
+| Archive, restore, subscribe, delete | ✅ |
+| Project workflow, pins, joining a private project from settings | ⬜ |
 
 ## Workspace administration
 

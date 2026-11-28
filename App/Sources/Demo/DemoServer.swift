@@ -38,6 +38,7 @@
 
         static func response(method: String, path: String) -> String? {
             if let response = runsResponse(method: method, path: path) { return response }
+            if let project = DemoProjects.response(method: method, path: path) { return project }
             switch (method, path) {
             case ("GET", "/api/me"): return me
             case ("POST", "/api/auth/refresh"): return #"{"renewed":false}"#

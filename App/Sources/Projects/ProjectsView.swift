@@ -1,45 +1,131 @@
 import MulticaKit
 import SwiftUI
 
+/// The projects page: scopes (all, active, closed, archived), sorting,
+/// search, create, and archive or restore from a swipe.
 struct ProjectsView: View {
     @Environment(WorkspaceSession.self) private var session
     @Environment(WorkspaceDirectory.self) private var directory
     @State private var search = ""
-    @State private var showCompleted = false
+    @State private var scope: ProjectScope = .all
+    @State private var sort = ProjectSort.default
+    @State private var showNewProject = false
+    @State private var created: Project?
+    @State private var archiveRequest: ProjectArchiveRequest?
+    @State private var errorMessage: String?
 
     private var projects: [Project] {
-        directory.projects
-            .filter { $0.archivedAt == nil }
-            .filter { showCompleted || ($0.status != .completed && $0.status != .cancelled) }
-            .filter { search.isEmpty || $0.title.localizedCaseInsensitiveContains(search) }
-            .sorted { $0.updatedAt > $1.updatedAt }
+        sort.sorted(
+            directory.projects
+                .filter(scope.contains)
+                .filter { search.isEmpty || $0.title.localizedCaseInsensitiveContains(search) })
     }
+
+    private var canEdit: Bool { directory.member(userID: session.user.id)?.role != .guest }
 
     var body: some View {
         List(projects) { project in
             NavigationLink(value: project) {
                 ProjectRow(project: project)
             }
+            .swipeActions(edge: .trailing) {
+                if canEdit { archiveButton(project) }
+            }
+            .contextMenu {
+                if canEdit { archiveButton(project) }
+            }
         }
         .overlay {
             if projects.isEmpty {
-                if search.isEmpty {
+                if !search.isEmpty {
+                    ContentUnavailableView.search(text: search)
+                } else if scope == .archived {
+                    ContentUnavailableView(
+                        "No archived projects", systemImage: "archivebox",
+                        description: Text("Archived projects are hidden from project lists and pickers."))
+                } else {
                     ContentUnavailableView(
                         "No projects", systemImage: "square.stack.3d.up",
                         description: Text("Projects group related issues."))
-                } else {
-                    ContentUnavailableView.search(text: search)
                 }
             }
         }
         .searchable(text: $search)
-        .navigationTitle("Projects")
+        .navigationTitle(scope.title)
         .toolbar {
-            ToolbarItem(placement: .secondaryAction) {
-                Toggle("Show Completed", systemImage: "checkmark.circle", isOn: $showCompleted)
+            ToolbarItem(placement: .primaryAction) {
+                if canEdit {
+                    Button("New Project", systemImage: "plus") { showNewProject = true }
+                }
             }
+            ToolbarItem(placement: .secondaryAction) { displayMenu }
         }
         .refreshable { await directory.refresh() }
+        .sheet(isPresented: $showNewProject) {
+            ProjectFormView(mode: .create) { project in
+                Task { await directory.refresh() }
+                created = project
+            }
+        }
+        .navigationDestination(item: $created) { ProjectDetailView(project: $0) }
+        .projectArchiveConfirmation($archiveRequest) { project in await archive(project) }
+        .errorAlert($errorMessage)
+    }
+
+    private var displayMenu: some View {
+        let counts = ProjectScope.counts(directory.projects)
+        return Menu {
+            Picker("Show", selection: $scope) {
+                ForEach(ProjectScope.allCases, id: \.self) { scope in
+                    Label("\(scope.title) (\(counts[scope] ?? 0))", systemImage: scope.systemImage).tag(scope)
+                }
+            }
+            Picker("Sort By", selection: Binding(get: { sort.field }, set: { sort = ProjectSort(field: $0) })) {
+                ForEach(ProjectSortField.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            Picker("Order", selection: $sort.ascending) {
+                Text("Ascending").tag(true)
+                Text("Descending").tag(false)
+            }
+        } label: {
+            Label("Display", systemImage: "line.3.horizontal.decrease.circle")
+        }
+    }
+
+    @ViewBuilder
+    private func archiveButton(_ project: Project) -> some View {
+        if project.archivedAt != nil {
+            Button("Restore", systemImage: "arrow.uturn.backward") {
+                Task { await restore(project) }
+            }
+            .tint(.blue)
+        } else {
+            Button("Archive", systemImage: "archivebox") {
+                Task {
+                    let request = await ProjectArchiveRequest.make(for: project, api: session.api)
+                    if request.plan.needsConfirmation { archiveRequest = request } else { await archive(project) }
+                }
+            }
+            .tint(.indigo)
+        }
+    }
+
+    private func archive(_ project: Project) async {
+        do {
+            _ = try await session.api.archiveProject(id: project.id)
+            await directory.refresh()
+        } catch {
+            errorMessage = error.userMessage
+        }
+    }
+
+    private func restore(_ project: Project) async {
+        do {
+            _ = try await session.api.restoreProject(id: project.id)
+            await directory.refresh()
+        } catch {
+            errorMessage = error.userMessage
+        }
     }
 }
 
@@ -49,12 +135,16 @@ struct ProjectRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Text(project.icon ?? "📁")
-                .font(.title2)
-                .frame(width: 36, height: 36)
-                .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            ProjectIcon(project: project, size: 36)
             VStack(alignment: .leading, spacing: 4) {
-                Text(project.title).font(.headline).lineLimit(1)
+                HStack(spacing: 6) {
+                    Text(project.title).font(.headline).lineLimit(1)
+                    if project.visibility == .private {
+                        Image(systemName: "lock.fill").font(.caption2).foregroundStyle(.secondary)
+                            .accessibilityLabel("Private")
+                    }
+                    if project.archivedAt != nil { ArchivedTag() }
+                }
                 HStack(spacing: 6) {
                     Text(project.status.displayName)
                     Text("·")
@@ -72,56 +162,116 @@ struct ProjectRow: View {
             }
         }
         .padding(.vertical, 4)
+        .opacity(project.archivedAt != nil ? 0.7 : 1)
     }
 }
 
-struct ProjectDetailView: View {
-    @Environment(WorkspaceSession.self) private var session
-    @State private var store: IssueListStore?
-    @State private var showNewIssue = false
+/// The project's emoji on a rounded tile, with the web's folder fallback.
+struct ProjectIcon: View {
     let project: Project
+    var size: CGFloat = 36
 
     var body: some View {
-        Group {
-            if let store {
-                IssueListView(store: store) { summary }
-            } else {
-                ProgressView()
-            }
+        Text(project.icon.flatMap { $0.isEmpty ? nil : $0 } ?? "📁")
+            .font(.system(size: size * 0.55))
+            .frame(width: size, height: size)
+            .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
+            .accessibilityHidden(true)
+    }
+}
+
+/// The inline "Archived" marker the web shows next to archived projects.
+struct ArchivedTag: View {
+    var body: some View {
+        Text("Archived")
+            .font(.caption2.weight(.medium))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 1)
+            .background(.quaternary, in: Capsule())
+    }
+}
+
+/// An archive waiting for confirmation, with what it would leave open or pause.
+struct ProjectArchiveRequest: Identifiable {
+    let project: Project
+    let plan: ProjectArchivePlan
+    var id: String { project.id }
+
+    /// Reads the autopilots like the web does; the count only decides whether
+    /// to ask, since the server pauses whatever is active regardless.
+    @MainActor
+    static func make(for project: Project, api: APIClient) async -> ProjectArchiveRequest {
+        let autopilots = (try? await api.autopilots().autopilots) ?? []
+        return ProjectArchiveRequest(project: project, plan: ProjectArchivePlan(project: project, autopilots: autopilots))
+    }
+
+    var message: String {
+        var lines = [
+            String(
+                localized: "Archived projects are hidden from project lists and pickers and stop accepting new issues. Nothing is deleted.")
+        ]
+        if plan.openIssues > 0 {
+            lines.append(String(localized: "\(plan.openIssues) open issues stay as they are, still readable and editable."))
         }
-        .navigationTitle(project.title)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button("New Issue", systemImage: "square.and.pencil") { showNewIssue = true }
-            }
+        if plan.activeAutopilots > 0 {
+            lines.append(String(localized: "\(plan.activeAutopilots) active autopilots that file issues into it will be paused."))
         }
-        .sheet(isPresented: $showNewIssue) {
-            NewIssueView(defaultProjectID: project.id) { _ in
-                Task { await store?.refresh() }
-            }
+        lines.append(String(localized: "You can restore it any time from Archived projects."))
+        return lines.joined(separator: "\n\n")
+    }
+}
+
+extension View {
+    /// Asks before archiving when work is open or autopilots would pause.
+    func projectArchiveConfirmation(
+        _ request: Binding<ProjectArchiveRequest?>, perform: @escaping @MainActor (Project) async -> Void
+    ) -> some View {
+        confirmationDialog(
+            request.wrappedValue.map { String(localized: "Archive “\($0.project.title)”?") } ?? "",
+            isPresented: Binding(get: { request.wrappedValue != nil }, set: { if !$0 { request.wrappedValue = nil } }),
+            titleVisibility: .visible, presenting: request.wrappedValue
+        ) { pending in
+            Button("Archive") { Task { await perform(pending.project) } }
+            Button("Cancel", role: .cancel) {}
+        } message: { pending in
+            Text(pending.message)
         }
-        .task {
-            if store == nil {
-                var query = IssueQuery()
-                query.projectID = project.id
-                store = IssueListStore(api: session.api, query: query)
-            }
+    }
+}
+
+extension ProjectScope {
+    var title: String {
+        switch self {
+        case .all: String(localized: "All Projects")
+        case .active: String(localized: "Active Projects")
+        case .closed: String(localized: "Closed Projects")
+        case .archived: String(localized: "Archived Projects")
         }
     }
 
-    private var summary: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if let description = project.description, !description.isEmpty {
-                Text(description).font(.subheadline).foregroundStyle(.secondary).lineLimit(3)
-            }
-            HStack {
-                ProgressView(value: project.completion).tint(project.status.color)
-                Text(project.completion, format: .percent.precision(.fractionLength(0)))
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
-            }
+    var systemImage: String {
+        switch self {
+        case .all: "square.stack.3d.up"
+        case .active: "circle.dotted"
+        case .closed: "checkmark.circle"
+        case .archived: "archivebox"
         }
-        .padding(.vertical, 4)
+    }
+}
+
+extension ProjectSortField {
+    var title: String {
+        switch self {
+        case .lastActivity: String(localized: "Last Activity")
+        case .name: String(localized: "Name")
+        case .priority: String(localized: "Priority")
+        case .status: String(localized: "Status")
+        case .progress: String(localized: "Progress")
+        case .startDate: String(localized: "Start Date")
+        case .dueDate: String(localized: "Due Date")
+        case .created: String(localized: "Created")
+        }
     }
 }
 
@@ -146,4 +296,12 @@ extension ProjectStatus {
         default: .blue
         }
     }
+}
+
+extension ProjectVisibility {
+    var displayName: String {
+        self == .private ? String(localized: "Project members only") : String(localized: "Entire workspace")
+    }
+
+    var systemImage: String { self == .private ? "lock" : "globe" }
 }

@@ -28,7 +28,9 @@ public final class WorkspaceDirectory {
         async let squads = try? api.squads()
         async let statuses = try? api.issueStatuses()
         async let labels = try? api.labels()
-        async let projects = try? api.projects()
+        // Archived projects too, like the web cache: issues in them still need
+        // the project's name. Pickers filter them out.
+        async let projects = try? api.projects(includeArchived: true)
         if let value = await members { self.members = value }
         if let value = await agents { self.agents = value }
         if let value = await squads { self.squads = value }
@@ -45,7 +47,7 @@ public final class WorkspaceDirectory {
         case "agent": if let value = try? await api.agents() { agents = value }
         case "squad": if let value = try? await api.squads() { squads = value }
         case "label": if let value = try? await api.labels() { labels = value.labels }
-        case "project": if let value = try? await api.projects() { projects = value.projects }
+        case "project": if let value = try? await api.projects(includeArchived: true) { projects = value.projects }
         default: break
         }
     }
