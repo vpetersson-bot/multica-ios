@@ -142,7 +142,7 @@ struct AgentRow: View {
                 if !agent.description.isEmpty {
                     Text(agent.description).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                 }
-                if let owner = agent.ownerID.flatMap { directory.member(userID: $0) } {
+                if let owner = agent.ownerID.flatMap({ directory.member(userID: $0) }) {
                     Text(owner.name).font(.caption2).foregroundStyle(.tertiary)
                 }
             }

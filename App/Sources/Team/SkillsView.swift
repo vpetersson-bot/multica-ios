@@ -91,7 +91,7 @@ struct SkillRow: View {
                 Text(skill.description).font(.caption).foregroundStyle(.secondary).lineLimit(2)
             }
             HStack(spacing: 6) {
-                if let author = skill.createdBy.flatMap { directory.member(userID: $0) } { Text(author.name) }
+                if let author = skill.createdBy.flatMap({ directory.member(userID: $0) }) { Text(author.name) }
                 if let updated = skill.updatedAt { Text(updated.relative) }
                 if skill.sourceURL != nil { Image(systemName: "link").accessibilityLabel(Text("Imported")) }
             }
@@ -135,7 +135,7 @@ struct SkillDetailView: View {
         return List {
             Section {
                 if !skill.summary.description.isEmpty { Text(skill.summary.description) }
-                if let author = skill.summary.createdBy.flatMap { directory.member(userID: $0) } {
+                if let author = skill.summary.createdBy.flatMap({ directory.member(userID: $0) }) {
                     LabeledContent("Created by", value: author.name)
                 }
                 if let updated = skill.summary.updatedAt {
