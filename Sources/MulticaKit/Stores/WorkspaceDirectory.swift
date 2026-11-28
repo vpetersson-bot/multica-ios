@@ -44,7 +44,8 @@ public final class WorkspaceDirectory {
     public func apply(_ event: RealtimeEvent) async {
         switch event.domain {
         case "member": if let value = try? await api.members(workspaceID: workspaceID) { members = value }
-        case "agent": if let value = try? await api.agents() { agents = value }
+        // A daemon registering or going away changes its agents' `runtime_availability`.
+        case "agent", "daemon": if let value = try? await api.agents() { agents = value }
         case "squad": if let value = try? await api.squads() { squads = value }
         case "label": if let value = try? await api.labels() { labels = value.labels }
         case "project": if let value = try? await api.projects(includeArchived: true) { projects = value.projects }

@@ -9,6 +9,8 @@ public final class AppModel {
         case launching
         case signedOut
         case choosingWorkspace([Workspace])
+        /// Signed in without a workspace: create one, accept an invitation or join by link.
+        case onboarding
         case ready(WorkspaceSession)
     }
 
@@ -24,7 +26,11 @@ public final class AppModel {
     private var api: APIClient?
     /// The running workspace session, tracked separately from `phase` because
     /// `showWorkspacePicker()` leaves it running until another is selected.
-    private var activeSession: WorkspaceSession?
+    public private(set) var activeSession: WorkspaceSession?
+    /// A link opened before it could be shown (signed out, or still launching).
+    public private(set) var pendingLink: DeepLink?
+    /// Called when a workspace session starts or stops, e.g. to refresh widgets.
+    public var onSessionChange: (@MainActor (WorkspaceSession?) -> Void)?
 
     public init(
         credentials: any CredentialStore, transport: any HTTPTransport = URLSessionTransport(),
@@ -97,6 +103,23 @@ public final class AppModel {
         try await loadWorkspaces(preferredSlug: nil)
     }
 
+    /// Signs in with a session token handed back by the web sign-in page (Google or email).
+    public func signIn(token: String, server: ServerConfiguration) async throws {
+        if server != self.server || serverInfo == nil { _ = try await checkServer(server) }
+        self.server = server
+        let api = await makeClient(server: server)
+        await api.setToken(token)
+        self.api = api
+        do {
+            user = try await api.me()
+        } catch {
+            await api.setToken(nil)
+            throw error
+        }
+        try credentials.save(StoredSession(server: server, token: token))
+        try await loadWorkspaces(preferredSlug: nil)
+    }
+
     public func signOut() async {
         await stopActiveSession()
         try? credentials.clear()
@@ -105,6 +128,7 @@ public final class AppModel {
         user = nil
         workspaces = []
         phase = .signedOut
+        onSessionChange?(nil)
     }
 
     // MARK: Workspaces
@@ -124,6 +148,7 @@ public final class AppModel {
             webSocketConnector: webSocketConnector, clientVersion: clientVersion)
         activeSession = session
         phase = .ready(session)
+        onSessionChange?(session)
         await session.start()
     }
 
@@ -168,9 +193,112 @@ public final class AppModel {
             await select(match)
         } else if workspaces.count == 1 {
             await select(workspaces[0])
+        } else if workspaces.isEmpty {
+            phase = .onboarding
         } else {
             phase = .choosingWorkspace(workspaces)
         }
+        if pendingLink != nil { pendingLinkReady = true }
+    }
+
+    // MARK: Onboarding and joining
+
+    /// Set when `pendingLink` can be shown now; the UI consumes it.
+    public private(set) var pendingLinkReady = false
+
+    public func myInvitations() async throws -> [MyInvitation] {
+        guard let api else { return [] }
+        return try await api.myInvitations().filter { $0.isOpen() }
+    }
+
+    /// Creates a workspace and opens it. Finishes onboarding for first-time users.
+    public func createWorkspace(name: String, slug: String, issuePrefix: String?) async throws {
+        guard let api else { return }
+        let workspace = try await api.createWorkspace(
+            name: name.trimmingCharacters(in: .whitespacesAndNewlines), slug: slug, issuePrefix: issuePrefix)
+        await finishOnboarding(path: .runtimeSkipped, workspaceID: workspace.id)
+        try await enter(workspaceID: workspace.id, slug: workspace.slug)
+    }
+
+    public func accept(_ invitation: MyInvitation) async throws {
+        guard let api else { return }
+        try await api.acceptInvitation(id: invitation.id)
+        await finishOnboarding(path: .inviteAccept, workspaceID: invitation.workspaceID)
+        try await enter(workspaceID: invitation.workspaceID, slug: nil)
+    }
+
+    public func decline(_ invitation: MyInvitation) async throws {
+        try await api?.declineInvitation(id: invitation.id)
+    }
+
+    public func previewShareLink(code: String) async throws -> ShareLinkPreview {
+        guard let api else { throw APIError.transport("Not signed in") }
+        return try await api.shareLinkPreview(code: code)
+    }
+
+    /// Joins through an invite link; already being a member just opens the workspace.
+    public func joinShareLink(code: String) async throws {
+        guard let api else { return }
+        do {
+            let joined = try await api.joinShareLink(code: code)
+            await finishOnboarding(path: .inviteAccept, workspaceID: joined.workspaceID)
+            try await enter(workspaceID: joined.workspaceID, slug: joined.workspaceSlug)
+        } catch APIError.http(status: 409, _) {
+            let preview = try await api.shareLinkPreview(code: code)
+            try await enter(workspaceID: nil, slug: preview.workspaceSlug)
+        }
+    }
+
+    /// Records the end of first-run onboarding; harmless for people who finished it before.
+    private func finishOnboarding(path: OnboardingCompletionPath, workspaceID: String?) async {
+        guard let api, user?.onboardedAt == nil else { return }
+        if let updated = try? await api.completeOnboarding(path: path, workspaceID: workspaceID) { user = updated }
+    }
+
+    /// Reloads the workspace list and opens one of them.
+    private func enter(workspaceID: String?, slug: String?) async throws {
+        guard let api else { return }
+        workspaces = try await api.workspaces()
+        if let match = workspaces.first(where: { $0.id == workspaceID || ($0.slug == slug && slug != nil) }) {
+            await select(match)
+        } else {
+            try await loadWorkspaces(preferredSlug: slug)
+        }
+    }
+
+    // MARK: Links
+
+    /// Opens a link now if possible, else keeps it until sign-in finishes.
+    /// Returns the link the UI should navigate to in the current session.
+    @discardableResult
+    public func open(_ link: DeepLink) async -> DeepLink? {
+        if link.isJoin, user != nil { return link }
+        guard case .ready(let session) = phase else {
+            pendingLink = link
+            return nil
+        }
+        if let slug = link.workspaceSlug, slug != session.workspace.slug,
+            let other = workspaces.first(where: { $0.slug == slug })
+        {
+            pendingLink = link
+            await select(other)
+            pendingLinkReady = true
+            return nil
+        }
+        return link
+    }
+
+    /// Hands the waiting link to the UI once, after which it is forgotten.
+    public func takePendingLink() -> DeepLink? {
+        guard let pendingLink else { return nil }
+        if pendingLink.isJoin, user != nil {
+            self.pendingLink = nil
+            return pendingLink
+        }
+        guard pendingLinkReady, case .ready = phase else { return nil }
+        pendingLinkReady = false
+        self.pendingLink = nil
+        return pendingLink
     }
 
     /// Lets the server extend a session nearing expiry; it decides when.
@@ -231,6 +359,8 @@ public final class WorkspaceSession {
     public let directory: WorkspaceDirectory
     public let inbox: InboxStore
     public let chats: ChatSessionsStore
+    /// Agents going offline and coming back, kept on the device.
+    public let agentAlerts: AgentAlertsStore
     public private(set) var isRealtimeConnected = false
 
     private let realtime: RealtimeClient
@@ -249,6 +379,7 @@ public final class WorkspaceSession {
         self.directory = WorkspaceDirectory(api: api, workspaceID: workspace.id)
         self.inbox = InboxStore(api: api, workspaceID: workspace.id)
         self.chats = ChatSessionsStore(api: api)
+        self.agentAlerts = AgentAlertsStore(workspaceID: workspace.id, userID: user.id)
         self.realtime = RealtimeClient(
             server: server, workspaceSlug: workspace.slug, clientVersion: clientVersion,
             connector: webSocketConnector
@@ -267,6 +398,7 @@ public final class WorkspaceSession {
         async let inbox: Void = inbox.refresh()
         async let chats: Void = chats.refresh()
         _ = await (directory, inbox, chats)
+        agentAlerts.apply(agents: self.directory.agents)
     }
 
     func stop() async {
@@ -292,6 +424,7 @@ public final class WorkspaceSession {
         async let inbox: Void = inbox.refresh()
         async let chats: Void = chats.refresh()
         _ = await (directory, inbox, chats)
+        agentAlerts.apply(agents: self.directory.agents)
         for observer in reconnectObservers.values { await observer() }
     }
 
@@ -320,6 +453,7 @@ public final class WorkspaceSession {
             await refreshAll()
         case .event(let event):
             await directory.apply(event)
+            if event.domain == "agent" || event.domain == "daemon" { agentAlerts.apply(agents: directory.agents) }
             await inbox.apply(event)
             await chats.apply(event)
             for observer in observers.values { await observer(event) }
