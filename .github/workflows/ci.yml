@@ -54,9 +54,13 @@ jobs:
       - run: swift test --enable-code-coverage
 
   ios:
-    name: iOS app · build & test
+    name: iOS app · ${{ matrix.family }}
     runs-on: macos-15
     timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [iphone, ipad]
     steps:
       - uses: actions/checkout@v5
       - name: Select latest Xcode
@@ -80,6 +84,7 @@ jobs:
         run: |
           grep -E "(error|warning): " xcodebuild.log | sort -u | head -100 || true
       - name: Unit tests
+        if: matrix.family == 'iphone'
         run: |
           set -o pipefail
           udid=$(xcrun simctl list devices available --json \
@@ -88,20 +93,20 @@ jobs:
             -project App/Multica.xcodeproj -scheme Multica -derivedDataPath build \
             -destination "id=$udid" -only-testing:MulticaTests \
             2>&1 | xcbeautify --renderer github-actions
-      - name: UI tests on every supported iPhone and iPad screen class
-        run: scripts/ui-test-devices.sh
+      - name: UI tests on every supported ${{ matrix.family }} screen class
+        run: scripts/ui-test-devices.sh ${{ matrix.family }}
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v5
         with:
-          name: screenshots
+          name: screenshots-${{ matrix.family }}
           path: screenshots
           if-no-files-found: ignore
       - name: Upload test results
         if: failure()
         uses: actions/upload-artifact@v5
         with:
-          name: TestResults
+          name: TestResults-${{ matrix.family }}
           path: |
             results
             xcodebuild.log

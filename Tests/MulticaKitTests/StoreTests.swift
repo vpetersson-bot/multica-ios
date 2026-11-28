@@ -99,7 +99,8 @@ struct StoreTests {
         let issueJSON = String(decoding: try Fixture.data("issue"), as: UTF8.self)
         transport.respond(
             "GET", "/api/working-agents",
-            json: #"[{"id":"a1","name":"Bot","running_task_count":2,"issue_ids":["i1","i2"]},{"id":"a2","name":"Other","issue_ids":["i2"]}]"#)
+            json:
+                #"[{"id":"a1","name":"Bot","running_task_count":2,"issue_ids":["i1","i2"]},{"id":"a2","name":"Other","issue_ids":["i2"]}]"#)
         transport.respond("GET", "/api/issues", json: #"{"issues":[\#(issueJSON)],"total":1}"#)
         let store = IssueListStore(api: APIClient(server: server, transport: transport), view: .working, userID: "u1")
 
