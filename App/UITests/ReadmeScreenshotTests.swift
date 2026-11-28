@@ -6,7 +6,6 @@ import XCTest
 /// and one iPad class; `scripts/update-screenshots.sh` copies the frames into
 /// `docs/screenshots/`.
 final class ReadmeScreenshotTests: XCTestCase {
-
     override func setUpWithError() throws {
         try XCTSkipUnless(
             ProcessInfo.processInfo.environment["README_SCREENSHOTS"] == "1",
