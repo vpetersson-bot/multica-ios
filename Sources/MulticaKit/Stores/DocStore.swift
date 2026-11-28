@@ -21,6 +21,10 @@ public final class DocStore {
     public private(set) var saveState: SaveState = .idle
     /// A newer revision arrived while editing; shown as a notice, not merged.
     public private(set) var hasRemoteChanges = false
+    /// The blocks both sides changed, when the last save was refused for that.
+    public private(set) var conflict: DocRevisionConflict?
+    /// The last save was merged with changes others made meanwhile.
+    public private(set) var lastSaveMerged = false
     /// Set once the doc is deleted, here or elsewhere.
     public private(set) var isDeleted = false
     public private(set) var mutationError: String?
@@ -60,8 +64,20 @@ public final class DocStore {
 
     // MARK: Editing
 
+    /// Starts editing from the doc as it is right now, with what people are
+    /// typing in its live session saved first, so the draft's base revision
+    /// is as recent as it can be. Falls back to the loaded doc offline.
+    public func startEditing() async {
+        if let latest = try? await api.flushedDoc(id: docID) {
+            doc = .loaded(latest)
+        }
+        beginEditing()
+    }
+
     public func beginEditing() {
         guard let doc = doc.value else { return }
+        conflict = nil
+        lastSaveMerged = false
         draftTitle = doc.title
         draftContent = doc.content
         baseRevision = doc.revision
@@ -73,6 +89,7 @@ public final class DocStore {
     public func cancelEditing() {
         isEditing = false
         saveState = .idle
+        conflict = nil
         baseRevision = nil
         if hasRemoteChanges {
             hasRemoteChanges = false
@@ -90,13 +107,18 @@ public final class DocStore {
         }
         saveState = .saving
         do {
-            let saved = try await api.updateDoc(
+            // Only what changed: a title alone never touches the body. A body
+            // based on an older revision is merged by the server with what
+            // others saved or typed since, when live editing is on.
+            let saved = try await api.saveDoc(
                 id: docID, baseRevision: baseRevision,
                 title: draftTitle != current.title ? draftTitle : nil,
                 content: draftContent != current.content ? draftContent : nil)
-            finish(with: saved)
+            finish(with: saved.doc)
+            lastSaveMerged = saved.merged
             return true
-        } catch is DocRevisionConflict {
+        } catch let refused as DocRevisionConflict {
+            conflict = refused
             saveState = .conflict
             return false
         } catch {
@@ -109,14 +131,15 @@ public final class DocStore {
     @discardableResult
     public func overwrite() async -> Bool {
         do {
-            let latest = try await api.doc(id: docID)
+            let latest = try await api.flushedDoc(id: docID)
             doc = .loaded(latest)
             baseRevision = latest.revision
             saveState = .saving
             let saved = try await api.updateDoc(id: docID, baseRevision: latest.revision, title: draftTitle, content: draftContent)
             finish(with: saved)
             return true
-        } catch is DocRevisionConflict {
+        } catch let refused as DocRevisionConflict {
+            conflict = refused
             saveState = .conflict
             return false
         } catch {
@@ -129,6 +152,7 @@ public final class DocStore {
     public func discardDraftAndReload() async {
         isEditing = false
         saveState = .idle
+        conflict = nil
         baseRevision = nil
         hasRemoteChanges = false
         await refresh()
@@ -138,6 +162,7 @@ public final class DocStore {
         doc = .loaded(saved)
         isEditing = false
         saveState = .idle
+        conflict = nil
         baseRevision = nil
         hasRemoteChanges = false
         onChange(saved.summary)
@@ -163,6 +188,8 @@ public final class DocStore {
     }
 
     public func clearError() { mutationError = nil }
+
+    public func dismissMergeNotice() { lastSaveMerged = false }
 
     // MARK: Realtime
 
