@@ -5,6 +5,8 @@
 # For each class, picks the newest matching device type the installed Xcode
 # offers, creates a fresh simulator on the newest iOS runtime, and runs the
 # tests without rebuilding. Screenshots land in screenshots/<class>/.
+# The README screenshots (ReadmeScreenshotTests) are only taken on the classes
+# in README_CLASSES; scripts/update-screenshots.sh picks them up from there.
 # Exits non-zero if any device fails; classes the runner can't provide are
 # reported and skipped. Pass "iphone" or "ipad" to run only that family.
 set -uo pipefail
@@ -25,6 +27,9 @@ CLASSES=(
   "ipad-pro-11|^iPad Pro 11-inch"
   "ipad-pro-13|^iPad Pro 13-inch"
 )
+
+# Screen classes that also take the README screenshots.
+README_CLASSES=" iphone-pro ipad-pro-13 "
 
 family=${1:-}
 runtime_json=$(xcrun simctl list runtimes available --json \
@@ -59,7 +64,14 @@ for entry in "${CLASSES[@]}"; do
   fi
   echo "::group::$label — $name ($udid)"
   xcrun simctl boot "$udid" >/dev/null 2>&1 || true
-  if TEST_RUNNER_SCREENSHOT_DIR="$PWD/screenshots/$label" xcodebuild test-without-building \
+  # A fixed, tidy status bar so screenshots don't change with the clock.
+  xcrun simctl bootstatus "$udid" >/dev/null 2>&1 || true
+  xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiBars 3 \
+    --cellularBars 4 --batteryState charged --batteryLevel 100 >/dev/null 2>&1 || true
+  readme=0
+  [[ "$README_CLASSES" == *" $label "* ]] && readme=1
+  if TEST_RUNNER_SCREENSHOT_DIR="$PWD/screenshots/$label" TEST_RUNNER_README_SCREENSHOTS=$readme \
+      xcodebuild test-without-building \
       -project App/Multica.xcodeproj -scheme Multica -derivedDataPath build \
       -destination "id=$udid" -only-testing:MulticaUITests \
       -retry-tests-on-failure -test-iterations 2 \

@@ -4,6 +4,67 @@ A native SwiftUI client for [Multica](https://github.com/multica-ai/multica), th
 
 > **Unofficial.** This is an independent, community-built client. It is not affiliated with or endorsed by the Multica team. It talks to the public Multica API and works with Multica Cloud and self-hosted servers.
 
+## Screenshots
+
+### iPhone
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/iphone-light-inbox.png" width="200" alt="Inbox listing unread notifications from agents and teammates on iPhone, light mode"><br><sub>Inbox</sub></td>
+    <td align="center"><img src="docs/screenshots/iphone-light-issue.png" width="200" alt="Issue detail with properties, sub-issues and its agent runs on iPhone, light mode"><br><sub>Issue and runs</sub></td>
+    <td align="center"><img src="docs/screenshots/iphone-light-work.png" width="200" alt="Work tab showing all issues grouped by status on iPhone, light mode"><br><sub>Work</sub></td>
+    <td align="center"><img src="docs/screenshots/iphone-light-project.png" width="200" alt="Project overview with progress and charts on iPhone, light mode"><br><sub>Project</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/iphone-light-chat.png" width="200" alt="Chat conversation with an agent that is working on iPhone, light mode"><br><sub>Chat</sub></td>
+    <td align="center"><img src="docs/screenshots/iphone-light-team.png" width="200" alt="Team tab with agents, squads, members and runtimes on iPhone, light mode"><br><sub>Team</sub></td>
+    <td align="center"><img src="docs/screenshots/iphone-light-autopilot.png" width="200" alt="Autopilot detail with its triggers and runs on iPhone, light mode"><br><sub>Autopilots</sub></td>
+    <td align="center"><img src="docs/screenshots/iphone-light-settings.png" width="200" alt="Settings with account and workspace sections on iPhone, light mode"><br><sub>Settings</sub></td>
+  </tr>
+</table>
+
+### iPhone in dark mode
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/iphone-dark-inbox.png" width="200" alt="Inbox listing unread notifications from agents and teammates on iPhone, dark mode"><br><sub>Inbox</sub></td>
+    <td align="center"><img src="docs/screenshots/iphone-dark-issue.png" width="200" alt="Issue detail with properties, sub-issues and its agent runs on iPhone, dark mode"><br><sub>Issue and runs</sub></td>
+    <td align="center"><img src="docs/screenshots/iphone-dark-work.png" width="200" alt="Work tab showing all issues grouped by status on iPhone, dark mode"><br><sub>Work</sub></td>
+    <td align="center"><img src="docs/screenshots/iphone-dark-project.png" width="200" alt="Project overview with progress and charts on iPhone, dark mode"><br><sub>Project</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/iphone-dark-chat.png" width="200" alt="Chat conversation with an agent that is working on iPhone, dark mode"><br><sub>Chat</sub></td>
+    <td align="center"><img src="docs/screenshots/iphone-dark-team.png" width="200" alt="Team tab with agents, squads, members and runtimes on iPhone, dark mode"><br><sub>Team</sub></td>
+    <td align="center"><img src="docs/screenshots/iphone-dark-autopilot.png" width="200" alt="Autopilot detail with its triggers and runs on iPhone, dark mode"><br><sub>Autopilots</sub></td>
+    <td align="center"><img src="docs/screenshots/iphone-dark-settings.png" width="200" alt="Settings with account and workspace sections on iPhone, dark mode"><br><sub>Settings</sub></td>
+  </tr>
+</table>
+
+### iPad
+
+On iPad the tabs move into a sidebar and lists open their detail alongside.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/ipad-inbox.png" width="400" alt="Inbox listing unread notifications from agents and teammates on iPad with the sidebar"><br><sub>Inbox</sub></td>
+    <td align="center"><img src="docs/screenshots/ipad-issue.png" width="400" alt="Issue detail with properties, sub-issues and its agent runs on iPad with the sidebar"><br><sub>Issue and runs</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/ipad-work.png" width="400" alt="Work tab showing all issues grouped by status on iPad with the sidebar"><br><sub>Work</sub></td>
+    <td align="center"><img src="docs/screenshots/ipad-project.png" width="400" alt="Project overview with progress and charts on iPad with the sidebar"><br><sub>Project</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/ipad-chat.png" width="400" alt="Chat conversation with an agent that is working on iPad with the sidebar"><br><sub>Chat</sub></td>
+    <td align="center"><img src="docs/screenshots/ipad-team.png" width="400" alt="Team tab with agents, squads, members and runtimes on iPad with the sidebar"><br><sub>Team</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/ipad-autopilot.png" width="400" alt="Autopilot detail with its triggers and runs on iPad with the sidebar"><br><sub>Autopilots</sub></td>
+    <td align="center"><img src="docs/screenshots/ipad-settings.png" width="400" alt="Settings with account and workspace sections on iPad with the sidebar"><br><sub>Settings</sub></td>
+  </tr>
+</table>
+
+All screenshots use the built-in demo data. CI takes them on every run; `scripts/update-screenshots.sh` copies the latest set into `docs/screenshots/`.
+
 ## Status
 
 Early development. The foundation layer (`MulticaKit`) and the first app screens are done. [`docs/PARITY.md`](docs/PARITY.md) tracks progress toward feature parity with the web app.
@@ -79,7 +140,7 @@ GitHub Actions runs on every push and pull request:
 | MulticaKit · Linux | Build with warnings as errors, run the test suite |
 | MulticaKit · macOS | Run the test suite with code coverage |
 | Self-hosted Multica server | Starts the official self-hosted Docker stack, signs in, and runs the integration suite against its API and web origins |
-| iOS app · iPhone / iPad | Build once, run unit tests, then the UI suite (signed-in tour and landscape) on every supported iPhone and iPad screen class, with screenshots as artifacts |
+| iOS app · iPhone / iPad | Build once, run unit tests, then the UI suite (signed-in tour and landscape) on every supported iPhone and iPad screen class, with screenshots as artifacts. One iPhone and one iPad class also take the README screenshots |
 
 ## Design principles
 
