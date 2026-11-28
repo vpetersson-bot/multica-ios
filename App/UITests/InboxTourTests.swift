@@ -43,6 +43,7 @@ final class InboxTourTests: XCTestCase {
         snapshot(app, named: "24-inbox-archived")
     }
 
+    @MainActor
     private func find(_ app: XCUIApplication, _ text: String) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
