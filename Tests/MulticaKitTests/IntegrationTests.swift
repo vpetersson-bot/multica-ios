@@ -136,12 +136,26 @@ struct IntegrationTests {
             return nil
         }
         let timeout = Task {
-            try await Task.sleep(for: .seconds(20))
+            try await Task.sleep(for: .seconds(35))
             await realtime.shutdown()
         }
 
-        // Give the socket time to authenticate before the change happens.
-        try await Task.sleep(for: .seconds(2))
+        // Wait for the socket to authenticate (on its own subscription) before changing anything.
+        let connection = await realtime.signals()
+        let connected = await withTaskGroup(of: Bool.self) { group in
+            group.addTask {
+                for await signal in connection where signal == .connected { return true }
+                return false
+            }
+            group.addTask {
+                try? await Task.sleep(for: .seconds(15))
+                return false
+            }
+            let first = await group.next() ?? false
+            group.cancelAll()
+            return first
+        }
+        try #require(connected, "The realtime socket never authenticated")
         let issue = try await api.createIssue(CreateIssueRequest(title: "Realtime"))
         _ = try await api.updateIssue(id: issue.id, UpdateIssueRequest(title: "Realtime renamed"))
 
