@@ -97,9 +97,9 @@ struct DocQuote: View {
                 .frame(width: 3)
             VStack(alignment: .leading, spacing: 4) {
                 Text(text)
+                    .strikethrough(isMissing)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                    .strikethrough(isMissing)
                     .lineLimit(lineLimit)
                 if isMissing {
                     Text("This text has changed since the comment was made.")
