@@ -38,15 +38,17 @@
 | Timeline: activity, threaded comments, reactions, attachments | ✅ |
 | Post comments and replies | ✅ |
 | Create issue | ✅ |
-| Edit title and description | ⬜ |
-| Labels (add/remove), sub-issues, stages, blockers editing | ⬜ |
-| Comment edit/delete/resolve, add reactions, mention picker | ⬜ |
-| Attachments upload (camera, photos, files) | ⬜ |
+| Edit title and description | ✅ |
+| Labels (add/remove), sub-issues, stages, blockers editing | ✅ |
+| Comment edit/delete/resolve, add reactions, mention picker | ✅ |
+| Attachments upload (camera, photos, files) | ✅ |
+| Delete issue, subscribe/unsubscribe, issue reactions | ✅ |
 | Agent run transcripts and live task progress, cancel a run | ✅ |
-| All-issues view, saved views, filters, sort, board layout | ⬜ |
-| Search (issues, projects) | ⬜ |
-| Pins | ⬜ |
-| Custom properties | ⬜ |
+| All-issues view, saved views, filters, sort, board layout, per-column paging (server-evaluated, as on the web) | ✅ |
+| Saved-view advanced and custom-property conditions (kept on save, not yet applied) | ⬜ |
+| Search (issues, projects), recent searches | ✅ |
+| Pins (issues, projects, views), reorder | ✅ |
+| Custom properties | ✅ |
 
 ## Chat
 
@@ -76,13 +78,14 @@
 
 | Feature | Status |
 | --- | --- |
-| Team tab: agents, squads, members (read-only) | 🟡 |
+| Team tab: agents, squads, members, skills, runtimes, usage | ✅ |
 | Autopilots: list, pause/resume, run now | 🟡 |
 | Settings: profile and avatar, preferences, appearance, notifications, keyboard shortcuts, API tokens | ✅ |
 | Settings: workspace general, leave and delete, members, roles, invitations, invite links, billing summary | ✅ |
 | Settings: workflows and hand-offs, statuses, labels, custom properties, quick actions | ✅ |
 | Settings: GitHub and forges, repositories, channels, MCP servers, plugins | ✅ |
 | Connecting channels and installing plugins (web hand-off) | 🟡 |
-| Agents: create/edit, instructions, skills, env, runtime binding | ⬜ |
-| Runtimes, skills, autopilots, squads | ⬜ |
+| Agents: create (manual and AI-assisted), edit, instructions, skills, env, custom args, runtime binding, archive/restore | ✅ |
+| Runtimes, skills, squads | ✅ |
+| Runtime profiles and sharing | ⬜ |
 | Docs (knowledge base) | ⬜ |

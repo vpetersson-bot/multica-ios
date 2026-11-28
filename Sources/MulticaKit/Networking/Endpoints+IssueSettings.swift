@@ -82,9 +82,9 @@ extension APIClient {
     // MARK: Properties
 
     /// The whole catalog with usage counts. Older servers without properties answer 404: no properties.
-    public func issueProperties() async throws -> [IssueProperty] {
+    public func propertyCatalog() async throws -> [PropertyDefinition] {
         do {
-            let list: IssuePropertyList = try await get(
+            let list: PropertyDefinitionList = try await get(
                 "/api/properties",
                 query: [URLQueryItem(name: "include_archived", value: "true"), URLQueryItem(name: "include_usage", value: "true")])
             return list.properties
@@ -93,12 +93,12 @@ extension APIClient {
         }
     }
 
-    public func createIssueProperty(_ body: CreatePropertyRequest) async throws -> IssueProperty {
+    public func createPropertyDefinition(_ body: CreatePropertyRequest) async throws -> PropertyDefinition {
         try await post("/api/properties", body: body)
     }
 
     /// Type can't change. Archive and restore go through `archived`.
-    public func updateIssueProperty(id: String, _ body: UpdatePropertyRequest) async throws -> IssueProperty {
+    public func updatePropertyDefinition(id: String, _ body: UpdatePropertyRequest) async throws -> PropertyDefinition {
         try await patch("/api/properties/\(id)", body: body)
     }
 

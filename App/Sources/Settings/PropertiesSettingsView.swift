@@ -7,9 +7,9 @@ struct PropertiesSettingsView: View {
     let canEdit: Bool
 
     @Environment(WorkspaceSession.self) private var session
-    @State private var store: SettingsListStore<IssueProperty>?
+    @State private var store: SettingsListStore<PropertyDefinition>?
     @State private var editing: PropertyEditorTarget?
-    @State private var archiving: IssueProperty?
+    @State private var archiving: PropertyDefinition?
 
     var body: some View {
         Group {
@@ -24,14 +24,14 @@ struct PropertiesSettingsView: View {
             if canEdit {
                 ToolbarItem(placement: .primaryAction) {
                     Button("New Property", systemImage: "plus") { editing = .new }
-                        .disabled((store?.items.filter { !$0.archived }.count ?? 0) >= IssueProperty.activeLimit)
+                        .disabled((store?.items.filter { !$0.archived }.count ?? 0) >= PropertyDefinition.activeLimit)
                 }
             }
         }
         .task {
             if store == nil {
                 let api = session.api
-                store = SettingsListStore(order: { $0.sorted { $0.position < $1.position } }) { try await api.issueProperties() }
+                store = SettingsListStore(order: { $0.sorted { $0.position < $1.position } }) { try await api.propertyCatalog() }
             }
             await store?.refresh()
         }
@@ -40,7 +40,7 @@ struct PropertiesSettingsView: View {
         }
     }
 
-    private func content(_ store: SettingsListStore<IssueProperty>) -> some View {
+    private func content(_ store: SettingsListStore<PropertyDefinition>) -> some View {
         let active = store.items.filter { !$0.archived }
         let archived = store.items.filter(\.archived)
         let api = session.api
@@ -55,7 +55,7 @@ struct PropertiesSettingsView: View {
                             }
                     }
                 } header: {
-                    Text("\(active.count) of \(IssueProperty.activeLimit)")
+                    Text("\(active.count) of \(PropertyDefinition.activeLimit)")
                 } footer: {
                     Text("Properties add your own fields to every issue, like effort or customer.")
                 }
@@ -65,11 +65,11 @@ struct PropertiesSettingsView: View {
                             row(property)
                                 .foregroundStyle(.secondary)
                                 .swipeActions {
-                                    if canEdit, active.count < IssueProperty.activeLimit {
+                                    if canEdit, active.count < PropertyDefinition.activeLimit {
                                         Button("Restore") {
                                             Task {
                                                 await store.upsert {
-                                                    try await api.updateIssueProperty(
+                                                    try await api.updatePropertyDefinition(
                                                         id: property.id, UpdatePropertyRequest(archived: false))
                                                 }
                                             }
@@ -93,7 +93,9 @@ struct PropertiesSettingsView: View {
             titleVisibility: .visible, presenting: archiving
         ) { property in
             Button("Archive Property", role: .destructive) {
-                Task { await store.upsert { try await api.updateIssueProperty(id: property.id, UpdatePropertyRequest(archived: true)) } }
+                Task {
+                    await store.upsert { try await api.updatePropertyDefinition(id: property.id, UpdatePropertyRequest(archived: true)) }
+                }
             }
         } message: { property in
             Text("It's hidden from issues. Values on \(property.usageCount) issues are kept and come back if you restore it.")
@@ -101,7 +103,7 @@ struct PropertiesSettingsView: View {
         .errorAlert(Binding(get: { store.mutationError }, set: { if $0 == nil { store.clearError() } }))
     }
 
-    private func row(_ property: IssueProperty) -> some View {
+    private func row(_ property: PropertyDefinition) -> some View {
         Button {
             if canEdit { editing = .edit(property) }
         } label: {
@@ -155,7 +157,7 @@ enum PropertyTypeText {
 
 enum PropertyEditorTarget: Identifiable {
     case new
-    case edit(IssueProperty)
+    case edit(PropertyDefinition)
 
     var id: String {
         switch self {
@@ -169,23 +171,23 @@ private struct PropertyEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(WorkspaceSession.self) private var session
     let target: PropertyEditorTarget
-    let store: SettingsListStore<IssueProperty>
+    let store: SettingsListStore<PropertyDefinition>
     @State private var name = ""
     @State private var description = ""
     @State private var type: PropertyType = .text
     @State private var options: [PropertyOption] = []
 
-    private var original: IssueProperty? {
+    private var original: PropertyDefinition? {
         if case .edit(let property) = target { return property }
         return nil
     }
 
-    private var problem: IssueProperty.NameProblem? {
-        IssueProperty.nameProblem(name, others: store.items.filter { $0.id != original?.id })
+    private var problem: PropertyDefinition.NameProblem? {
+        PropertyDefinition.nameProblem(name, others: store.items.filter { $0.id != original?.id })
     }
-    private var cleanedOptions: [PropertyOption]? { type.hasOptions ? IssueProperty.cleanedOptions(options) : [] }
+    private var cleanedOptions: [PropertyOption]? { type.hasOptions ? PropertyDefinition.cleanedOptions(options) : [] }
     private var isValid: Bool {
-        problem == nil && cleanedOptions != nil && description.count <= IssueProperty.descriptionLimit
+        problem == nil && cleanedOptions != nil && description.count <= PropertyDefinition.descriptionLimit
     }
 
     var body: some View {
@@ -239,7 +241,7 @@ private struct PropertyEditorSheet: View {
                             options.append(
                                 PropertyOption(name: "", color: SettingsPalette.colors[options.count % SettingsPalette.colors.count]))
                         }
-                        .disabled(options.count >= IssueProperty.optionLimit)
+                        .disabled(options.count >= PropertyDefinition.optionLimit)
                     }
                 }
             }
@@ -264,17 +266,17 @@ private struct PropertyEditorSheet: View {
     }
 
     private func save() async {
-        guard let trimmed = SettingsName.validate(name, limit: IssueProperty.nameLimit), let cleaned = cleanedOptions else { return }
+        guard let trimmed = SettingsName.validate(name, limit: PropertyDefinition.nameLimit), let cleaned = cleanedOptions else { return }
         let api = session.api
         let config = type.hasOptions ? PropertyConfig(options: cleaned) : nil
-        let saved: IssueProperty?
+        let saved: PropertyDefinition?
         if let original {
             let body = UpdatePropertyRequest(name: trimmed, description: description, config: config)
-            saved = await store.upsert { try await api.updateIssueProperty(id: original.id, body) }
+            saved = await store.upsert { try await api.updatePropertyDefinition(id: original.id, body) }
         } else {
             let body = CreatePropertyRequest(
                 name: trimmed, type: type, description: description.isEmpty ? nil : description, config: config)
-            saved = await store.upsert { try await api.createIssueProperty(body) }
+            saved = await store.upsert { try await api.createPropertyDefinition(body) }
         }
         if saved != nil { dismiss() }
     }

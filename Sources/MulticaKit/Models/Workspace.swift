@@ -66,9 +66,14 @@ public struct Member: Codable, Hashable, Sendable, Identifiable {
     public var name: String
     public var email: String
     public var avatarURL: String?
+    public var createdAt: Date?
 
-    public init(id: String, workspaceID: String, userID: String, role: MemberRole, name: String, email: String, avatarURL: String? = nil) {
+    public init(
+        id: String, workspaceID: String, userID: String, role: MemberRole, name: String, email: String, avatarURL: String? = nil,
+        createdAt: Date? = nil
+    ) {
         self.id = id
+        self.createdAt = createdAt
         self.workspaceID = workspaceID
         self.userID = userID
         self.role = role
@@ -82,5 +87,6 @@ public struct Member: Codable, Hashable, Sendable, Identifiable {
         case workspaceID = "workspace_id"
         case userID = "user_id"
         case avatarURL = "avatar_url"
+        case createdAt = "created_at"
     }
 }

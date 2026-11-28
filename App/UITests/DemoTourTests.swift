@@ -37,6 +37,25 @@ final class DemoTourTests: XCTestCase {
         snapshot(app, named: "04b-working")
         goBackIfStacked(app)
 
+        // A saved view (pinned too), opened as a board, then its filters.
+        find(app, "Urgent bugs").tap()
+        XCTAssertTrue(find(app, "Realtime reconnect drops events").waitForExistence(timeout: 10))
+        snapshot(app, named: "04c-saved-view-board")
+        app.buttons["Filter"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Filters"].waitForExistence(timeout: 5))
+        snapshot(app, named: "04d-filters")
+        app.navigationBars["Filters"].buttons["Done"].tap()
+        goBackIfStacked(app)
+
+        app.buttons["Search"].firstMatch.tap()
+        let searchField = app.searchFields.matching(NSPredicate(format: "placeholderValue == %@", "Issues and projects")).firstMatch
+        XCTAssertTrue(searchField.waitForExistence(timeout: 5))
+        searchField.tap()
+        searchField.typeText("Realtime")
+        XCTAssertTrue(find(app, "Realtime reconnect drops events").waitForExistence(timeout: 10))
+        snapshot(app, named: "04e-search")
+        app.navigationBars["Search"].buttons["Done"].tap()
+
         scrollTo(app, "Mobile launch").tap()
         XCTAssertTrue(find(app, "of 7 issues done").waitForExistence(timeout: 10))
         snapshot(app, named: "05-project")
@@ -54,6 +73,7 @@ final class DemoTourTests: XCTestCase {
         XCTAssertTrue(find(app, "Coding Agent").waitForExistence(timeout: 10))
         snapshot(app, named: "08-team")
         visitAgentProfile(app)
+        visitTeamScreens(app)
 
         tapTab(app, "Auto")
         XCTAssertTrue(find(app, "Nightly triage").waitForExistence(timeout: 10))
@@ -145,6 +165,53 @@ final class DemoTourTests: XCTestCase {
         snapshot(app, named: "08c-new-chat")
         goBack(app)
         goBack(app)
+    }
+
+    /// Team → the agents list, a squad, a skill, a runtime and the usage dashboard.
+    @MainActor
+    private func visitTeamScreens(_ app: XCUIApplication) {
+        teamLink(app, "All Agents").tap()
+        XCTAssertTrue(find(app, "Review Agent").waitForExistence(timeout: 10))
+        snapshot(app, named: "08d-agents")
+        goBack(app)
+
+        teamLink(app, "Squads").tap()
+        find(app, "Mobile squad").tap()
+        XCTAssertTrue(find(app, "Through the leader").waitForExistence(timeout: 10))
+        snapshot(app, named: "08e-squad")
+        goBack(app)
+        goBack(app)
+
+        teamLink(app, "Skills").tap()
+        find(app, "Code review").tap()
+        XCTAssertTrue(find(app, "Correctness first").waitForExistence(timeout: 10))
+        snapshot(app, named: "08f-skill")
+        goBack(app)
+        goBack(app)
+
+        teamLink(app, "Runtimes").tap()
+        find(app, "Claude (studio.local)").tap()
+        XCTAssertTrue(find(app, "Local Skills").waitForExistence(timeout: 10))
+        snapshot(app, named: "08g-runtime")
+        goBack(app)
+        goBack(app)
+
+        teamLink(app, "Usage").tap()
+        XCTAssertTrue(find(app, "Daily Cost").waitForExistence(timeout: 10))
+        snapshot(app, named: "08h-usage")
+        goBack(app)
+    }
+
+    /// A navigation row on the Team screen, scrolled into view; section headers share some of these words.
+    @MainActor
+    private func teamLink(_ app: XCUIApplication, _ text: String) -> XCUIElement {
+        let element = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch
+        var attempts = 0
+        while !element.isHittable && attempts < 4 {
+            app.swipeUp()
+            attempts += 1
+        }
+        return element
     }
 
     /// The project page's other segments and its edit form.

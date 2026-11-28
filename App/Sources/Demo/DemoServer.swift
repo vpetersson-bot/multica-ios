@@ -12,7 +12,9 @@
         func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
             let method = request.httpMethod ?? "GET"
             let path = request.url?.path ?? ""
-            let body = DemoData.response(method: method, path: path) ?? "{}"
+            let body =
+                DemoWork.response(method: method, path: path, body: request.httpBody)
+                ?? DemoData.response(method: method, path: path) ?? "{}"
             let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
             return (Data(body.utf8), response)
         }
@@ -37,6 +39,7 @@
         static let session = StoredSession(server: server, token: "demo", workspaceSlug: "acme")
 
         static func response(method: String, path: String) -> String? {
+            if let team = DemoTeam.response(method: method, path: path) { return team }
             if let response = runsResponse(method: method, path: path) { return response }
             if let project = DemoProjects.response(method: method, path: path) { return project }
             if let settings = DemoSettings.response(method: method, path: path) { return settings }
@@ -60,6 +63,7 @@
             case ("GET", "/api/autopilots"): return autopilots
             default: break
             }
+            if let response = DemoIssueEditing.response(method: method, path: path) { return response }
             if method == "POST", path.hasPrefix("/api/inbox/") { return inboxItem(path: path) }
             if method == "GET", path.hasPrefix("/api/issues/"), path.hasSuffix("/timeline") { return timeline }
             if method == "GET", path.hasPrefix("/api/issues/") { return issues[2] }

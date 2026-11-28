@@ -412,7 +412,7 @@ public struct PropertyConfig: Codable, Hashable, Sendable {
     public init(options: [PropertyOption]? = nil) { self.options = options }
 }
 
-public struct IssueProperty: Codable, Hashable, Sendable, Identifiable {
+public struct PropertyDefinition: Codable, Hashable, Sendable, Identifiable {
     public var id: String
     public var name: String
     public var type: PropertyType
@@ -468,7 +468,7 @@ public struct IssueProperty: Codable, Hashable, Sendable, Identifiable {
     /// Why `name` can't be used, or `nil` when it can.
     public enum NameProblem: Equatable, Sendable { case invalid, reserved, taken }
 
-    public static func nameProblem(_ name: String, others: [IssueProperty]) -> NameProblem? {
+    public static func nameProblem(_ name: String, others: [PropertyDefinition]) -> NameProblem? {
         guard let trimmed = SettingsName.validate(name, limit: nameLimit) else { return .invalid }
         if reservedNames.contains(trimmed.lowercased().replacingOccurrences(of: " ", with: "_")) { return .reserved }
         if SettingsName.isTaken(trimmed, among: others.map(\.name)) { return .taken }
@@ -490,8 +490,8 @@ public struct IssueProperty: Codable, Hashable, Sendable, Identifiable {
     }
 }
 
-public struct IssuePropertyList: Decodable, Sendable {
-    public var properties: [IssueProperty]
+public struct PropertyDefinitionList: Decodable, Sendable {
+    public var properties: [PropertyDefinition]
 }
 
 public struct CreatePropertyRequest: Encodable, Sendable, Equatable {

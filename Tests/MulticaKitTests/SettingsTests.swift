@@ -179,19 +179,20 @@ struct SettingsModelTests {
     }
 
     @Test func propertyNamesAndOptions() {
-        let others = [IssueProperty(id: "p", name: "Severity", type: .select)]
-        #expect(IssueProperty.nameProblem("Due date", others: others) == .reserved)
-        #expect(IssueProperty.nameProblem("severity", others: others) == .taken)
-        #expect(IssueProperty.nameProblem("", others: others) == .invalid)
-        #expect(IssueProperty.nameProblem("Effort", others: others) == nil)
+        let others = [PropertyDefinition(id: "p", name: "Severity", type: .select)]
+        #expect(PropertyDefinition.nameProblem("Due date", others: others) == .reserved)
+        #expect(PropertyDefinition.nameProblem("severity", others: others) == .taken)
+        #expect(PropertyDefinition.nameProblem("", others: others) == .invalid)
+        #expect(PropertyDefinition.nameProblem("Effort", others: others) == nil)
 
         let options = [PropertyOption(name: " High ", color: "EF4444"), PropertyOption(name: "", color: "#000000")]
-        let cleaned = IssueProperty.cleanedOptions(options)
+        let cleaned = PropertyDefinition.cleanedOptions(options)
         #expect(cleaned?.map(\.name) == ["High"])
         #expect(cleaned?.first?.color == "#ef4444")
         #expect(
-            IssueProperty.cleanedOptions([PropertyOption(name: "A", color: "#000000"), PropertyOption(name: "a", color: "#000000")]) == nil)
-        #expect(IssueProperty.cleanedOptions([]) == nil)
+            PropertyDefinition.cleanedOptions([PropertyOption(name: "A", color: "#000000"), PropertyOption(name: "a", color: "#000000")])
+                == nil)
+        #expect(PropertyDefinition.cleanedOptions([]) == nil)
     }
 
     @Test func quickActionRules() throws {
@@ -290,7 +291,7 @@ struct SettingsNetworkingTests {
 
     @Test func propertiesTreat404AsEmpty() async throws {
         let transport = MockTransport()
-        #expect(try await client(transport).issueProperties().isEmpty)
+        #expect(try await client(transport).propertyCatalog().isEmpty)
         #expect(try await client(transport).quickActionCatalog().isEmpty)
     }
 

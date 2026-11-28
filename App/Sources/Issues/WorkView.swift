@@ -25,17 +25,77 @@ extension BuiltinIssueView {
 /// What the Work sidebar shows in the detail column.
 enum WorkDestination: Hashable {
     case view(BuiltinIssueView)
+    case savedView(String)
+    case issue(String)
     case project(Project)
     case allProjects
 }
 
-/// The Work tab: built-in views and projects in a sidebar, the selection in
-/// the detail column. On iPhone the split view collapses into a stack.
+/// The Work tab: pins, built-in and saved views, and projects in a sidebar,
+/// the selection in the detail column. On iPhone the split view collapses into a stack.
 struct WorkView: View {
     @Environment(WorkspaceSession.self) private var session
+    @State private var stores: WorkStores?
+
+    var body: some View {
+        Group {
+            if let stores {
+                WorkSplitView()
+                    .environment(stores.views)
+                    .environment(stores.pins)
+                    .environment(stores.search)
+                    .onRealtimeEvent(session) { event in
+                        await stores.views.apply(event)
+                        await stores.pins.apply(event)
+                    } onReconnect: {
+                        await stores.refresh()
+                    }
+            } else {
+                ProgressView()
+            }
+        }
+        .task {
+            if stores == nil {
+                let created = WorkStores(session: session)
+                stores = created
+                await created.refresh()
+            }
+        }
+    }
+}
+
+/// Work-tab state shared by the sidebar and its screens.
+@MainActor
+final class WorkStores {
+    let views: SavedViewsStore
+    let pins: PinsStore
+    let search: SearchStore
+
+    init(session: WorkspaceSession) {
+        views = SavedViewsStore(api: session.api, userID: session.user.id)
+        pins = PinsStore(api: session.api)
+        search = SearchStore(api: session.api, workspaceID: session.workspace.id)
+    }
+
+    func refresh() async {
+        async let views: Void = views.refresh()
+        async let pins: Void = pins.refresh()
+        _ = await (views, pins)
+    }
+}
+
+private struct WorkSplitView: View {
+    @Environment(WorkspaceSession.self) private var session
     @Environment(WorkspaceDirectory.self) private var directory
+    @Environment(SavedViewsStore.self) private var views
+    @Environment(PinsStore.self) private var pins
     @State private var selection: WorkDestination?
     @State private var showNewIssue = false
+    @State private var showSearch = false
+    @State private var showNewView = false
+    @State private var editingView: SavedIssueView?
+    @State private var deletingView: SavedIssueView?
+    @State private var error: String?
 
     private var activeProjects: [Project] {
         directory.projects
@@ -56,16 +116,67 @@ struct WorkView: View {
         .sheet(isPresented: $showNewIssue) {
             NewIssueView(defaultAssignee: ActorRef(type: .member, id: session.user.id)) { _ in }
         }
+        .sheet(isPresented: $showSearch) {
+            GlobalSearchView()
+        }
+        .sheet(isPresented: $showNewView) {
+            SavedViewEditor(mode: .create(IssueFilters(), IssueDisplay())) { view in selection = .savedView(view.id) }
+        }
+        .sheet(item: $editingView) { view in
+            SavedViewEditor(mode: .edit(view))
+        }
+        .confirmationDialog(
+            "Delete View?", isPresented: Binding(get: { deletingView != nil }, set: { if !$0 { deletingView = nil } }),
+            titleVisibility: .visible, presenting: deletingView
+        ) { view in
+            Button("Delete “\(view.name)”", role: .destructive) {
+                Task {
+                    do {
+                        try await views.delete(view)
+                        await pins.unpin(.view, view.id)
+                        if selection == .savedView(view.id) { selection = nil }
+                    } catch {
+                        self.error = error.userMessage
+                    }
+                }
+            }
+        } message: { view in
+            Text(view.visibility == .workspace ? "Everyone in the workspace loses this view." : "This can't be undone.")
+        }
+        .errorAlert($error)
     }
 
     private var sidebar: some View {
         List(selection: $selection) {
+            if !pins.pins.isEmpty {
+                Section("Pinned") {
+                    ForEach(pins.sortedPins) { pin in
+                        PinnedRow(pin: pin)
+                    }
+                    .onMove { source, destination in
+                        Task { await pins.move(fromOffsets: source, toOffset: destination) }
+                    }
+                }
+            }
             Section("Views") {
                 ForEach(BuiltinIssueView.allCases) { view in
                     NavigationLink(value: WorkDestination.view(view)) {
                         Label(view.title, systemImage: view.systemImage)
                     }
                 }
+                ForEach(views.sortedViews) { view in
+                    NavigationLink(value: WorkDestination.savedView(view.id)) {
+                        SavedViewLabel(view: view)
+                    }
+                    .contextMenu { savedViewMenu(view) }
+                    .swipeActions(edge: .trailing) {
+                        if views.canEdit(view) {
+                            Button("Delete", systemImage: "trash", role: .destructive) { deletingView = view }
+                        }
+                    }
+                }
+                Button("New View", systemImage: "plus") { showNewView = true }
+                    .foregroundStyle(.tint)
             }
             Section {
                 ForEach(activeProjects.prefix(8)) { project in
@@ -76,6 +187,7 @@ struct WorkView: View {
                             Text(project.icon ?? "📁")
                         }
                     }
+                    .contextMenu { PinButton(type: .project, id: project.id) }
                 }
                 NavigationLink(value: WorkDestination.allProjects) {
                     Label("All Projects", systemImage: "square.stack.3d.up")
@@ -87,17 +199,40 @@ struct WorkView: View {
         .navigationTitle("Work")
         .toolbar {
             ToolbarItem(placement: .topBarLeading) { AccountButton() }
-            ToolbarItem(placement: .primaryAction) {
+            ToolbarItemGroup(placement: .primaryAction) {
+                Button("Search", systemImage: "magnifyingglass") { showSearch = true }
+                    .keyboardShortcut("k", modifiers: .command)
                 Button("New Issue", systemImage: "square.and.pencil") { showNewIssue = true }
             }
         }
-        .refreshable { await directory.refresh() }
+        .refreshable {
+            async let directory: Void = directory.refresh()
+            async let views: Void = views.refresh()
+            async let pins: Void = pins.refresh()
+            _ = await (directory, views, pins)
+        }
+    }
+
+    @ViewBuilder private func savedViewMenu(_ view: SavedIssueView) -> some View {
+        PinButton(type: .view, id: view.id)
+        if views.canEdit(view) {
+            Button("Edit View…", systemImage: "pencil") { editingView = view }
+            Button("Delete View", systemImage: "trash", role: .destructive) { deletingView = view }
+        }
     }
 
     @ViewBuilder private var detail: some View {
         switch selection {
         case .view(let view):
-            IssueListScreen(view: view).id(view)
+            IssueBoardScreen(source: .builtin(view)).id(selection)
+        case .savedView(let id):
+            if let view = views.view(id: id) {
+                IssueBoardScreen(source: .saved(view)).id(selection)
+            } else {
+                ContentUnavailableView("View Not Found", systemImage: "eye.slash", description: Text("It may have been deleted."))
+            }
+        case .issue(let id):
+            IssueDetailView(issueID: id).id(selection)
         case .project(let project):
             ProjectDetailView(project: project).id(project.id)
         case .allProjects:
@@ -108,25 +243,86 @@ struct WorkView: View {
     }
 }
 
-/// One built-in view; owns its store for the screen's lifetime.
-struct IssueListScreen: View {
-    @Environment(WorkspaceSession.self) private var session
-    @State private var store: IssueListStore?
-    let view: BuiltinIssueView
+/// A saved view in the sidebar, marked when it is shared with the workspace.
+struct SavedViewLabel: View {
+    let view: SavedIssueView
+
+    var body: some View {
+        Label {
+            Text(view.name.isEmpty ? String(localized: "Untitled view") : view.name)
+        } icon: {
+            Image(systemName: view.visibility == .workspace ? "rectangle.stack.badge.person.crop" : "rectangle.stack")
+        }
+    }
+}
+
+/// One pinned issue, project or view in the sidebar. Titles come from the
+/// live records, so renames show up without re-pinning.
+private struct PinnedRow: View {
+    @Environment(WorkspaceDirectory.self) private var directory
+    @Environment(SavedViewsStore.self) private var views
+    @Environment(PinsStore.self) private var pins
+    let pin: PinnedItem
 
     var body: some View {
         Group {
-            if let store {
-                IssueListView(store: store)
-            } else {
-                ProgressView()
+            switch pin.itemType {
+            case .issue:
+                NavigationLink(value: WorkDestination.issue(pin.itemID)) {
+                    if let issue = pins.issues[pin.itemID] {
+                        Label {
+                            Text(issue.title).lineLimit(1)
+                        } icon: {
+                            StatusIcon(definition: directory.statusDefinition(for: issue.status))
+                        }
+                    } else {
+                        Label("Issue", systemImage: "circle.dashed")
+                    }
+                }
+            case .project:
+                if let project = directory.project(id: pin.itemID) {
+                    NavigationLink(value: WorkDestination.project(project)) {
+                        Label {
+                            Text(project.title).lineLimit(1)
+                        } icon: {
+                            Text(project.icon ?? "📁")
+                        }
+                    }
+                } else {
+                    Label("Project", systemImage: "folder")
+                        .foregroundStyle(.secondary)
+                }
+            case .view:
+                if let view = views.view(id: pin.itemID) {
+                    NavigationLink(value: WorkDestination.savedView(view.id)) {
+                        SavedViewLabel(view: view)
+                    }
+                } else {
+                    Label("View", systemImage: "rectangle.stack")
+                        .foregroundStyle(.secondary)
+                }
+            default:
+                EmptyView()
             }
         }
-        .navigationTitle(view.title)
-        .task {
-            if store == nil {
-                store = IssueListStore(api: session.api, view: view, userID: session.user.id)
-            }
+        .contextMenu { PinButton(type: pin.itemType, id: pin.itemID) }
+        .swipeActions(edge: .trailing) {
+            Button("Unpin", systemImage: "pin.slash") { Task { await pins.unpin(pin.itemType, pin.itemID) } }
+                .tint(.orange)
+        }
+    }
+}
+
+/// Pin or unpin an issue, project or view, for context menus.
+struct PinButton: View {
+    @Environment(PinsStore.self) private var pins
+    let type: PinnedItemType
+    let id: String
+
+    var body: some View {
+        let pinned = pins.isPinned(type, id)
+        Button(pinned ? "Unpin" : "Pin", systemImage: pinned ? "pin.slash" : "pin") {
+            Task { await pins.toggle(type, id) }
         }
     }
 }
