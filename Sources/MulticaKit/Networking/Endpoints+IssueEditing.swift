@@ -129,15 +129,16 @@ extension APIClient {
 
     public func deleteAttachment(id: String) async throws { try await perform("DELETE", "/api/attachments/\(id)") }
 
-    /// Uploads a file bound to an issue (and a comment, when given), as the
+    /// Uploads a file bound to an issue and, when given, a comment, as the
     /// web composer and description editor do.
     public func uploadIssueFile(
         _ data: Data, filename: String, contentType: String, issueID: String, commentID: String? = nil
     ) async throws -> Attachment {
-        var form = IssueUploadForm()
-        form.addFile(filename: filename, contentType: contentType, data: data)
+        guard let commentID else { return try await uploadFile(data, filename: filename, contentType: contentType, issueID: issueID) }
+        var form = MultipartForm()
+        form.addFile(name: "file", filename: filename, contentType: contentType, data: data)
         form.addField(name: "issue_id", value: issueID)
-        if let commentID { form.addField(name: "comment_id", value: commentID) }
+        form.addField(name: "comment_id", value: commentID)
         var request = try makeRequest(method: "POST", path: "/api/upload-file", query: [], body: form.encoded())
         request.setValue(form.contentType, forHTTPHeaderField: "Content-Type")
         return try await execute(request)
@@ -164,28 +165,4 @@ extension APIClient {
         let request = try makeRequest(method: method, path: path, query: [], body: nil)
         return try await execute(request)
     }
-}
-
-/// A minimal `multipart/form-data` body for issue uploads.
-struct IssueUploadForm {
-    let boundary = "multica-\(UUID().uuidString.lowercased())"
-    private var body = Data()
-
-    var contentType: String { "multipart/form-data; boundary=\(boundary)" }
-
-    mutating func addField(name: String, value: String) {
-        body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(name)\"\r\n\r\n\(value)\r\n".utf8))
-    }
-
-    mutating func addFile(filename: String, contentType: String, data: Data) {
-        let safeName = filename.replacingOccurrences(of: "\"", with: "'").replacingOccurrences(of: "\r\n", with: " ")
-        body.append(
-            Data(
-                "--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"\(safeName)\"\r\nContent-Type: \(contentType)\r\n\r\n"
-                    .utf8))
-        body.append(data)
-        body.append(Data("\r\n".utf8))
-    }
-
-    func encoded() -> Data { body + Data("--\(boundary)--\r\n".utf8) }
 }
