@@ -40,7 +40,7 @@ Status: ✅ built · 🟡 partial · ⬜ to do
 | Inbox snooze / snoozed / archived | Swipe action → snooze `Menu` (later today, tomorrow, next week, custom date); segmented filter | ⬜ |
 | All issues: board and list layouts | List grouped by status with collapsible sections; board as horizontally paged columns on iPad; layout toggle in toolbar | 🟡 |
 | Issue filters, sort, display options | Filter sheet (`Form` with pickers and toggles), sort `Menu`, active filters as tokens in `.searchable` | ⬜ |
-| My work / Working / Subscribed | Built-in views in the Work sidebar | 🟡 (My Issues scopes) |
+| My work / Working / Subscribed | Built-in views in the Work sidebar | 🟡 (All, My work, Created by me, My agents' work) |
 | Saved views (list, create, edit) | Views section in Work; create/edit `Form` sheet | ⬜ |
 | Issue detail | Scrolling detail: title, property chips (`Menu` pickers), Markdown description, sub-issues, relations, activity | ✅ |
 | Issue edit title / description | Inline edit mode with a Markdown toolbar above the keyboard | ⬜ |
@@ -76,10 +76,10 @@ Status: ✅ built · 🟡 partial · ⬜ to do
 
 | Web screen | iOS design | Status |
 | --- | --- | --- |
-| Agents list (all / mine) | List with availability dot, owner, runtime, last active | 🟡 (read only, in Settings) |
+| Agents list (all / mine) | List with availability dot, owner, runtime, last active | 🟡 (read only) |
 | Agent detail: overview, activity, instructions, skills, env, custom args | Detail screen with sections; long text in a dedicated editor screen | ⬜ |
 | New agent (AI-assisted and manual) | Multi-step sheet; manual `Form` | ⬜ |
-| Squads list / detail | List; detail with leader and roster | ⬜ |
+| Squads list / detail | List; detail with leader and roster | 🟡 (list only) |
 | Member detail | Profile card with role, projects, recent activity | ⬜ |
 | Skills list / detail | List; detail with Markdown content | ⬜ |
 | Runtimes list / detail | List with status; detail with usage `Charts` and local skills | ⬜ |
@@ -90,7 +90,7 @@ Status: ✅ built · 🟡 partial · ⬜ to do
 
 | Web screen | iOS design | Status |
 | --- | --- | --- |
-| Autopilots list | List with schedule summary and enabled toggle | ⬜ |
+| Autopilots list | List with schedule summary and enabled toggle; Run Now via swipe or context menu | ✅ |
 | Autopilot detail: triggers, runs | Sections; trigger editor `Form`; run history list | ⬜ |
 
 ### Docs

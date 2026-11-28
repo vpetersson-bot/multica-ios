@@ -35,13 +35,11 @@ struct ProjectsView: View {
         .searchable(text: $search)
         .navigationTitle("Projects")
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) { WorkspaceSwitcherButton() }
             ToolbarItem(placement: .secondaryAction) {
                 Toggle("Show Completed", systemImage: "checkmark.circle", isOn: $showCompleted)
             }
         }
         .refreshable { await directory.refresh() }
-        .navigationDestination(for: Project.self) { ProjectDetailView(project: $0) }
     }
 }
 

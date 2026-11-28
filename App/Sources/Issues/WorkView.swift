@@ -1,50 +1,118 @@
 import MulticaKit
 import SwiftUI
 
-struct MyIssuesView: View {
+/// Built-in issue views, mirroring the web Work sidebar.
+enum WorkViewKind: String, CaseIterable, Hashable, Identifiable {
+    case all, assigned, created, agents
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .all: String(localized: "All Issues")
+        case .assigned: String(localized: "My Work")
+        case .created: String(localized: "Created by Me")
+        case .agents: String(localized: "My Agents' Work")
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .all: "square.stack"
+        case .assigned: "person.crop.circle"
+        case .created: "square.and.pencil"
+        case .agents: "sparkles"
+        }
+    }
+
+    func query(userID: String) -> IssueQuery {
+        switch self {
+        case .all: IssueQuery()
+        case .assigned: .myIssues(.assigned, userID: userID)
+        case .created: .myIssues(.created, userID: userID)
+        case .agents: .myIssues(.agents, userID: userID)
+        }
+    }
+}
+
+struct WorkView: View {
     @Environment(WorkspaceSession.self) private var session
-    @AppStorage("myIssues.scope") private var scope: IssueQuery.MyIssuesScope = .assigned
-    @State private var stores: [IssueQuery.MyIssuesScope: IssueListStore] = [:]
+    @Environment(WorkspaceDirectory.self) private var directory
     @State private var showNewIssue = false
 
-    private var store: IssueListStore {
-        if let existing = stores[scope] { return existing }
-        return IssueListStore(api: session.api, query: .myIssues(scope, userID: session.user.id))
+    private var activeProjects: [Project] {
+        directory.projects
+            .filter { $0.archivedAt == nil && $0.status != .completed && $0.status != .cancelled }
+            .sorted { $0.updatedAt > $1.updatedAt }
     }
 
     var body: some View {
-        // New identity per store, so the list's `.task` refresh and realtime
-        // subscription re-run when the scope (and therefore the store) changes.
-        IssueListView(store: store)
-            .id(ObjectIdentifier(store))
-            .safeAreaInset(edge: .top) {
-                Picker("Scope", selection: $scope) {
-                    Text("Assigned").tag(IssueQuery.MyIssuesScope.assigned)
-                    Text("Created").tag(IssueQuery.MyIssuesScope.created)
-                    Text("My Agents").tag(IssueQuery.MyIssuesScope.agents)
-                }
-                .pickerStyle(.segmented)
-                .padding(.horizontal)
-                .padding(.bottom, 8)
-                .background(.bar)
-            }
-            .navigationTitle("My Issues")
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) { WorkspaceSwitcherButton() }
-                ToolbarItem(placement: .primaryAction) {
-                    Button("New Issue", systemImage: "square.and.pencil") { showNewIssue = true }
+        List {
+            Section("Views") {
+                ForEach(WorkViewKind.allCases) { kind in
+                    NavigationLink(value: kind) {
+                        Label(kind.title, systemImage: kind.systemImage)
+                    }
                 }
             }
-            .sheet(isPresented: $showNewIssue) {
-                NewIssueView(defaultAssignee: ActorRef(type: .member, id: session.user.id)) { _ in
-                    Task { await store.refresh() }
+            Section {
+                ForEach(activeProjects.prefix(8)) { project in
+                    NavigationLink(value: project) {
+                        Label {
+                            Text(project.title)
+                        } icon: {
+                            Text(project.icon ?? "📁")
+                        }
+                    }
                 }
-            }
-            .onChange(of: scope, initial: true) { _, newScope in
-                if stores[newScope] == nil {
-                    stores[newScope] = IssueListStore(api: session.api, query: .myIssues(newScope, userID: session.user.id))
+                NavigationLink {
+                    ProjectsView()
+                } label: {
+                    Label("All Projects", systemImage: "square.stack.3d.up")
                 }
+            } header: {
+                Text("Projects")
             }
+        }
+        .navigationTitle("Work")
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) { AccountButton() }
+            ToolbarItem(placement: .primaryAction) {
+                Button("New Issue", systemImage: "square.and.pencil") { showNewIssue = true }
+            }
+        }
+        .refreshable { await directory.refresh() }
+        .navigationDestination(for: WorkViewKind.self) { kind in
+            IssueListScreen(kind: kind)
+        }
+        .navigationDestination(for: Project.self) { ProjectDetailView(project: $0) }
+        .navigationDestination(for: IssueRoute.self) { IssueDetailView(issueID: $0.id) }
+        .sheet(isPresented: $showNewIssue) {
+            NewIssueView(defaultAssignee: ActorRef(type: .member, id: session.user.id)) { _ in }
+        }
+    }
+}
+
+/// One built-in view as a pushed screen; owns its store for the screen's lifetime.
+struct IssueListScreen: View {
+    @Environment(WorkspaceSession.self) private var session
+    @State private var store: IssueListStore?
+    let kind: WorkViewKind
+
+    var body: some View {
+        Group {
+            if let store {
+                IssueListView(store: store)
+            } else {
+                ProgressView()
+            }
+        }
+        .navigationTitle(kind.title)
+        .task {
+            if store == nil {
+                store = IssueListStore(api: session.api, query: kind.query(userID: session.user.id))
+            }
+        }
     }
 }
 
@@ -94,9 +162,6 @@ struct IssueListView: View {
         .task { if store.state.value == nil { await store.refresh() } }
         .refreshable { await store.refresh() }
         .onRealtimeEvent(session, perform: store.apply, onReconnect: store.refresh)
-        .navigationDestination(for: IssueRoute.self) { route in
-            IssueDetailView(issueID: route.id) { store.replace($0) }
-        }
     }
 }
 

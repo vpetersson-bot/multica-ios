@@ -30,7 +30,7 @@ struct InboxView: View {
         .navigationTitle("Inbox")
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                WorkspaceSwitcherButton()
+                AccountButton()
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
@@ -149,26 +149,54 @@ struct IssueRoute: Hashable {
     let id: String
 }
 
-struct WorkspaceSwitcherButton: View {
+/// The avatar in every tab's navigation bar: switch workspace, open Settings, sign out.
+struct AccountButton: View {
     @Environment(AppModel.self) private var model
     @Environment(WorkspaceSession.self) private var session
+    @State private var showSettings = false
+    @State private var confirmSignOut = false
 
     var body: some View {
         Menu {
-            ForEach(model.workspaces) { workspace in
-                Button {
-                    Task { await model.select(workspace) }
-                } label: {
-                    if workspace.id == session.workspace.id {
-                        Label(workspace.name, systemImage: "checkmark")
-                    } else {
-                        Text(workspace.name)
+            Section(session.workspace.name) {
+                Button("Settings", systemImage: "gearshape") { showSettings = true }
+            }
+            if model.workspaces.count > 1 {
+                Section("Switch Workspace") {
+                    ForEach(model.workspaces) { workspace in
+                        Button {
+                            Task { await model.select(workspace) }
+                        } label: {
+                            if workspace.id == session.workspace.id {
+                                Label(workspace.name, systemImage: "checkmark")
+                            } else {
+                                Text(workspace.name)
+                            }
+                        }
                     }
                 }
             }
+            Section {
+                Button("Sign Out", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
+                    confirmSignOut = true
+                }
+            }
         } label: {
-            Avatar(name: session.workspace.name, url: session.workspace.avatarURL.flatMap(URL.init(string:)), isAgent: true, size: 28)
+            Avatar(name: session.user.name, url: session.user.avatarURL.flatMap(URL.init(string:)), size: 30)
         }
-        .accessibilityLabel("Switch workspace")
+        .accessibilityLabel("Account")
+        .sheet(isPresented: $showSettings) {
+            NavigationStack {
+                SettingsView()
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { showSettings = false }
+                        }
+                    }
+            }
+        }
+        .confirmationDialog("Sign out of Multica?", isPresented: $confirmSignOut, titleVisibility: .visible) {
+            Button("Sign Out", role: .destructive) { Task { await model.signOut() } }
+        }
     }
 }

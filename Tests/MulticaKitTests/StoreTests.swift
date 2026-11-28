@@ -146,3 +146,41 @@ struct StoreTests {
         #expect(try credentials.load() == nil)
     }
 }
+
+@MainActor
+@Suite("Autopilots")
+struct AutopilotStoreTests {
+    let server = ServerConfiguration(apiURL: URL(string: "https://api.example.com")!)
+    let list = #"""
+        {"autopilots":[
+          {"id":"a1","title":"Weekly digest","assignee_type":"agent","assignee_id":"ag1","status":"paused","execution_mode":"create_issue","created_at":"2026-11-01T00:00:00Z","updated_at":"2026-11-01T00:00:00Z"},
+          {"id":"a2","title":"Nightly triage","assignee_type":"agent","assignee_id":"ag1","status":"active","execution_mode":"run_only","trigger_kinds":["schedule"],"next_run_at":"2026-11-29T02:00:00Z","created_at":"2026-11-01T00:00:00Z","updated_at":"2026-11-01T00:00:00Z"},
+          {"id":"a3","title":"Old","assignee_type":"agent","assignee_id":"ag1","status":"archived","execution_mode":"create_issue","created_at":"2026-11-01T00:00:00Z","updated_at":"2026-11-01T00:00:00Z"}
+        ],"total":3}
+        """#
+
+    @Test func hidesArchivedAndSortsActiveFirst() async throws {
+        let transport = MockTransport()
+        transport.respond("GET", "/api/autopilots", json: list)
+        let store = AutopilotsStore(api: APIClient(server: server, transport: transport))
+        await store.refresh()
+        #expect(store.visibleAutopilots.map(\.id) == ["a2", "a1"])
+        #expect(store.visibleAutopilots[0].triggerKinds == ["schedule"])
+        #expect(store.visibleAutopilots[0].nextRunAt != nil)
+    }
+
+    @Test func toggleRevertsWhenServerRefuses() async throws {
+        let transport = MockTransport()
+        transport.respond("GET", "/api/autopilots", json: list)
+        transport.respond("PATCH", "/api/autopilots/a1", status: 403, json: #"{"error":"not allowed"}"#)
+        let store = AutopilotsStore(api: APIClient(server: server, transport: transport))
+        await store.refresh()
+
+        await store.setEnabled(true, for: store.visibleAutopilots[1])
+
+        #expect(store.visibleAutopilots.first { $0.id == "a1" }?.status == .paused)
+        #expect(store.mutationError == "not allowed")
+        let patch = try #require(transport.sentRequests.first { $0.httpMethod == "PATCH" })
+        #expect(patch.jsonBody?["status"] == .string("active"))
+    }
+}

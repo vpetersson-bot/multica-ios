@@ -39,7 +39,7 @@ struct ChatListView: View {
         }
         .navigationTitle("Chat")
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) { WorkspaceSwitcherButton() }
+            ToolbarItem(placement: .topBarLeading) { AccountButton() }
             ToolbarItem(placement: .primaryAction) {
                 Button("New Chat", systemImage: "square.and.pencil") { showAgentPicker = true }
             }

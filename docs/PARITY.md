@@ -10,6 +10,7 @@
 | Session restore, Keychain storage, server-driven renewal | ✅ | |
 | Global 401 → sign-out | ✅ | |
 | Workspace list, picker, switcher | ✅ | |
+| Tabs: Inbox · Work · Chat · Team · Auto, Settings from the account menu, iPad sidebar | ✅ | |
 | Realtime WebSocket (auth frame, heartbeat, jittered reconnect, refetch on reconnect) | ✅ | |
 | Pause socket in background, resume in foreground | ✅ | |
 | Google sign-in | ⬜ | |
@@ -30,7 +31,7 @@
 
 | Feature | Status |
 | --- | --- |
-| My Issues: assigned / created / my agents, grouped by status | ✅ |
+| Work views: all issues, my work, created by me, my agents' work, grouped by status | ✅ |
 | Issue detail: title, Markdown description, blockers | ✅ |
 | Change status, priority, assignee (members, agents, squads), project, due date | ✅ |
 | Timeline: activity, threaded comments, reactions, attachments | ✅ |
@@ -66,7 +67,8 @@
 
 | Feature | Status |
 | --- | --- |
-| Members (read-only), agents (read-only) | 🟡 |
+| Team tab: agents, squads, members (read-only) | 🟡 |
+| Autopilots: list, pause/resume, run now | 🟡 |
 | Profile editing, notification preferences | ⬜ |
 | Agents: create/edit, instructions, skills, env, runtime binding | ⬜ |
 | Runtimes, skills, autopilots, squads, labels, statuses, workflows | ⬜ |

@@ -22,8 +22,14 @@ jobs:
       - uses: actions/checkout@v4
       - name: swift-format
         run: swift format lint --strict --recursive Package.swift Sources Tests App/Sources App/Tests App/UITests
+
+  actionlint:
+    name: Lint workflows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
       - name: actionlint
-        uses: raven-actions/actionlint@v2
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:latest -color
 
   kit-linux:
     name: MulticaKit · Linux

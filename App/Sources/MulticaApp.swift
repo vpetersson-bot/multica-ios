@@ -11,11 +11,18 @@ struct MulticaApp: App {
     )
     @Environment(\.scenePhase) private var scenePhase
 
+    private static let isHostingUnitTests = NSClassFromString("XCTestCase") != nil
+
     var body: some Scene {
         WindowGroup {
-            RootView()
-                .environment(model)
-                .task { await model.restore() }
+            if Self.isHostingUnitTests {
+                // Unit tests load into the app process; keep it inert so they don't hit the network or Keychain.
+                Color.clear
+            } else {
+                RootView()
+                    .environment(model)
+                    .task { await model.restore() }
+            }
         }
         .onChange(of: scenePhase) { _, phase in
             guard case .ready(let session) = model.phase else { return }
@@ -78,8 +85,8 @@ struct MainTabView: View {
             }
             .badge(session.inbox.unreadCount)
 
-            Tab("My Issues", systemImage: "checklist", value: AppTab.myIssues) {
-                NavigationStack { MyIssuesView() }
+            Tab("Work", systemImage: "checklist", value: AppTab.work) {
+                NavigationStack { WorkView() }
             }
 
             Tab("Chat", systemImage: "bubble.left.and.text.bubble.right", value: AppTab.chat) {
@@ -87,12 +94,12 @@ struct MainTabView: View {
             }
             .badge(session.chats.unreadCount)
 
-            Tab("Projects", systemImage: "square.stack.3d.up", value: AppTab.projects) {
-                NavigationStack { ProjectsView() }
+            Tab("Team", systemImage: "person.2", value: AppTab.team) {
+                NavigationStack { TeamView() }
             }
 
-            Tab("Settings", systemImage: "gearshape", value: AppTab.settings) {
-                NavigationStack { SettingsView() }
+            Tab("Auto", systemImage: "clock.arrow.2.circlepath", value: AppTab.auto) {
+                NavigationStack { AutopilotsView() }
             }
         }
         .tabViewStyle(.sidebarAdaptable)
@@ -100,5 +107,5 @@ struct MainTabView: View {
 }
 
 enum AppTab: String, Hashable {
-    case inbox, myIssues, chat, projects, settings
+    case inbox, work, chat, team, auto
 }

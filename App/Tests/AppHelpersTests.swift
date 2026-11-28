@@ -4,6 +4,7 @@ import Testing
 
 @testable import Multica
 
+@MainActor
 @Suite("App helpers")
 struct AppHelpersTests {
     @Test func dueDatesRoundTripInTheLocalTimeZone() throws {

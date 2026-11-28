@@ -30,11 +30,6 @@ struct SettingsView: View {
                 } label: {
                     LabeledContent("Members", value: "\(directory.members.count)")
                 }
-                NavigationLink {
-                    AgentsView()
-                } label: {
-                    LabeledContent("Agents", value: "\(directory.agents.filter { !$0.isArchived }.count)")
-                }
             }
 
             Section("Connection") {
@@ -63,47 +58,5 @@ struct SettingsView: View {
         .confirmationDialog("Sign out of Multica?", isPresented: $confirmSignOut, titleVisibility: .visible) {
             Button("Sign Out", role: .destructive) { Task { await model.signOut() } }
         }
-    }
-}
-
-struct MembersView: View {
-    @Environment(WorkspaceDirectory.self) private var directory
-
-    var body: some View {
-        List(directory.members.sorted { $0.name.localizedCompare($1.name) == .orderedAscending }) { member in
-            HStack(spacing: 12) {
-                Avatar(name: member.name, url: member.avatarURL.flatMap(URL.init(string:)), size: 32)
-                VStack(alignment: .leading) {
-                    Text(member.name)
-                    Text(member.email).font(.caption).foregroundStyle(.secondary)
-                }
-                Spacer()
-                Text(member.role.rawValue.capitalized)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .navigationTitle("Members")
-    }
-}
-
-struct AgentsView: View {
-    @Environment(WorkspaceDirectory.self) private var directory
-
-    var body: some View {
-        List(directory.agents.filter { !$0.isArchived }) { agent in
-            HStack(spacing: 12) {
-                Avatar(name: agent.name, url: agent.avatarURL.flatMap(URL.init(string:)), isAgent: true, size: 32)
-                VStack(alignment: .leading) {
-                    Text(agent.name)
-                    if !agent.description.isEmpty {
-                        Text(agent.description).font(.caption).foregroundStyle(.secondary).lineLimit(2)
-                    }
-                }
-                Spacer()
-                AvailabilityDot(availability: agent.runtimeAvailability)
-            }
-        }
-        .navigationTitle("Agents")
     }
 }
