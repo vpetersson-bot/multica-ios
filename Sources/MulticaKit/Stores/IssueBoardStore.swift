@@ -38,6 +38,9 @@ public final class IssueBoardStore {
     public var showClosed = false
     public private(set) var loadingMore: Set<String> = []
     public let scope: IssueTableQuery.Scope
+    /// The workspace's active custom properties, for the condition builder
+    /// and to leave out filters on archived ones. Nil until loaded.
+    public private(set) var properties: [IssueProperty]?
 
     /// Rows fetched per column page.
     public var pageSize = 50
@@ -69,11 +72,14 @@ public final class IssueBoardStore {
         QueryKey(filters: effectiveFilters.normalized, display: display, search: search.trimmingCharacters(in: .whitespaces))
     }
 
-    /// Columns to show, in workflow order, without hidden statuses.
+    /// Columns to show, in workflow order, without hidden statuses. A closed
+    /// status the filters ask for by name still shows, so its rows have somewhere to land.
     public func visibleColumns(statuses: [IssueStatusDefinition]) -> [IssueColumn] {
         let columns = state.value ?? []
         guard !showClosed else { return columns }
+        let named = effectiveFilters.namedStatuses
         return columns.filter { column in
+            if named.contains(column.status) { return true }
             let category = statuses.first { $0.key == column.status }?.category ?? IssueStatusDefinition.builtIn(column.status).category
             return category != .closed
         }
@@ -89,10 +95,21 @@ public final class IssueBoardStore {
         if filters.agentRunning {
             working = try await api.workingAgents(type: .issue).flatMap(\.issueIDs)
         }
+        if filters.usesProperties, properties == nil { await loadProperties() }
         return IssueTableQuery(
             scope: scope, filters: filters, search: search, display: display, today: IssueTableQuery.todayString(),
-            workingIssueIDs: working.map(Self.unique))
+            workingIssueIDs: working.map(Self.unique), activePropertyIDs: properties.map { Set($0.map(\.id)) })
     }
+
+    /// Loads the property catalog. A failure keeps the previous one (or none,
+    /// which sends property filters unchanged rather than dropping them).
+    public func loadProperties() async {
+        guard let catalog = try? await api.properties() else { return }
+        properties = catalog.filter { !$0.archived }.sorted { $0.position < $1.position }
+    }
+
+    /// An active property by ID.
+    public func property(id: String) -> IssueProperty? { properties?.first { $0.id == id } }
 
     /// Reloads counts and the first page of every column.
     public func refresh() async {
@@ -156,10 +173,15 @@ public final class IssueBoardStore {
             await refresh()
         case "issue:created", "issue:deleted", "issue_labels:changed":
             await refresh()
+        case "issue_properties:changed":
+            if effectiveFilters.usesProperties || display.sortField.rawValue.hasPrefix(FilterField.propertyPrefix) { await refresh() }
+        case "property:created", "property:updated", "property:deleted":
+            await loadProperties()
+            if effectiveFilters.usesProperties { await refresh() }
         case "task:queued", "task:dispatch", "task:running", "task:completed", "task:failed", "task:cancelled":
             if effectiveFilters.agentRunning { await refresh() }
         case "subscriber:added", "subscriber:removed":
-            if effectiveFilters.relations.contains(.subscribed) { await refresh() }
+            if effectiveFilters.usesSubscriptions { await refresh() }
         default:
             break
         }

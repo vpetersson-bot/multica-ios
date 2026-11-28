@@ -65,7 +65,8 @@ struct IssueFilterTests {
              "creatorFilters":[{"type":"member","id":"u1"}],"projectFilters":["p1"],"includeNoProject":false,
              "labelFilters":["l1"],"relationFilters":["assigned","nope"],"dueDateFilters":["overdue","overdue","someday"],
              "negatedFilters":["label","projectStatus"],"agentRunningFilter":false,
-             "advancedFilter":{"type":"group","id":"g","match":"all","children":[]},"propertyFilters":{"prop-1":["a"]}}
+             "advancedFilter":{"type":"group","id":"g","match":"all","children":[]},"propertyFilters":{"prop-1":["a"]},
+             "unreadFilter":true,"dateFilter":{"field":"created_at"}}
             """#
         return try! JSONDecoder().decode([String: JSONValue].self, from: Data(json.utf8))
     }()
@@ -79,21 +80,30 @@ struct IssueFilterTests {
         #expect(filters.creators == [ActorFilter(type: .member, id: "u1")])
         #expect(filters.relations == [.assigned])
         #expect(filters.dueDates == [.overdue])
-        #expect(filters.negated == [.label])
-        #expect(filters.activeCount == 8)
-        #expect(IssueFilters.unsupportedConditions(in: Self.webQuery) == ["advancedFilter", "propertyFilters"])
+        #expect(filters.negated == [.label, .projectStatus])
+        #expect(filters.effectiveNegations == [.label])
+        // The flat property filter saved next to a tree folds into it, as on the web.
+        #expect(filters.propertyFilters.isEmpty)
+        #expect(filters.advanced?.id == "g")
+        #expect(filters.advanced?.conditions.map(\.field) == [.property("prop-1")])
+        #expect(filters.advanced?.conditions.first?.values == [.value("a")])
+        // Eight dimensions plus one condition.
+        #expect(filters.activeCount == 9)
+        #expect(IssueFilters.unsupportedConditions(in: Self.webQuery) == ["unreadFilter"])
     }
 
     @Test func writingBackKeepsKeysThisClientDoesNotEdit() {
         var filters = IssueFilters(viewQuery: Self.webQuery)
         filters.labelIDs = []
         let written = filters.viewQuery(merging: Self.webQuery)
-        #expect(written["advancedFilter"] == Self.webQuery["advancedFilter"])
-        #expect(written["propertyFilters"] == Self.webQuery["propertyFilters"])
-        // Label lost its values, so its negation is dropped; projectStatus is foreign and kept.
-        #expect(written["negatedFilters"] == .array([.string("projectStatus")]))
+        #expect(written["unreadFilter"] == .bool(true))
+        #expect(written["dateFilter"] == Self.webQuery["dateFilter"])
+        #expect(written["propertyFilters"] == .object([:]))
+        #expect(written["advancedFilter"]?["children"]?.arrayCount == 1)
+        // Label and project status have no values, so their negations are dropped.
+        #expect(written["negatedFilters"] == .array([]))
         #expect(written["labelFilters"] == .array([]))
-        #expect(IssueFilters(viewQuery: written) == filters.normalized)
+        #expect(IssueFilters(viewQuery: written).normalized == filters.normalized)
     }
 
     @Test func displayRoundTripsAndKeepsTableModes() {
@@ -261,7 +271,7 @@ struct WorkStoreTests {
     @Test func savedViewUpdatesSendTheRevisionAndKeepForeignConditions() async throws {
         let viewJSON = #"""
             {"id":"v1","workspace_id":"ws-1","owner_id":"u1","name":"Bugs","scope_type":"workspace","visibility":"private",
-             "definition_version":1,"query":{"labelFilters":["l2"],"advancedFilter":{"match":"any"}},"display":{"viewMode":"board"},
+             "definition_version":1,"query":{"labelFilters":["l2"],"unreadFilter":true},"display":{"viewMode":"board"},
              "revision":4,"created_at":"2026-11-28T09:00:00Z","updated_at":"2026-11-28T09:00:00Z"}
             """#
         let transport = HandlerTransport { request in
@@ -279,7 +289,7 @@ struct WorkStoreTests {
         #expect(store.canEdit(view))
         #expect(view.issueDisplay.layout == .board)
         #expect(view.filters.labelIDs == ["l2"])
-        #expect(view.unsupportedConditions == ["advancedFilter"])
+        #expect(view.unsupportedConditions == ["unreadFilter"])
 
         var filters = view.filters
         filters.priorities = [.urgent]
@@ -288,7 +298,8 @@ struct WorkStoreTests {
         let patch = try #require(transport.requests.last?.jsonBody)
         #expect(patch["expected_revision"] == .number(4))
         #expect(patch["name"] == "Urgent bugs")
-        #expect(patch["query"]?["advancedFilter"] == .object(["match": "any"]))
+        #expect(patch["query"]?["unreadFilter"] == .bool(true))
+        #expect(patch["query"]?["advancedFilter"] == .null)
         #expect(patch["query"]?["priorityFilters"] == .array(["urgent"]))
         #expect(patch["display"] == nil)
 

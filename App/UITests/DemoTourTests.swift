@@ -47,6 +47,16 @@ final class DemoTourTests: XCTestCase {
         dismissSheet(app, titled: "Filters")
         goBackIfStacked(app)
 
+        // A saved view with advanced and custom-property conditions, then its condition builder.
+        scrollTo(app, "Large or Acme").tap()
+        XCTAssertTrue(find(app, "Inbox swipe actions feel sluggish").waitForExistence(timeout: 10))
+        snapshot(app, named: "04d2-saved-view-conditions")
+        button(app, "Filter").tap()
+        XCTAssertTrue(app.navigationBars["Filters"].waitForExistence(timeout: 5))
+        snapshot(app, named: "04d3-condition-builder")
+        dismissSheet(app, titled: "Filters")
+        goBackIfStacked(app)
+
         visitGlobalSearch(app)
 
         scrollTo(app, "Mobile launch").tap()

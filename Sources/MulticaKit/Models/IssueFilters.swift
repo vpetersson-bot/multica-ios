@@ -39,12 +39,14 @@ public struct IssueRelation: OpenEnum {
     public static let myAgents: IssueRelation = "my_agents"
     public static let subscribed: IssueRelation = "subscribed"
     public static let blocked: IssueRelation = "blocked"
+
+    public static let allCases: [IssueRelation] = [.assigned, .created, .myAgents, .subscribed, .blocked]
 }
 
 /// A filter dimension that can be inverted ("is not"). Raw values are the
 /// names the web app stores in a saved view's `negatedFilters`.
 public enum IssueFilterDimension: String, CaseIterable, Sendable, Hashable {
-    case status, priority, assignee, creator, project, label, relation, dueDate
+    case status, priority, assignee, creator, project, projectStatus, label, relation, dueDate
 
     /// The field name in the issue-table query's `negate` list.
     var tableField: String {
@@ -54,6 +56,7 @@ public enum IssueFilterDimension: String, CaseIterable, Sendable, Hashable {
         case .assignee: "assignees"
         case .creator: "creators"
         case .project: "project_ids"
+        case .projectStatus: "project_statuses"
         case .label: "label_ids"
         case .relation: "relations"
         case .dueDate: "due_dates"
@@ -71,12 +74,20 @@ public struct IssueFilters: Hashable, Sendable {
     public var creators: [ActorFilter] = []
     public var projectIDs: [String] = []
     public var includeNoProject = false
+    /// The lifecycle status of the issue's project.
+    public var projectStatuses: [ProjectStatus] = []
     public var labelIDs: [String] = []
     public var relations: [IssueRelation] = []
     public var dueDates: [DueDateBucket] = []
     public var negated: Set<IssueFilterDimension> = []
     /// Only issues an agent is working on right now.
     public var agentRunning = false
+    /// Custom-property filters: definition ID to accepted values. OR within a
+    /// property, AND across properties and with everything else.
+    public var propertyFilters: [String: [FilterValue]] = [:]
+    /// Advanced conditions (nested AND/OR), ANDed with everything above.
+    /// Non-nil means the list is in advanced mode, even while the tree is empty.
+    public var advanced: FilterGroup?
 
     public init() {}
 
@@ -87,6 +98,7 @@ public struct IssueFilters: Hashable, Sendable {
         case .assignee: !assignees.isEmpty || includeNoAssignee
         case .creator: !creators.isEmpty
         case .project: !projectIDs.isEmpty || includeNoProject
+        case .projectStatus: !projectStatuses.isEmpty
         case .label: !labelIDs.isEmpty
         case .relation: !relations.isEmpty
         case .dueDate: !dueDates.isEmpty
@@ -99,16 +111,44 @@ public struct IssueFilters: Hashable, Sendable {
         IssueFilterDimension.allCases.filter { negated.contains($0) && hasSelection($0) }
     }
 
-    /// The same filters with only the negations that change the result, for comparisons.
+    /// The same filters reduced to what they select, for comparisons: only
+    /// negations that change the result, no empty property filters, and the
+    /// tree without empty rows, ids or value order.
     public var normalized: IssueFilters {
         var copy = self
         copy.negated = Set(effectiveNegations)
+        copy.propertyFilters = propertyFilters.filter { !$0.value.isEmpty }.mapValues { $0.sorted { $0.key < $1.key } }
+        copy.advanced = advanced?.canonical
         return copy
     }
 
-    /// How many dimensions constrain the list, for a badge.
+    /// Property filters that constrain something.
+    public var activePropertyIDs: [String] { propertyFilters.keys.filter { propertyFilters[$0]?.isEmpty == false }.sorted() }
+
+    /// How many dimensions, properties and conditions constrain the list, for a badge.
     public var activeCount: Int {
-        IssueFilterDimension.allCases.filter(hasSelection).count + (agentRunning ? 1 : 0)
+        IssueFilterDimension.allCases.filter(hasSelection).count + (agentRunning ? 1 : 0) + activePropertyIDs.count
+            + (advanced?.activeConditionCount ?? 0)
+    }
+
+    /// Whether any property filter or condition tests a custom property.
+    public var usesProperties: Bool {
+        !activePropertyIDs.isEmpty || advanced?.conditions.contains { $0.field.propertyID != nil && !$0.values.isEmpty } == true
+    }
+
+    /// Whether any filter resolves against the viewer's calendar day.
+    public var usesDueDates: Bool { !dueDates.isEmpty || advanced?.uses(.dimension(.dueDate)) == true }
+
+    /// Whether the result depends on what the viewer subscribes to.
+    public var usesSubscriptions: Bool {
+        relations.contains(.subscribed) || advanced?.uses(.relation, value: IssueRelation.subscribed.rawValue) == true
+    }
+
+    /// Statuses the filters name positively, whose columns show even when hidden by default.
+    public var namedStatuses: Set<IssueStatus> {
+        var named = advanced?.namedStatuses ?? []
+        if !negated.contains(.status) { named.formUnion(statuses) }
+        return named
     }
 
     public var isEmpty: Bool { activeCount == 0 }
@@ -128,11 +168,15 @@ public struct IssueFilters: Hashable, Sendable {
         merged.creators = union(creators, other.creators)
         merged.projectIDs = union(projectIDs, other.projectIDs)
         merged.includeNoProject = includeNoProject || other.includeNoProject
+        merged.projectStatuses = union(projectStatuses, other.projectStatuses)
         merged.labelIDs = union(labelIDs, other.labelIDs)
         merged.relations = union(relations, other.relations)
         merged.dueDates = union(dueDates, other.dueDates)
         merged.negated = negated.union(other.negated)
         merged.agentRunning = agentRunning || other.agentRunning
+        merged.propertyFilters = propertyFilters.merging(other.propertyFilters) { union($0, $1) }
+        // Built-in views never carry a tree, so the person's own one applies.
+        merged.advanced = other.advanced ?? advanced
         return merged
     }
 }
@@ -165,6 +209,7 @@ extension IssueFilters {
         creators = actors("creatorFilters")
         projectIDs = strings("projectFilters")
         includeNoProject = flag("includeNoProject")
+        projectStatuses = strings("projectStatusFilters").map(ProjectStatus.init(rawValue:)).filter(ProjectStatus.allCases.contains)
         labelIDs = strings("labelFilters")
         let knownRelations: [IssueRelation] = [.assigned, .created, .myAgents, .subscribed, .blocked]
         relations = strings("relationFilters").map(IssueRelation.init(rawValue:)).filter(knownRelations.contains)
@@ -176,10 +221,27 @@ extension IssueFilters {
         dueDates = buckets
         negated = Set(strings("negatedFilters").compactMap(IssueFilterDimension.init(rawValue:)))
         agentRunning = flag("agentRunningFilter")
+        if case .object(let properties)? = query["propertyFilters"] {
+            for (id, raw) in properties where !id.isEmpty {
+                guard case .array(let members) = raw else { continue }
+                var seen: Set<String> = []
+                let values = members.compactMap(FilterValue.init(json:)).filter { seen.insert($0.key).inserted }
+                if !values.isEmpty { propertyFilters[id] = values }
+            }
+        }
+        if let raw = query["advancedFilter"], let tree = FilterGroup(json: raw) {
+            advanced = tree
+            // Property filters are conditions in advanced mode; flat ones saved
+            // next to a tree by an earlier web build fold in, as on the web.
+            if !propertyFilters.isEmpty, let folded = tree.folding(propertyFilters: propertyFilters) {
+                advanced = folded
+                propertyFilters = [:]
+            }
+        }
     }
 
     /// Writes these filters into a saved view's `query`, keeping every key
-    /// this client doesn't edit (advanced filters, custom properties) intact.
+    /// this client doesn't edit (idle and unread filters, the date range) intact.
     public func viewQuery(merging existing: [String: JSONValue] = [:]) -> [String: JSONValue] {
         var query = existing
         func set(_ key: String, _ values: [String]) { query[key] = .array(values.map(JSONValue.string)) }
@@ -193,6 +255,7 @@ extension IssueFilters {
         set("creatorFilters", creators)
         set("projectFilters", projectIDs)
         query["includeNoProject"] = .bool(includeNoProject)
+        set("projectStatusFilters", projectStatuses.map(\.rawValue))
         set("labelFilters", labelIDs)
         set("relationFilters", relations.map(\.rawValue))
         set("dueDateFilters", dueDates.map(\.rawValue))
@@ -200,19 +263,16 @@ extension IssueFilters {
         let foreign = Self.foreignNegations(in: existing)
         set("negatedFilters", effectiveNegations.map(\.rawValue) + foreign)
         query["agentRunningFilter"] = .bool(agentRunning)
+        query["propertyFilters"] = .object(
+            propertyFilters.filter { !$0.value.isEmpty }.mapValues { .array($0.map(\.json)) })
+        // The web saves the pruned tree, or null for none.
+        query["advancedFilter"] = advanced?.pruned?.json ?? .null
         return query
     }
 
     /// Saved-view conditions the app keeps but cannot edit or evaluate.
     public static func unsupportedConditions(in query: [String: JSONValue]) -> [String] {
         var keys: [String] = []
-        if let tree = query["advancedFilter"], tree != .null { keys.append("advancedFilter") }
-        if case .object(let properties)? = query["propertyFilters"],
-            properties.values.contains(where: { if case .array(let v) = $0 { !v.isEmpty } else { false } })
-        {
-            keys.append("propertyFilters")
-        }
-        if case .array(let values)? = query["projectStatusFilters"], !values.isEmpty { keys.append("projectStatusFilters") }
         if query["agentIdleFilter"] == .bool(true) { keys.append("agentIdleFilter") }
         if query["unreadFilter"] == .bool(true) { keys.append("unreadFilter") }
         return keys
