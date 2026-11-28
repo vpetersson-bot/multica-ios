@@ -28,11 +28,16 @@ struct ProfileSettingsView: View {
             Section {
                 HStack {
                     Spacer()
+                    // PhotosPicker's label closure isn't main-actor isolated,
+                    // so read view state here and capture plain values.
+                    let userName = session.user.name
+                    let avatarURL = session.user.avatarURL
+                    let uploading = isUploading
                     PhotosPicker(selection: $photo, matching: .images) {
                         ZStack(alignment: .bottomTrailing) {
-                            Avatar(name: session.user.name, path: session.user.avatarURL, size: 88)
+                            Avatar(name: userName, path: avatarURL, size: 88)
                                 .overlay {
-                                    if isUploading {
+                                    if uploading {
                                         Circle().fill(.black.opacity(0.4))
                                         ProgressView().tint(.white)
                                     }
