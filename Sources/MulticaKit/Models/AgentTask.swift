@@ -52,13 +52,18 @@ public struct AgentTask: Codable, Hashable, Sendable, Identifiable {
     public var triggerSummary: String?
     public var kind: String?
     public var transcriptPurgedAt: Date?
+    /// `task-supplement-v1` when the run's agent can read messages added mid-turn.
+    public var supplementCapability: String?
+    /// Whether this member may add a message to the running turn right now.
+    public var canSupplement: Bool?
 
     public init(
         id: String, agentID: String, issueID: String = "", status: TaskStatus, runtimeID: String = "", priority: Int = 0,
         dispatchedAt: Date? = nil, startedAt: Date? = nil, completedAt: Date? = nil, error: String? = nil,
         failureReason: String? = nil, createdAt: Date? = nil, chatSessionID: String? = nil, autopilotRunID: String? = nil,
         parentTaskID: String? = nil, attempt: Int? = nil, triggerCommentID: String? = nil, triggerSummary: String? = nil,
-        kind: String? = nil, transcriptPurgedAt: Date? = nil
+        kind: String? = nil, transcriptPurgedAt: Date? = nil, supplementCapability: String? = nil,
+        canSupplement: Bool? = nil
     ) {
         self.id = id
         self.agentID = agentID
@@ -80,6 +85,8 @@ public struct AgentTask: Codable, Hashable, Sendable, Identifiable {
         self.triggerSummary = triggerSummary
         self.kind = kind
         self.transcriptPurgedAt = transcriptPurgedAt
+        self.supplementCapability = supplementCapability
+        self.canSupplement = canSupplement
     }
 
     enum CodingKeys: String, CodingKey {
@@ -98,6 +105,8 @@ public struct AgentTask: Codable, Hashable, Sendable, Identifiable {
         case triggerCommentID = "trigger_comment_id"
         case triggerSummary = "trigger_summary"
         case transcriptPurgedAt = "transcript_purged_at"
+        case supplementCapability = "supplement_capability"
+        case canSupplement = "can_supplement"
     }
 
     /// Lenient like the web schema: only `id` is required, and a malformed
@@ -124,6 +133,13 @@ public struct AgentTask: Codable, Hashable, Sendable, Identifiable {
         triggerSummary = try? c.decodeIfPresent(String.self, forKey: .triggerSummary)
         kind = try? c.decodeIfPresent(String.self, forKey: .kind)
         transcriptPurgedAt = try? c.decodeIfPresent(Date.self, forKey: .transcriptPurgedAt)
+        supplementCapability = try? c.decodeIfPresent(String.self, forKey: .supplementCapability)
+        canSupplement = try? c.decodeIfPresent(Bool.self, forKey: .canSupplement)
+    }
+
+    /// A running turn that can take a comment mid-run, as the web decides it.
+    public var isSteerable: Bool {
+        status == .running && supplementCapability == "task-supplement-v1" && canSupplement == true
     }
 
     /// When the run began working, for elapsed-time displays.

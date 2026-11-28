@@ -3,27 +3,22 @@ import SwiftUI
 
 /// The "Runs" section of issue detail: active runs with Stop, then the latest
 /// finished ones, live over realtime. Hidden when the issue has never run.
+///
+/// Issue detail owns the store and keeps it live, because the header's
+/// "working" chip and the composer's steering read the same runs.
 struct IssueRunsSection: View {
-    @Environment(WorkspaceSession.self) private var session
-    @State private var store: IssueRunsStore?
-    let issueID: String
+    let store: IssueRunsStore
 
     /// Like the web sidebar: active runs always show, past runs fill the rest.
     private static let rowLimit = 3
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let store, let runs = store.state.value, !runs.isEmpty {
+            if let runs = store.state.value, !runs.isEmpty {
                 content(store)
             }
         }
-        // Subscribed even while empty, so the first run appears live.
-        .onRealtimeEvent(session, perform: { await store?.apply($0) }, onReconnect: { await store?.refresh() })
-        .errorAlert(Binding(get: { store?.mutationError }, set: { if $0 == nil { store?.clearError() } }))
-        .task {
-            if store == nil { store = IssueRunsStore(api: session.api, issueID: issueID) }
-            await store?.refresh()
-        }
+        .errorAlert(Binding(get: { store.mutationError }, set: { if $0 == nil { store.clearError() } }))
     }
 
     private func content(_ store: IssueRunsStore) -> some View {

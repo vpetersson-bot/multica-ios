@@ -80,18 +80,25 @@ public struct CreateCommentRequest: Encodable, Sendable {
     public var type: CommentType
     public var parentID: String?
     public var attachmentIDs: [String]?
+    /// Running turns to add this comment to instead of starting a new run.
+    public var steerTaskIDs: [String]?
 
-    public init(content: String, type: CommentType = .comment, parentID: String? = nil, attachmentIDs: [String]? = nil) {
+    public init(
+        content: String, type: CommentType = .comment, parentID: String? = nil, attachmentIDs: [String]? = nil,
+        steerTaskIDs: [String]? = nil
+    ) {
         self.content = content
         self.type = type
         self.parentID = parentID
         self.attachmentIDs = attachmentIDs
+        self.steerTaskIDs = steerTaskIDs
     }
 
     enum CodingKeys: String, CodingKey {
         case content, type
         case parentID = "parent_id"
         case attachmentIDs = "attachment_ids"
+        case steerTaskIDs = "steer_task_ids"
     }
 }
 
@@ -119,6 +126,8 @@ public struct TimelineEntry: Codable, Hashable, Sendable, Identifiable {
     public var resolvedAt: Date?
     /// A comment deleted while it still had replies: kept, empty, so the replies keep their parent.
     public var isDeleted: Bool = false
+    /// Running turns this comment was added to, and whether each has read it.
+    public var supplements: [CommentSupplementReceipt] = []
 
     public init(
         kind: Kind, id: String, actorType: ActorType, actorID: String, actorName: String? = nil,
@@ -155,10 +164,19 @@ public struct TimelineEntry: Codable, Hashable, Sendable, Identifiable {
         case commentType = "comment_type"
         case resolvedAt = "resolved_at"
         case isDeleted = "deleted"
+        case supplements
     }
 
     private enum DeletionKeys: String, CodingKey {
         case deletedAt = "deleted_at"
+    }
+
+    /// Servers that predate multi-run steering send one receipt in these fields.
+    private enum LegacySupplementKeys: String, CodingKey {
+        case taskID = "supplement_task_id"
+        case status = "supplement_status"
+        case failureReason = "supplement_failure_reason"
+        case deliveredAt = "supplement_delivered_at"
     }
 
     public init(from decoder: any Decoder) throws {
@@ -182,5 +200,90 @@ public struct TimelineEntry: Codable, Hashable, Sendable, Identifiable {
         let deletedAt = try decoder.container(keyedBy: DeletionKeys.self).decodeIfPresent(String.self, forKey: .deletedAt)
         let deletedFlag = try c.decodeIfPresent(Bool.self, forKey: .isDeleted) ?? false
         isDeleted = deletedFlag || deletedAt != nil
+        let receipts = (try? c.decodeIfPresent([CommentSupplementReceipt].self, forKey: .supplements)) ?? nil
+        if let receipts, !receipts.isEmpty {
+            supplements = receipts
+        } else {
+            let legacy = try decoder.container(keyedBy: LegacySupplementKeys.self)
+            if let taskID = try? legacy.decodeIfPresent(String.self, forKey: .taskID),
+                let status = try? legacy.decodeIfPresent(SupplementStatus.self, forKey: .status)
+            {
+                supplements = [
+                    CommentSupplementReceipt(
+                        taskID: taskID, status: status,
+                        failureReason: try? legacy.decodeIfPresent(String.self, forKey: .failureReason),
+                        deliveredAt: try? legacy.decodeIfPresent(Date.self, forKey: .deliveredAt))
+                ]
+            }
+        }
+    }
+}
+
+public struct SupplementStatus: OpenEnum {
+    public let rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+
+    public static let pending: SupplementStatus = "pending"
+    public static let delivering: SupplementStatus = "delivering"
+    public static let delivered: SupplementStatus = "delivered"
+    public static let failed: SupplementStatus = "failed"
+}
+
+/// One running turn a comment was added to, and whether the agent has read it.
+public struct CommentSupplementReceipt: Codable, Hashable, Sendable {
+    public var taskID: String
+    public var agentID: String?
+    public var status: SupplementStatus
+    public var failureReason: String?
+    public var deliveredAt: Date?
+
+    public init(
+        taskID: String, agentID: String? = nil, status: SupplementStatus, failureReason: String? = nil,
+        deliveredAt: Date? = nil
+    ) {
+        self.taskID = taskID
+        self.agentID = agentID
+        self.status = status
+        self.failureReason = failureReason
+        self.deliveredAt = deliveredAt
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case status
+        case taskID = "task_id"
+        case agentID = "agent_id"
+        case failureReason = "failure_reason"
+        case deliveredAt = "delivered_at"
+    }
+
+    /// Still on its way into the turn.
+    public var isInFlight: Bool { status == .pending || status == .delivering }
+
+    /// The web's receipt line, e.g. "Read by Claude".
+    public func label(agentName name: String) -> String {
+        switch status {
+        case .delivered: localized("Read by \(name)")
+        case .failed: localized("\(name) didn't get it")
+        default: localized("Waiting for \(name) to read it")
+        }
+    }
+}
+
+/// Which running turns a new comment joins by default, as on the web: a
+/// top-level comment joins turns that no thread started (assignment runs); a
+/// reply joins the turns its own thread started. Only turns that can take
+/// input mid-run qualify, and a comment with files never does.
+public enum RunSteering {
+    public static func defaultTargets(
+        active: [AgentTask], threadCommentIDs: Set<String>?, hasAttachments: Bool
+    ) -> [AgentTask] {
+        guard !hasAttachments else { return [] }
+        return active.filter { task in
+            guard task.isSteerable else { return false }
+            if let threadCommentIDs {
+                return task.triggerCommentID.map(threadCommentIDs.contains) ?? false
+            }
+            return task.triggerCommentID == nil
+        }
     }
 }
