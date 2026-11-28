@@ -118,15 +118,20 @@ struct IssueListScreen: View {
 
 /// A status-grouped issue list with pull-to-refresh, live updates and a
 /// toggle for closed issues. Used by My Issues and project detail.
-struct IssueListView: View {
+struct IssueListView<Header: View>: View {
     @Environment(WorkspaceSession.self) private var session
     @Environment(WorkspaceDirectory.self) private var directory
     @Bindable var store: IssueListStore
+    /// Optional content above the first status section, such as a project summary.
+    @ViewBuilder var header: () -> Header
 
     var body: some View {
         LoadingContent(state: store.state, retry: store.refresh) { _ in
             let sections = store.sections(statuses: directory.orderedStatuses)
             List {
+                if Header.self != EmptyView.self {
+                    Section { header() }
+                }
                 ForEach(sections) { section in
                     Section {
                         ForEach(section.issues) { issue in
@@ -234,5 +239,11 @@ enum DueDate {
 
     private static var dayStyle: Date.ISO8601FormatStyle {
         Date.ISO8601FormatStyle(timeZone: .current).year().month().day()
+    }
+}
+
+extension IssueListView where Header == EmptyView {
+    init(store: IssueListStore) {
+        self.init(store: store) { EmptyView() }
     }
 }

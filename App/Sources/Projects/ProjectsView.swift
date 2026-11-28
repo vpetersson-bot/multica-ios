@@ -84,8 +84,7 @@ struct ProjectDetailView: View {
     var body: some View {
         Group {
             if let store {
-                IssueListView(store: store)
-                    .safeAreaInset(edge: .top) { summary }
+                IssueListView(store: store) { summary }
             } else {
                 ProgressView()
             }
@@ -122,9 +121,7 @@ struct ProjectDetailView: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .padding(.horizontal)
-        .padding(.bottom, 8)
-        .background(.bar)
+        .padding(.vertical, 4)
     }
 }
 
