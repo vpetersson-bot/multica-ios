@@ -7,6 +7,7 @@ struct ChatListView: View {
     @State private var path: [ChatSession] = []
     @State private var showAgentPicker = false
     @State private var errorMessage: String?
+    @State private var renaming: ChatSession?
 
     private var chats: ChatSessionsStore { session.chats }
 
@@ -18,9 +19,20 @@ struct ChatListView: View {
 
     private var list: some View {
         LoadingContent(state: chats.state, retry: chats.refresh) { _ in
-            List(chats.visibleSessions) { chat in
-                NavigationLink(value: chat) {
-                    ChatSessionRow(session: chat)
+            List {
+                ForEach(chats.visibleSessions) { chat in
+                    NavigationLink(value: chat) {
+                        ChatSessionRow(session: chat)
+                    }
+                    .chatSessionRowActions(chat, store: chats) { renaming = chat }
+                }
+                if !chats.archivedSessions.isEmpty {
+                    NavigationLink {
+                        ArchivedChatsView()
+                    } label: {
+                        Label("Archived Chats", systemImage: "archivebox")
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
             .listStyle(.plain)
@@ -60,6 +72,64 @@ struct ChatListView: View {
             }
         }
         .errorAlert($errorMessage)
+        .renameChatAlert($renaming, store: chats)
+        // A pushed conversation reports its own session errors.
+        .errorAlert(Binding(get: { path.isEmpty ? chats.mutationError : nil }, set: { if $0 == nil { chats.clearError() } }))
+    }
+}
+
+/// Archived sessions; swipe to bring one back.
+struct ArchivedChatsView: View {
+    @Environment(WorkspaceSession.self) private var session
+    @State private var renaming: ChatSession?
+
+    var body: some View {
+        let chats = session.chats
+        List(chats.archivedSessions) { chat in
+            NavigationLink {
+                ChatConversationView(chat: chat)
+            } label: {
+                ChatSessionRow(session: chat)
+            }
+            .chatSessionRowActions(chat, store: chats) { renaming = chat }
+        }
+        .listStyle(.plain)
+        .overlay {
+            if chats.archivedSessions.isEmpty {
+                ContentUnavailableView("No archived chats", systemImage: "archivebox")
+            }
+        }
+        .navigationTitle("Archived")
+        .refreshable { await chats.refresh() }
+        .renameChatAlert($renaming, store: chats)
+    }
+}
+
+extension View {
+    /// Swipe right to pin, left to archive, and the full set in the context menu.
+    func chatSessionRowActions(_ chat: ChatSession, store: ChatSessionsStore, rename: @escaping () -> Void) -> some View {
+        self
+            .swipeActions(edge: .leading) {
+                Button(
+                    chat.pinned ? LocalizedStringKey("Unpin") : LocalizedStringKey("Pin"), systemImage: chat.pinned ? "pin.slash" : "pin"
+                ) {
+                    Task { await store.setPinned(!chat.pinned, for: chat) }
+                }
+                .tint(.orange)
+            }
+            .swipeActions(edge: .trailing) {
+                let archived = chat.status == "archived"
+                Button(
+                    archived ? LocalizedStringKey("Unarchive") : LocalizedStringKey("Archive"),
+                    systemImage: archived ? "tray.and.arrow.up" : "archivebox"
+                ) {
+                    Task { await store.setArchived(!archived, for: chat) }
+                }
+                .tint(.indigo)
+            }
+            .contextMenu {
+                ChatSessionMenuItems(chat: chat, store: store, rename: rename)
+            }
     }
 }
 
