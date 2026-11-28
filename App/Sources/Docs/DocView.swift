@@ -149,33 +149,25 @@ struct DocView: View {
     }
 }
 
-/// Title field and Markdown body, a formatting bar above the keyboard, and
-/// banners for a save conflict or a newer revision saved elsewhere.
+/// Title field and the shared Markdown editor (formatting bar above the
+/// keyboard), with banners for a save conflict or a newer save elsewhere.
 struct DocEditor: View {
     @Bindable var store: DocStore
-    @State private var selection: TextSelection?
-    @FocusState private var bodyFocused: Bool
 
     var body: some View {
-        VStack(spacing: 0) {
-            banner
-            TextField("Title", text: $store.draftTitle, axis: .vertical)
-                .font(.title.bold())
-                .padding(.horizontal)
-                .padding(.top, 12)
-            TextEditor(text: $store.draftContent, selection: $selection)
-                .font(.body.monospaced())
-                .focused($bodyFocused)
-                .padding(.horizontal, 12)
-                .accessibilityIdentifier("doc-editor")
-        }
-        .frame(maxWidth: 760)
-        .frame(maxWidth: .infinity)
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                if bodyFocused { formattingBar }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                banner
+                TextField("Title", text: $store.draftTitle, axis: .vertical)
+                    .font(.title.bold())
+                MarkdownEditor(text: $store.draftContent, placeholder: "Write in Markdown…", minHeight: 360)
+                    .accessibilityIdentifier("doc-editor")
             }
+            .padding()
+            .frame(maxWidth: 760)
+            .frame(maxWidth: .infinity)
         }
+        .scrollDismissesKeyboard(.interactively)
     }
 
     @ViewBuilder
@@ -194,13 +186,13 @@ struct DocEditor: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
-            .background(.orange.opacity(0.12))
+            .background(.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         case .failed(let message):
             Label(message, systemImage: "xmark.octagon")
                 .foregroundStyle(.red)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding()
-                .background(.red.opacity(0.1))
+                .background(.red.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         default:
             if store.hasRemoteChanges {
                 Label("A newer version was saved elsewhere. Saving asks before replacing it.", systemImage: "arrow.triangle.2.circlepath")
@@ -208,56 +200,8 @@ struct DocEditor: View {
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding()
-                    .background(.fill.tertiary)
+                    .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             }
         }
-    }
-
-    private var formattingBar: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 18) {
-                Button("Heading", systemImage: "number") { prefixLines("## ") }
-                Button("Bold", systemImage: "bold") { wrap("**", "**") }
-                Button("Italic", systemImage: "italic") { wrap("_", "_") }
-                Button("Code", systemImage: "chevron.left.forwardslash.chevron.right") { wrap("`", "`") }
-                Button("List", systemImage: "list.bullet") { prefixLines("- ") }
-                Button("Numbered List", systemImage: "list.number") { prefixLines("1. ") }
-                Button("Checklist", systemImage: "checklist") { prefixLines("- [ ] ") }
-                Button("Quote", systemImage: "text.quote") { prefixLines("> ") }
-                Button("Link", systemImage: "link") { wrap("[", "](https://)") }
-            }
-            .labelStyle(.iconOnly)
-        }
-    }
-
-    // MARK: Editing helpers
-
-    /// The selected range, or the end of the text when there is none.
-    private var selectedRange: Range<String.Index> {
-        let text = store.draftContent
-        if let selection, case .selection(let range) = selection.indices,
-            range.lowerBound >= text.startIndex, range.upperBound <= text.endIndex
-        {
-            return range
-        }
-        return text.endIndex..<text.endIndex
-    }
-
-    private func wrap(_ prefix: String, _ suffix: String) {
-        let result = MarkdownEditing.wrap(store.draftContent, range: selectedRange, prefix: prefix, suffix: suffix)
-        apply(result)
-    }
-
-    private func prefixLines(_ marker: String) {
-        let result = MarkdownEditing.prefixLines(store.draftContent, range: selectedRange, marker: marker)
-        apply(result)
-    }
-
-    private func apply(_ result: MarkdownEditing.Result) {
-        store.draftContent = result.text
-        let text = result.text
-        let lower = text.index(text.startIndex, offsetBy: result.selection.lowerBound)
-        let upper = text.index(text.startIndex, offsetBy: result.selection.upperBound)
-        selection = TextSelection(range: lower..<upper)
     }
 }
