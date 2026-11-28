@@ -123,6 +123,9 @@ struct IntegrationTests {
         let token = Integration.token
         let realtime = RealtimeClient(server: Integration.server!, workspaceSlug: workspace.slug) { token }
         let signals = await realtime.signals()
+        // Subscribe before starting: on a fast local socket `.connected` can be
+        // broadcast before a later subscriber is registered.
+        let connection = await realtime.signals()
         await realtime.start()
 
         let watcher = Task<String?, Never> {
@@ -141,7 +144,6 @@ struct IntegrationTests {
         }
 
         // Wait for the socket to authenticate (on its own subscription) before changing anything.
-        let connection = await realtime.signals()
         let connected = await withTaskGroup(of: Bool.self) { group in
             group.addTask {
                 for await signal in connection where signal == .connected { return true }
