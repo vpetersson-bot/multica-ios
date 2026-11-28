@@ -9,7 +9,8 @@ import Foundation
 enum SharedDefaults {
     static let groupID: String? = Bundle.main.object(forInfoDictionaryKey: "MulticaAppGroup") as? String
 
-    static let store: UserDefaults = {
+    // UserDefaults is thread-safe but not marked Sendable.
+    nonisolated(unsafe) static let store: UserDefaults = {
         guard let groupID, !groupID.isEmpty,
             FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupID) != nil,
             let defaults = UserDefaults(suiteName: groupID)

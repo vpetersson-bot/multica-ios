@@ -12,7 +12,8 @@ struct MulticaWidgets: WidgetBundle {
 
 // MARK: - Timeline
 
-struct SnapshotEntry: TimelineEntry {
+// Qualified: MulticaKit has its own `TimelineEntry` (issue activity).
+struct SnapshotEntry: WidgetKit.TimelineEntry {
     let date: Date
     /// nil when signed out or before the app's first refresh.
     let snapshot: WidgetSnapshot?
