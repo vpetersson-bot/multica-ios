@@ -221,7 +221,7 @@ struct AgentBuilderView: View {
                             Text(turn.text)
                                 .padding(10)
                                 .background(
-                                    turn.isUser ? Color.accentColor.opacity(0.15) : Color(.secondarySystemBackground),
+                                    turn.isUser ? Color.accentColor.opacity(0.15) : Color.secondary.opacity(0.12),
                                     in: .rect(cornerRadius: 12)
                                 )
                                 .textSelection(.enabled)

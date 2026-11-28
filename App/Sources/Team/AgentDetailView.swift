@@ -133,7 +133,7 @@ struct AgentDetailView: View {
             Section("About") { Text(agent.description) }
         }
         Section("Overview") {
-            if let owner = agent.ownerID.flatMap(directory.member(userID:)) {
+            if let owner = agent.ownerID.flatMap { directory.member(userID: $0) } {
                 LabeledContent("Owner") {
                     HStack(spacing: 6) {
                         Avatar(name: owner.name, path: owner.avatarURL, size: 20)
