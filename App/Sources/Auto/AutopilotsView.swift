@@ -55,7 +55,7 @@ struct AutopilotsView: View {
 struct AutopilotRow: View {
     @Environment(WorkspaceDirectory.self) private var directory
     let autopilot: Autopilot
-    let setEnabled: (Bool) -> Void
+    let setEnabled: @MainActor @Sendable (Bool) -> Void
 
     var body: some View {
         Toggle(isOn: Binding(get: { autopilot.status == .active }, set: setEnabled)) {
