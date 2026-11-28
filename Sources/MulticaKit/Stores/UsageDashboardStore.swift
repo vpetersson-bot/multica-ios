@@ -41,12 +41,11 @@ public final class UsageDashboardStore {
     public var agentTime: [RunTimeRow] { runTimeByAgent.sorted { $0.totalSeconds > $1.totalSeconds } }
 
     /// Failure reasons across agents, most frequent first; the succeeded bucket excluded.
-    public var failureReasons: [(reason: String, count: Int)] {
+    public var failureReasons: [FailureCount] {
         var counts: [String: Int] = [:]
         for row in failuresByAgent where !row.failureReason.isEmpty { counts[row.failureReason, default: 0] += row.taskCount }
-        return counts.map { (reason: $0.key, count: $0.value) }.sorted {
-            $0.count != $1.count ? $0.count > $1.count : $0.reason < $1.reason
-        }
+        return counts.map { FailureCount(reason: $0.key, count: $0.value) }
+            .sorted { $0.count != $1.count ? $0.count > $1.count : $0.reason < $1.reason }
     }
 
     public func setWindow(_ window: UsageWindow) async {
@@ -74,4 +73,11 @@ public final class UsageDashboardStore {
         self.runTimeDaily = await runTimeDaily ?? self.runTimeDaily
         failuresByAgent = await failures ?? failuresByAgent
     }
+}
+
+public struct FailureCount: Hashable, Sendable, Identifiable {
+    public var reason: String
+    public var count: Int
+
+    public var id: String { reason }
 }
