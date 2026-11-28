@@ -140,6 +140,6 @@ Details and server dependencies are in [PLATFORM.md](PLATFORM.md).
 - ✅ Home Screen and Lock Screen widgets (inbox count, my open issues)
 - ✅ App Intents / Shortcuts: open inbox, my issues or an issue, new issue, unread and open-issue counts
 - ✅ English and Simplified Chinese
-- ⬜ TestFlight uploads: workflow ready, waiting for signing secrets ([RELEASING.md](RELEASING.md))
+- 🟡 TestFlight uploads: workflow ready; the first upload runs from `master` after merge ([RELEASING.md](RELEASING.md))
 - Handoff between iPhone, iPad and the web
 - Haptics on state changes, Dynamic Type and VoiceOver throughout

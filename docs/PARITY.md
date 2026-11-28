@@ -22,7 +22,7 @@
 | Deep links (`multica://`, web URLs) to issues, projects, inbox, invites | ✅ | |
 | Universal links | ⬜ | Blocked: no `apple-app-site-association` on the server |
 | Widgets, App Intents and Shortcuts | ✅ | |
-| TestFlight from CI | 🟡 | Workflow ready; needs signing secrets ([RELEASING.md](RELEASING.md)) |
+| TestFlight from CI | 🟡 | Workflow uses the `prod` secrets; first upload runs from `master` after merge ([RELEASING.md](RELEASING.md)) |
 
 ## Inbox
 

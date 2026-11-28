@@ -101,7 +101,7 @@ private struct WorkspaceStep: View {
             if !invitations.isEmpty {
                 Section("Invitations") {
                     ForEach(invitations) { invitation in
-                        InvitationRow(invitation: invitation, isWorking: working == invitation.id) {
+                        PendingInvitationRow(invitation: invitation, isWorking: working == invitation.id) {
                             respond { try await model.accept(invitation) }
                         } decline: {
                             respond {
@@ -151,7 +151,7 @@ private struct WorkspaceStep: View {
 }
 
 /// A pending invitation with Accept and Decline.
-struct InvitationRow: View {
+struct PendingInvitationRow: View {
     let invitation: MyInvitation
     var isWorking = false
     let accept: () -> Void

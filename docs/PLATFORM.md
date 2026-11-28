@@ -16,7 +16,7 @@ outside this repository.
 | Home Screen and Lock Screen widgets | ✅ | |
 | App Intents and Shortcuts | ✅ | |
 | Localization: English, Simplified Chinese | ✅ | |
-| TestFlight uploads from CI | ⛔ | Human: App Store Connect key, team and bundle ID ([RELEASING.md](RELEASING.md)) |
+| TestFlight uploads from CI | 🟡 | First upload runs from `master` after merge, with the `prod` environment's approval ([RELEASING.md](RELEASING.md)) |
 
 ## Onboarding and joining a workspace
 

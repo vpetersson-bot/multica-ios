@@ -15,7 +15,7 @@ struct WorkspacePickerView: View {
             if !invitations.isEmpty {
                 Section("Invitations") {
                     ForEach(invitations) { invitation in
-                        InvitationRow(invitation: invitation, isWorking: respondingTo == invitation.id) {
+                        PendingInvitationRow(invitation: invitation, isWorking: respondingTo == invitation.id) {
                             respond(to: invitation) { try await model.accept(invitation) }
                         } decline: {
                             respond(to: invitation) {
