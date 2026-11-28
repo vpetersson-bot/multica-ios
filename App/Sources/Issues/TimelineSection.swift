@@ -1,11 +1,16 @@
 import MulticaKit
 import SwiftUI
+import UIKit
 
 struct TimelineSection: View {
+    @Environment(WorkspaceSession.self) private var session
     @Environment(WorkspaceDirectory.self) private var directory
     let store: IssueDetailStore
     @Binding var replyTo: TimelineEntry?
     var composerFocused: FocusState<Bool>.Binding
+    @State private var editing: TimelineEntry?
+    @State private var pendingDelete: TimelineEntry?
+    @State private var expandedResolved: Set<String> = []
 
     var body: some View {
         LazyVStack(alignment: .leading, spacing: 16) {
@@ -16,23 +21,125 @@ struct TimelineSection: View {
                 case .activity:
                     ActivityRow(entry: entry)
                 case .comment:
-                    VStack(alignment: .leading, spacing: 10) {
-                        CommentBubble(entry: entry)
-                        ForEach(store.replies(to: entry)) { reply in
-                            CommentBubble(entry: reply)
-                                .padding(.leading, 28)
-                        }
-                        Button("Reply", systemImage: "arrowshape.turn.up.left") {
-                            replyTo = entry
-                            composerFocused.wrappedValue = true
-                        }
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .padding(.leading, 34)
-                    }
+                    thread(entry)
                 }
             }
         }
+        .sheet(item: $editing) { entry in
+            EditCommentSheet(entry: entry) { content in
+                await store.editComment(entry, content: content)
+            }
+        }
+        .confirmationDialog(
+            "Delete this comment?", isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
+            titleVisibility: .visible, presenting: pendingDelete
+        ) { entry in
+            Button("Delete Comment", role: .destructive) { Task { await store.deleteComment(entry) } }
+        } message: { entry in
+            if !store.replies(to: entry).isEmpty {
+                Text("Replies stay in the thread.")
+            }
+        }
+    }
+
+    private var role: MemberRole? { directory.member(userID: session.user.id)?.role }
+
+    @ViewBuilder
+    private func thread(_ entry: TimelineEntry) -> some View {
+        let replies = store.replies(to: entry)
+        if entry.resolvedAt != nil, !expandedResolved.contains(entry.id) {
+            ResolvedThreadBar(entry: entry, replyCount: replies.count) {
+                withAnimation(.snappy) { _ = expandedResolved.insert(entry.id) }
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 10) {
+                if entry.resolvedAt != nil {
+                    Button("Collapse Resolved Thread", systemImage: "checkmark.circle.fill") {
+                        withAnimation(.snappy) { _ = expandedResolved.remove(entry.id) }
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.green)
+                }
+                bubble(entry)
+                ForEach(replies) { reply in
+                    bubble(reply).padding(.leading, 28)
+                }
+                if role != .guest {
+                    Button("Reply", systemImage: "arrowshape.turn.up.left") {
+                        replyTo = entry
+                        composerFocused.wrappedValue = true
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.leading, 34)
+                }
+            }
+        }
+    }
+
+    private func bubble(_ entry: TimelineEntry) -> some View {
+        let permissions = store.permissions(for: entry, role: role)
+        return CommentBubble(
+            entry: entry,
+            reactions: store.reactionGroups(for: entry),
+            canReact: permissions.canReact,
+            onToggleReaction: { emoji in Task { await store.toggleReaction(emoji, on: entry) } }
+        )
+        .contextMenu {
+            if !entry.isDeleted {
+                if permissions.canReact {
+                    ControlGroup {
+                        ForEach(ReactionGroup.quickEmoji.prefix(4), id: \.self) { emoji in
+                            Button(emoji) { Task { await store.toggleReaction(emoji, on: entry) } }
+                        }
+                    }
+                }
+                Button("Copy Text", systemImage: "doc.on.doc") { UIPasteboard.general.string = entry.content }
+                if permissions.canEdit {
+                    Button("Edit", systemImage: "pencil") { editing = entry }
+                }
+                if permissions.canResolve {
+                    if entry.resolvedAt == nil {
+                        Button("Resolve Thread", systemImage: "checkmark.circle") { Task { await store.setResolved(true, entry: entry) } }
+                    } else {
+                        Button("Reopen Thread", systemImage: "arrow.uturn.backward.circle") {
+                            Task { await store.setResolved(false, entry: entry) }
+                        }
+                    }
+                }
+                if permissions.canDelete {
+                    Button("Delete", systemImage: "trash", role: .destructive) { pendingDelete = entry }
+                }
+            }
+        }
+    }
+}
+
+struct ResolvedThreadBar: View {
+    @Environment(WorkspaceDirectory.self) private var directory
+    let entry: TimelineEntry
+    let replyCount: Int
+    let expand: () -> Void
+
+    var body: some View {
+        Button(action: expand) {
+            HStack(spacing: 8) {
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                Text("Resolved thread").fontWeight(.medium)
+                Text(verbatim: "·")
+                Text(entry.actorName ?? directory.name(of: entry.actorType, id: entry.actorID)).lineLimit(1)
+                if replyCount > 0 {
+                    Text("\(replyCount) replies").foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.down").font(.caption).foregroundStyle(.secondary)
+            }
+            .font(.footnote)
+            .padding(10)
+            .background(.fill.quaternary, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Shows the thread")
     }
 }
 
@@ -73,6 +180,10 @@ struct ActivityRow: View {
         case "description_changed"?: return String(localized: "updated the description")
         case "due_date_changed"?: return String(localized: "changed the due date")
         case "project_changed"?: return String(localized: "moved the issue to another project")
+        case "labels_changed"?, "label_added"?, "label_removed"?: return String(localized: "changed the labels")
+        case "stage_changed"?: return String(localized: "changed the stage")
+        case "parent_changed"?: return String(localized: "changed the parent issue")
+        case "blocker_added"?, "blocker_removed"?, "blocked_by_changed"?: return String(localized: "changed the blockers")
         case let action?: return action.replacingOccurrences(of: "_", with: " ")
         case nil: return ""
         }
@@ -82,6 +193,9 @@ struct ActivityRow: View {
 struct CommentBubble: View {
     @Environment(WorkspaceDirectory.self) private var directory
     let entry: TimelineEntry
+    var reactions: [ReactionGroup] = []
+    var canReact = false
+    var onToggleReaction: (String) -> Void = { _ in }
 
     var body: some View {
         let name = entry.actorName ?? directory.name(of: entry.actorType, id: entry.actorID)
@@ -102,13 +216,17 @@ struct CommentBubble: View {
                     Spacer()
                     Text(entry.createdAt.relative).font(.caption).foregroundStyle(.secondary)
                 }
-                MarkdownText(source: entry.content ?? "")
-                    .font(.subheadline)
-                ForEach(entry.attachments) { attachment in
-                    AttachmentView(attachment: attachment)
-                }
-                if !entry.reactions.isEmpty {
-                    ReactionsRow(reactions: entry.reactions)
+                if entry.isDeleted {
+                    Text("This comment was deleted.").font(.subheadline).italic().foregroundStyle(.secondary)
+                } else {
+                    MarkdownText(source: entry.content ?? "")
+                        .font(.subheadline)
+                    ForEach(entry.attachments) { attachment in
+                        AttachmentView(attachment: attachment)
+                    }
+                    if !reactions.isEmpty || canReact {
+                        ReactionsRow(groups: reactions, canReact: canReact, onToggle: onToggleReaction)
+                    }
                 }
             }
             .padding(10)
@@ -117,23 +235,51 @@ struct CommentBubble: View {
     }
 }
 
+/// Emoji chips; tapping one toggles your reaction. The smiley adds a new one.
 struct ReactionsRow: View {
-    let reactions: [Reaction]
+    let groups: [ReactionGroup]
+    var canReact = false
+    var onToggle: (String) -> Void = { _ in }
 
     var body: some View {
-        // Ties broken by emoji so the order is stable across renders.
-        let grouped = Dictionary(grouping: reactions, by: \.emoji).sorted {
-            $0.value.count != $1.value.count ? $0.value.count > $1.value.count : $0.key < $1.key
-        }
-        HStack(spacing: 6) {
-            ForEach(grouped, id: \.key) { group in
-                Text(verbatim: "\(group.key) \(group.value.count)")
-                    .font(.caption)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(.fill.tertiary, in: Capsule())
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(groups) { group in
+                    Button {
+                        onToggle(group.emoji)
+                    } label: {
+                        Text(verbatim: "\(group.emoji) \(group.count)")
+                            .font(.caption)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 3)
+                            .background(
+                                group.includesMe ? AnyShapeStyle(Color.accentColor.opacity(0.2)) : AnyShapeStyle(.fill.tertiary),
+                                in: Capsule()
+                            )
+                            .overlay(Capsule().strokeBorder(group.includesMe ? Color.accentColor : Color.clear, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!canReact)
+                    .accessibilityLabel(Text("\(group.emoji), \(group.count)"))
+                    .accessibilityAddTraits(group.includesMe ? .isSelected : [])
+                }
+                if canReact {
+                    Menu {
+                        ForEach(ReactionGroup.quickEmoji, id: \.self) { emoji in
+                            Button(emoji) { onToggle(emoji) }
+                        }
+                    } label: {
+                        Image(systemName: "face.smiling")
+                            .font(.caption)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 4)
+                            .background(.fill.tertiary, in: Capsule())
+                    }
+                    .accessibilityLabel("Add Reaction")
+                }
             }
         }
+        .scrollClipDisabled()
     }
 }
 
@@ -160,15 +306,64 @@ struct AttachmentView: View {
     }
 }
 
+struct EditCommentSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let entry: TimelineEntry
+    let save: (String) async -> Bool
+    @State private var text: String
+    @State private var isSaving = false
+
+    init(entry: TimelineEntry, save: @escaping (String) async -> Bool) {
+        self.entry = entry
+        self.save = save
+        _text = State(initialValue: entry.content ?? "")
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                MarkdownEditor(text: $text, placeholder: "Comment", minHeight: 220)
+                    .padding()
+            }
+            .navigationTitle("Edit Comment")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        isSaving = true
+                        Task {
+                            if await save(text) { dismiss() }
+                            isSaving = false
+                        }
+                    }
+                    .disabled(isSaving || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+        }
+        .interactiveDismissDisabled(text != (entry.content ?? ""))
+    }
+}
+
+/// The composer pinned above the keyboard: `@` opens member/agent/squad
+/// suggestions, the paperclip uploads files that are embedded on send.
 struct CommentComposer: View {
+    @Environment(WorkspaceDirectory.self) private var directory
     @Binding var text: String
     @Binding var replyTo: TimelineEntry?
+    @Binding var attachments: [MulticaKit.Attachment]
     let isSending: Bool
     var focused: FocusState<Bool>.Binding
+    var upload: ((PickedFile) async -> MulticaKit.Attachment?)?
     let send: () async -> Void
 
     var body: some View {
         VStack(spacing: 6) {
+            if let query = Mentions.activeQuery(in: text), focused.wrappedValue {
+                MentionSuggestions(candidates: Mentions.suggestions(for: query, in: directory.mentionCandidates, limit: 5)) { candidate in
+                    text = Mentions.insert(candidate, into: text)
+                }
+            }
             if replyTo != nil {
                 HStack {
                     Label("Replying to thread", systemImage: "arrowshape.turn.up.left")
@@ -179,13 +374,42 @@ struct CommentComposer: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             }
+            if !attachments.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack {
+                        ForEach(attachments) { attachment in
+                            HStack(spacing: 4) {
+                                Image(systemName: attachment.isImage ? "photo" : "doc")
+                                Text(attachment.filename).lineLimit(1)
+                                Button("Remove", systemImage: "xmark.circle.fill") {
+                                    attachments.removeAll { $0.id == attachment.id }
+                                }
+                                .labelStyle(.iconOnly)
+                            }
+                            .font(.caption)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(.fill.tertiary, in: Capsule())
+                        }
+                    }
+                }
+            }
             HStack(alignment: .bottom, spacing: 8) {
+                if let upload {
+                    AttachmentMenu { file in
+                        if let attachment = await upload(file) { attachments.append(attachment) }
+                    }
+                    .labelStyle(.iconOnly)
+                    .font(.title3)
+                    .frame(height: 36)
+                }
                 TextField("Leave a comment…", text: $text, axis: .vertical)
                     .lineLimit(1...6)
                     .focused(focused)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
                     .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .accessibilityIdentifier("comment.composer")
                 Button {
                     Task { await send() }
                 } label: {
@@ -196,12 +420,63 @@ struct CommentComposer: View {
                             .font(.system(size: 32))
                     }
                 }
-                .disabled(isSending || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .disabled(isSending || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && attachments.isEmpty)
                 .accessibilityLabel("Send")
             }
         }
         .padding(.horizontal)
         .padding(.vertical, 8)
         .background(.bar)
+    }
+
+    /// The text to post: the draft followed by an embed per attached file.
+    static func postBody(text: String, attachments: [MulticaKit.Attachment]) -> String {
+        let embeds = attachments.map(\.markdownEmbed).joined(separator: "\n")
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return [trimmed, embeds].filter { !$0.isEmpty }.joined(separator: "\n\n")
+    }
+}
+
+struct MentionSuggestions: View {
+    @Environment(WorkspaceDirectory.self) private var directory
+    let candidates: [MentionCandidate]
+    let onSelect: (MentionCandidate) -> Void
+
+    var body: some View {
+        if !candidates.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(candidates) { candidate in
+                    Button {
+                        onSelect(candidate)
+                    } label: {
+                        HStack(spacing: 10) {
+                            Avatar(
+                                name: candidate.name, url: directory.avatarURL(of: candidate.type, id: candidate.id),
+                                isAgent: candidate.type == .agent, size: 22)
+                            Text(candidate.name).foregroundStyle(.primary)
+                            Spacer()
+                            Text(candidate.kindLabel).font(.caption).foregroundStyle(.secondary)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("mention.\(candidate.id)")
+                }
+            }
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
+    }
+}
+
+extension MentionCandidate {
+    var kindLabel: LocalizedStringKey {
+        switch type {
+        case .agent: "Agent"
+        case .squad: "Squad"
+        default: "Member"
+        }
     }
 }

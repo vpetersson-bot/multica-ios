@@ -43,15 +43,15 @@ Status: ✅ built · 🟡 partial · ⬜ to do
 | My work / Working / Subscribed | Built-in views in the Work sidebar | ✅ |
 | Saved views (list, create, edit) | Views section in Work; create/edit `Form` sheet | ⬜ |
 | Issue detail | Scrolling detail: title, property chips (`Menu` pickers), Markdown description, sub-issues, relations, activity | ✅ |
-| Issue edit title / description | Inline edit mode with a Markdown toolbar above the keyboard | ⬜ |
-| Sub-issues and stages | Section with progress ring; add via sheet; reorder with `EditButton` | ⬜ |
-| Blockers / relations | Relations section; add via issue search sheet | 🟡 (read only) |
-| Labels | Multi-select picker sheet with search and colour swatches | 🟡 (read only) |
-| Custom properties | Rows in an "Properties" disclosure group, typed editors | ⬜ |
+| Issue edit title / description | Inline edit mode with a Markdown toolbar above the keyboard | ✅ |
+| Sub-issues and stages | Section with progress ring; add via sheet; reorder with `EditButton` | ✅ |
+| Blockers / relations | Relations section; add via issue search sheet | ✅ |
+| Labels | Multi-select picker sheet with search and colour swatches | ✅ |
+| Custom properties | Rows in an "Properties" disclosure group, typed editors | ✅ |
 | Comments: post, reply, threads | Composer pinned above the keyboard, reply threading | ✅ |
-| Comments: edit, delete, resolve, reactions | `.contextMenu` on comment; emoji reaction bar | ⬜ |
-| Mentions (@member, @agent) | Inline suggestion list above the keyboard while typing `@` | ⬜ |
-| Attachments | `PhotosPicker`, camera, document picker; Quick Look preview | 🟡 (view only) |
+| Comments: edit, delete, resolve, reactions | `.contextMenu` on comment; emoji reaction bar | ✅ |
+| Mentions (@member, @agent) | Inline suggestion list above the keyboard while typing `@` | ✅ |
+| Attachments | `PhotosPicker`, camera, document picker; Quick Look preview | ✅ |
 | Execution log / agent runs and transcripts | "Runs" section (active runs with Stop, latest finished, all runs list); transcript screen with tool calls as collapsible rows, live updates | ✅ |
 | Wakeups | Row in issue detail; create sheet | ⬜ |
 | Deliverables preview | Quick Look | ⬜ |

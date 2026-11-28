@@ -47,6 +47,7 @@ targets:
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         NSLocalNetworkUsageDescription: Multica connects to self-hosted servers on your local network.
+        NSCameraUsageDescription: Multica uses the camera to attach photos to issues and comments.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.example.multica-ios

@@ -21,7 +21,7 @@ public final class IssueDetailStore {
     public private(set) var isDeleted = false
     public private(set) var mutationError: String?
 
-    let api: APIClient
+    public let api: APIClient
     /// The signed-in user, for "my" reactions and the subscribe toggle.
     public let currentUserID: String
     /// Called with every authoritative issue the server returns, so lists can patch themselves.
