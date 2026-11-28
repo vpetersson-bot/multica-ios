@@ -138,10 +138,11 @@ struct ReactionsRow: View {
 }
 
 struct AttachmentView: View {
+    @Environment(\.multicaServer) private var server
     let attachment: MulticaKit.Attachment
 
     var body: some View {
-        let url = URL(string: attachment.downloadURL ?? attachment.url)
+        let url = server.resolve(attachment.downloadURL ?? attachment.url)
         if attachment.isImage, let url {
             AsyncImage(url: url) { image in
                 image.resizable().scaledToFit()

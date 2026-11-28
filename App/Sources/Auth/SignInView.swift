@@ -5,7 +5,8 @@ struct SignInView: View {
     @Environment(AppModel.self) private var model
     @State private var email = ""
     @State private var code = ""
-    @State private var serverText = ServerConfiguration.cloud.apiURL.absoluteString
+    /// The last server signed in to, so self-hosted users don't retype it.
+    @AppStorage("lastServerURL") private var serverText = ServerConfiguration.cloud.apiURL.absoluteString
     @State private var showServer = false
     @State private var step: Step = .email
     @State private var isWorking = false
@@ -51,7 +52,10 @@ struct SignInView: View {
             .navigationTitle("Sign In")
             .toolbar(.hidden, for: .navigationBar)
             .disabled(isWorking)
-            .onAppear { focused = .email }
+            .onAppear {
+                focused = .email
+                showServer = serverText != ServerConfiguration.cloud.apiURL.absoluteString
+            }
         }
     }
 
@@ -74,11 +78,23 @@ struct SignInView: View {
 
             Section {
                 DisclosureGroup("Self-hosted server", isExpanded: $showServer) {
-                    TextField("https://api.multica.ai", text: $serverText)
+                    TextField("https://multica.example.com", text: $serverText)
                         .keyboardType(.URL)
+                        .textContentType(.URL)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .focused($focused, equals: .server)
+                        .submitLabel(.continue)
+                        .onSubmit(sendCode)
+                    if serverText != ServerConfiguration.cloud.apiURL.absoluteString {
+                        Button("Use Multica Cloud") { serverText = ServerConfiguration.cloud.apiURL.absoluteString }
+                    }
+                }
+            } footer: {
+                if showServer {
+                    Text(
+                        "Your server's web or API address, for example http://192.168.1.20:3000. Plain HTTP works on the local network; use HTTPS everywhere else."
+                    )
                 }
             }
 
@@ -109,7 +125,13 @@ struct SignInView: View {
             } header: {
                 Text("Code")
             } footer: {
-                Text("Sent to \(email).")
+                if let host = ServerConfiguration.parse(serverText)?.apiURL.host(),
+                    ServerConfiguration.parse(serverText) != .cloud
+                {
+                    Text("Sent to \(email) by \(host).")
+                } else {
+                    Text("Sent to \(email).")
+                }
             }
 
             Section {

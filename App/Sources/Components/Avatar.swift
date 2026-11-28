@@ -3,14 +3,17 @@ import SwiftUI
 
 /// Round avatar with initials fallback; agents get a rounded square like on web.
 struct Avatar: View {
+    @Environment(\.multicaServer) private var server
     let name: String
-    let url: URL?
+    var url: URL?
+    /// A URL string from the server; relative paths resolve against the server.
+    var path: String?
     var isAgent = false
     @ScaledMetric(relativeTo: .body) var size: CGFloat = 24
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: isAgent ? size * 0.28 : size / 2, style: .continuous)
-        AsyncImage(url: url) { phase in
+        AsyncImage(url: url ?? server.resolve(path)) { phase in
             if let image = phase.image {
                 image.resizable().scaledToFill()
             } else {
@@ -59,4 +62,9 @@ struct ActorLabel: View {
             Avatar(name: name, url: directory.avatarURL(of: type, id: id), isAgent: type == .agent, size: size)
         }
     }
+}
+
+extension EnvironmentValues {
+    /// The server the app is signed in to, for resolving relative URLs it sends.
+    @Entry var multicaServer: ServerConfiguration = .cloud
 }

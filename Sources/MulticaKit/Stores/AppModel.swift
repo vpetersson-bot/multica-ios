@@ -48,6 +48,7 @@ public final class AppModel {
         let api = await makeClient(server: stored.server)
         await api.setToken(stored.token)
         self.api = api
+        serverInfo = try? await api.serverInfo()
         do {
             user = try await api.me()
             await renewSessionIfDue()
@@ -62,7 +63,23 @@ public final class AppModel {
 
     // MARK: Sign-in (email + one-time code)
 
+    /// What the last checked server reported; nil until `checkServer` succeeds.
+    public private(set) var serverInfo: ServerInfo?
+
+    /// Confirms `server` is a reachable Multica server before sign-in.
+    public func checkServer(_ server: ServerConfiguration) async throws -> ServerInfo {
+        let probe = APIClient(server: server, transport: transport, clientVersion: clientVersion)
+        do {
+            let info = try await probe.serverInfo()
+            serverInfo = info
+            return info
+        } catch let error as APIError {
+            throw ServerCheckError(server: server, underlying: error)
+        }
+    }
+
     public func requestCode(email: String, server: ServerConfiguration) async throws {
+        if server != self.server || serverInfo == nil { _ = try await checkServer(server) }
         self.server = server
         let api = await makeClient(server: server)
         self.api = api
@@ -155,6 +172,27 @@ public final class AppModel {
     private func handleUnauthorized() async {
         if case .signedOut = phase { return }
         await signOut()
+    }
+}
+
+/// The address answered, but not like a Multica server (or not at all).
+public struct ServerCheckError: Error, LocalizedError, Sendable {
+    public let server: ServerConfiguration
+    public let underlying: APIError
+
+    public var errorDescription: String? {
+        let host = server.apiURL.host() ?? server.apiURL.absoluteString
+        switch underlying {
+        case .http, .decoding:
+            return localized("\(host) doesn't look like a Multica server. Check the address, including any port.")
+        case .timedOut, .transport:
+            if server.isInsecureRemote {
+                return localized("Couldn't connect to \(host). iOS only allows plain HTTP on the local network; use HTTPS.")
+            }
+            return localized("Couldn't connect to \(host). Check the address and your connection.")
+        case .unauthorized:
+            return localized("\(host) refused the request.")
+        }
     }
 }
 

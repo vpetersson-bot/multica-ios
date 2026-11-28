@@ -76,7 +76,7 @@ public final class WorkspaceDirectory {
             case .squad: squads.first { $0.id == id }?.avatarURL
             default: nil
             }
-        return string.flatMap(URL.init(string:))
+        return api.server.resolve(string)
     }
 
     /// The workspace definition for a status key, falling back to a built-in look.

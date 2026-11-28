@@ -72,6 +72,7 @@ struct RootView: View {
                     .id(session.workspace.id)
             }
         }
+        .environment(\.multicaServer, model.server)
         .animation(.default, value: phaseKey)
     }
 

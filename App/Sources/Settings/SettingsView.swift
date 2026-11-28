@@ -11,7 +11,7 @@ struct SettingsView: View {
         Form {
             Section {
                 HStack(spacing: 14) {
-                    Avatar(name: session.user.name, url: session.user.avatarURL.flatMap(URL.init(string:)), size: 52)
+                    Avatar(name: session.user.name, path: session.user.avatarURL, size: 52)
                     VStack(alignment: .leading) {
                         Text(session.user.name).font(.headline)
                         Text(session.user.email).font(.subheadline).foregroundStyle(.secondary)
@@ -34,6 +34,13 @@ struct SettingsView: View {
 
             Section("Connection") {
                 LabeledContent("Server", value: model.server.apiURL.host() ?? model.server.apiURL.absoluteString)
+                if let info = model.serverInfo {
+                    LabeledContent(
+                        "Deployment", value: info.isSelfHosted ? String(localized: "Self-hosted") : String(localized: "Multica Cloud"))
+                    if let version = info.serverVersion, !version.isEmpty {
+                        LabeledContent("Server version", value: version)
+                    }
+                }
                 LabeledContent("Live updates") {
                     Label(
                         session.isRealtimeConnected ? "Connected" : "Connecting…",

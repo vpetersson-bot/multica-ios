@@ -201,7 +201,7 @@ struct AccountButton: View {
                 }
             }
         } label: {
-            Avatar(name: session.user.name, url: session.user.avatarURL.flatMap(URL.init(string:)), size: 30)
+            Avatar(name: session.user.name, path: session.user.avatarURL, size: 30)
         }
         .accessibilityLabel("Account")
         .sheet(isPresented: $showSettings) {

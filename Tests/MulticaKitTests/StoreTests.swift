@@ -154,6 +154,7 @@ struct StoreTests {
 
     @Test func signInStoresSessionAndAutoSelectsOnlyWorkspace() async throws {
         let transport = MockTransport()
+        transport.respond("GET", "/api/config", json: #"{"allow_signup":true,"daemon_setup_target":"self_host"}"#)
         transport.respond("POST", "/auth/send-code", status: 204, json: "")
         transport.respond("POST", "/auth/verify-code", json: #"{"token":"t1","user":{"id":"u1","name":"Alex","email":"alex@example.com"}}"#)
         transport.respond("GET", "/api/workspaces", json: #"[{"id":"ws-1","name":"Acme","slug":"acme","issue_prefix":"ACME"}]"#)

@@ -6,7 +6,8 @@
 
 | Area | Status | Notes |
 | --- | --- | --- |
-| Email + one-time-code sign-in | ✅ | Code autofill, self-hosted server field |
+| Email + one-time-code sign-in | ✅ | Code autofill |
+| Self-hosted servers: web or API origin, server check, remembered address, local HTTP, relative upload URLs | ✅ | Integration-tested in CI against the official Docker stack |
 | Session restore, Keychain storage, server-driven renewal | ✅ | |
 | Global 401 → sign-out | ✅ | |
 | Workspace list, picker, switcher | ✅ | |

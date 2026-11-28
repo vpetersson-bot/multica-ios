@@ -43,6 +43,10 @@ targets:
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         ITSAppUsesNonExemptEncryption: false
+        # Self-hosted servers on the local network often use plain HTTP.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSLocalNetworkUsageDescription: Multica connects to self-hosted servers on your local network.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.example.multica-ios

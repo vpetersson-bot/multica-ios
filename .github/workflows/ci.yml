@@ -44,6 +44,41 @@ jobs:
       - run: swift build --build-tests -Xswiftc -warnings-as-errors
       - run: swift test --skip-build --parallel
 
+  selfhosted:
+    name: Self-hosted server integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Start the official self-hosted Multica stack
+        run: |
+          mkdir -p selfhost && cd selfhost
+          base=https://raw.githubusercontent.com/multica-ai/multica/main
+          curl -fsSL "$base/docker-compose.selfhost.yml" -o docker-compose.selfhost.yml
+          curl -fsSL "$base/.env.example" -o .env
+          sed -i "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/; s/^DO_NOT_TRACK=.*/DO_NOT_TRACK=1/" .env
+          docker compose -p multica -f docker-compose.selfhost.yml up -d
+          for _ in $(seq 1 60); do
+            curl -fsS http://localhost:8080/health >/dev/null && curl -fsS http://localhost:3000/api/config >/dev/null && break
+            sleep 5
+          done
+          curl -fsS http://localhost:8080/api/config | jq '{daemon_setup_target, allow_signup, server_version}'
+      - name: Sign in
+        run: echo "MULTICA_INTEGRATION_TOKEN=$(scripts/selfhosted-token.sh http://localhost:8080 ci@example.com multica-backend-1)" >> "$GITHUB_ENV"
+      - name: Integration tests via the API origin
+        run: |
+          docker run --rm --network host -v "$PWD:/src" -w /src \
+            -e MULTICA_INTEGRATION_URL=http://localhost:8080 -e MULTICA_INTEGRATION_TOKEN \
+            swift:6.2 swift test --filter "IntegrationTests|SelfHostedAddressTests"
+      - name: Integration tests via the web origin
+        run: |
+          docker run --rm --network host -v "$PWD:/src" -w /src \
+            -e MULTICA_INTEGRATION_URL=http://localhost:3000 -e MULTICA_INTEGRATION_TOKEN \
+            swift:6.2 swift test --filter "IntegrationTests|SelfHostedAddressTests"
+      - name: Backend logs
+        if: failure()
+        run: docker compose -p multica -f selfhost/docker-compose.selfhost.yml logs --tail 200 backend
+
   kit-macos:
     name: MulticaKit · macOS
     runs-on: macos-15

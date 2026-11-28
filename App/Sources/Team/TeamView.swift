@@ -65,7 +65,7 @@ struct AgentRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Avatar(name: agent.name, url: agent.avatarURL.flatMap(URL.init(string:)), isAgent: true, size: 32)
+            Avatar(name: agent.name, path: agent.avatarURL, isAgent: true, size: 32)
             VStack(alignment: .leading) {
                 Text(agent.name)
                 if !agent.description.isEmpty {
@@ -84,7 +84,7 @@ struct SquadsView: View {
     var body: some View {
         List(directory.squads) { squad in
             HStack(spacing: 12) {
-                Avatar(name: squad.name, url: squad.avatarURL.flatMap(URL.init(string:)), isAgent: true, size: 32)
+                Avatar(name: squad.name, path: squad.avatarURL, isAgent: true, size: 32)
                 Text(squad.name)
             }
         }

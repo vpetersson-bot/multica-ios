@@ -33,7 +33,28 @@ xcodegen generate --spec App/project.yml
 open App/Multica.xcodeproj
 ```
 
-Choose your signing team in the Multica target, then run. To use a self-hosted server, expand **Self-hosted server** on the sign-in screen and enter your API origin, e.g. `https://multica.example.com`.
+Choose your signing team in the Multica target, then run.
+
+## Self-hosted servers
+
+The app works with [self-hosted Multica](https://github.com/multica-ai/multica/blob/main/SELF_HOSTING.md) as well as Multica Cloud. On the sign-in screen, expand **Self-hosted server** and enter either address of your deployment:
+
+- the web origin, e.g. `https://multica.example.com` or `http://192.168.1.20:3000` (the web server proxies the API, auth and WebSocket routes), or
+- the API origin, e.g. `http://192.168.1.20:8080`.
+
+The app checks the address against `GET /api/config` before sending a code and remembers it for next time. Settings shows which server you are on, whether it is self-hosted, and its version.
+
+- **Sign-in codes without email:** if your server has no email provider configured, the code is printed in the backend logs (`[DEV] Verification code for …`).
+- **Plain HTTP** is allowed on the local network (local hostnames, `.local` and private addresses). Anywhere else iOS requires HTTPS, so put a TLS-terminating reverse proxy in front of the server.
+- **Uploads** stored on the server itself (relative `/uploads/…` URLs) are resolved against the server address.
+
+CI starts the official self-hosted Docker stack and runs the integration suite against both its API and web origins. To run it locally against your own server:
+
+```bash
+MULTICA_INTEGRATION_URL=http://localhost:8080 \
+MULTICA_INTEGRATION_TOKEN=$(scripts/selfhosted-token.sh http://localhost:8080 you@example.com multica-backend-1) \
+swift test --filter "IntegrationTests|SelfHostedAddressTests"
+```
 
 Run the package tests from the repository root. They run on macOS and on Linux:
 
@@ -56,7 +77,8 @@ GitHub Actions runs on every push and pull request:
 | Lint | `swift format` in strict mode, `actionlint` |
 | MulticaKit · Linux | Build with warnings as errors, run the test suite |
 | MulticaKit · macOS | Run the test suite with code coverage |
-| iOS app | Generate the project, build, run unit and UI tests on a simulator |
+| Self-hosted server integration | Starts the official self-hosted Docker stack, signs in, and runs the integration suite against its API and web origins |
+| iOS app · iPhone / iPad | Build once, run unit tests, then the UI suite (signed-in tour and landscape) on every supported iPhone and iPad screen class, with screenshots as artifacts |
 
 ## Design principles
 

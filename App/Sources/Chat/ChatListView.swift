@@ -70,7 +70,7 @@ struct ChatSessionRow: View {
     var body: some View {
         let agent = directory.agent(id: session.agentID)
         HStack(spacing: 12) {
-            Avatar(name: agent?.name ?? "", url: agent?.avatarURL.flatMap(URL.init(string:)), isAgent: true, size: 40)
+            Avatar(name: agent?.name ?? "", path: agent?.avatarURL, isAgent: true, size: 40)
             VStack(alignment: .leading, spacing: 2) {
                 HStack {
                     Text(session.title.isEmpty ? (agent?.name ?? String(localized: "Chat")) : session.title)
@@ -117,7 +117,7 @@ struct AgentPickerView: View {
                     onSelect(agent)
                 } label: {
                     HStack(spacing: 12) {
-                        Avatar(name: agent.name, url: agent.avatarURL.flatMap(URL.init(string:)), isAgent: true, size: 36)
+                        Avatar(name: agent.name, path: agent.avatarURL, isAgent: true, size: 36)
                         VStack(alignment: .leading) {
                             Text(agent.name).font(.headline)
                             if !agent.description.isEmpty {

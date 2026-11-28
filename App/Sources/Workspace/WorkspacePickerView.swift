@@ -19,7 +19,7 @@ struct WorkspacePickerView: View {
                     Task { await model.select(workspace) }
                 } label: {
                     HStack(spacing: 12) {
-                        Avatar(name: workspace.name, url: workspace.avatarURL.flatMap(URL.init(string:)), isAgent: true, size: 36)
+                        Avatar(name: workspace.name, path: workspace.avatarURL, isAgent: true, size: 36)
                         VStack(alignment: .leading) {
                             Text(workspace.name).font(.headline)
                             Text(workspace.issuePrefix).font(.caption).foregroundStyle(.secondary)

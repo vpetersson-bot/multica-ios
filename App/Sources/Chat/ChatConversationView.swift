@@ -98,7 +98,7 @@ struct MessageBubble: View {
             if isUser { Spacer(minLength: 48) }
             if !isUser {
                 let agent = directory.agent(id: agentID)
-                Avatar(name: agent?.name ?? "", url: agent?.avatarURL.flatMap(URL.init(string:)), isAgent: true, size: 26)
+                Avatar(name: agent?.name ?? "", path: agent?.avatarURL, isAgent: true, size: 26)
             }
             VStack(alignment: isUser ? .trailing : .leading, spacing: 4) {
                 MarkdownText(source: message.content)

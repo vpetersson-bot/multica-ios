@@ -7,7 +7,7 @@ struct MembersView: View {
     var body: some View {
         List(directory.members.sorted { $0.name.localizedCompare($1.name) == .orderedAscending }) { member in
             HStack(spacing: 12) {
-                Avatar(name: member.name, url: member.avatarURL.flatMap(URL.init(string:)), size: 32)
+                Avatar(name: member.name, path: member.avatarURL, size: 32)
                 VStack(alignment: .leading) {
                     Text(member.name)
                     Text(member.email).font(.caption).foregroundStyle(.secondary)
