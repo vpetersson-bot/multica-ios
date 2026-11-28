@@ -14,6 +14,9 @@ extension XCTestCase {
             let url = URL(fileURLWithPath: directory).appendingPathComponent("\(name).png")
             try? FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
             try? screenshot.pngRepresentation.write(to: url)
+            // The accessibility tree, for debugging queries without a Mac.
+            let tree = URL(fileURLWithPath: directory).appendingPathComponent("\(name).txt")
+            try? app.debugDescription.write(to: tree, atomically: true, encoding: .utf8)
         }
     }
 }
