@@ -40,7 +40,7 @@ Status: ✅ built · 🟡 partial · ⬜ to do
 | Inbox snooze / snoozed / archived | Swipe action → snooze `Menu` (later today, tomorrow, next week, custom date); segmented filter | ⬜ |
 | All issues: board and list layouts | List grouped by status with collapsible sections; board as horizontally paged columns on iPad; layout toggle in toolbar | 🟡 |
 | Issue filters, sort, display options | Filter sheet (`Form` with pickers and toggles), sort `Menu`, active filters as tokens in `.searchable` | ⬜ |
-| My work / Working / Subscribed | Built-in views in the Work sidebar | 🟡 (All, My work, Created by me, My agents' work) |
+| My work / Working / Subscribed | Built-in views in the Work sidebar | ✅ |
 | Saved views (list, create, edit) | Views section in Work; create/edit `Form` sheet | ⬜ |
 | Issue detail | Scrolling detail: title, property chips (`Menu` pickers), Markdown description, sub-issues, relations, activity | ✅ |
 | Issue edit title / description | Inline edit mode with a Markdown toolbar above the keyboard | ⬜ |

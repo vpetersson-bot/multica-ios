@@ -31,7 +31,7 @@
 
 | Feature | Status |
 | --- | --- |
-| Work views: all issues, my work, created by me, my agents' work, grouped by status | ✅ |
+| Work views: all issues, my work, working, subscribed, grouped by status; iPad list/detail split | ✅ |
 | Issue detail: title, Markdown description, blockers | ✅ |
 | Change status, priority, assignee (members, agents, squads), project, due date | ✅ |
 | Timeline: activity, threaded comments, reactions, attachments | ✅ |

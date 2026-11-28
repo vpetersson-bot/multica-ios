@@ -79,6 +79,55 @@ struct StoreTests {
         #expect(store.state.value?.isEmpty == true)
     }
 
+    @Test func myWorkMergesDirectAndAgentAssignments() async throws {
+        let transport = MockTransport()
+        let issueJSON = String(decoding: try Fixture.data("issue"), as: UTF8.self)
+        transport.respond("GET", "/api/issues", json: #"{"issues":[\#(issueJSON)],"total":1}"#)
+        let store = IssueListStore(api: APIClient(server: server, transport: transport), view: .myWork, userID: "u1")
+
+        await store.refresh()
+
+        #expect(store.state.value?.count == 1)
+        let queries = transport.sentRequests.compactMap { $0.url?.query }.sorted()
+        #expect(queries.count == 2)
+        #expect(queries.contains { $0.contains("assignee_id=u1") })
+        #expect(queries.contains { $0.contains("involves_user_id=u1") })
+    }
+
+    @Test func workingViewListsIssuesAgentsRunOnAndRefetchesOnTaskEvents() async throws {
+        let transport = MockTransport()
+        let issueJSON = String(decoding: try Fixture.data("issue"), as: UTF8.self)
+        transport.respond(
+            "GET", "/api/working-agents",
+            json: #"[{"id":"a1","name":"Bot","running_task_count":2,"issue_ids":["i1","i2"]},{"id":"a2","name":"Other","issue_ids":["i2"]}]"#)
+        transport.respond("GET", "/api/issues", json: #"{"issues":[\#(issueJSON)],"total":1}"#)
+        let store = IssueListStore(api: APIClient(server: server, transport: transport), view: .working, userID: "u1")
+
+        await store.refresh()
+
+        #expect(store.state.value?.count == 1)
+        let requests = transport.sentRequests
+        #expect(requests.first?.url?.query == "type=issue")
+        let items = URLComponents(url: try #require(requests.last?.url), resolvingAgainstBaseURL: false)?.queryItems ?? []
+        #expect(items.first { $0.name == "ids" }?.value == "i1,i2")
+
+        await store.apply(RealtimeEvent(type: "task:progress"))
+        #expect(transport.sentRequests.count == 2)
+        await store.apply(RealtimeEvent(type: "task:completed"))
+        #expect(transport.sentRequests.count == 4)
+    }
+
+    @Test func subscribedViewWithNoSubscriptionsSkipsTheIssueFetch() async throws {
+        let transport = MockTransport()
+        transport.respond("GET", "/api/issues/subscribed", json: #"{"issue_ids":[]}"#)
+        let store = IssueListStore(api: APIClient(server: server, transport: transport), view: .subscribed, userID: "u1")
+
+        await store.refresh()
+
+        #expect(store.state.value?.isEmpty == true)
+        #expect(transport.sentRequests.map { $0.url?.path } == ["/api/issues/subscribed"])
+    }
+
     @Test func issueDetailBuildsThreadsAndPostsComments() async throws {
         let transport = MockTransport()
         try transport.respond("GET", "/api/issues/i1", fixture: "issue")

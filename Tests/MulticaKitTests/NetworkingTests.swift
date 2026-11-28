@@ -77,7 +77,7 @@ struct APIClientTests {
         #expect(items["statuses"] == "todo,in_progress")
         #expect(items["assignee_ids"] == "a,b")
         #expect(items["open_only"] == "true")
-        #expect(items["sort_direction"] == "desc")
+        #expect(items["direction"] == "desc")
         #expect(items["q"] == nil)
     }
 
@@ -85,6 +85,15 @@ struct APIClientTests {
         #expect(IssueQuery.myIssues(.assigned, userID: "u").queryItems.map(\.name) == ["assignee_id"])
         #expect(IssueQuery.myIssues(.created, userID: "u").queryItems.map(\.name) == ["created_by_user_id"])
         #expect(IssueQuery.myIssues(.agents, userID: "u").queryItems.map(\.name) == ["involves_user_id"])
+    }
+
+    @Test func idsFilterIsSentEvenWhenEmpty() {
+        var query = IssueQuery()
+        #expect(query.queryItems.isEmpty)
+        query.ids = []
+        #expect(query.queryItems == [URLQueryItem(name: "ids", value: "")])
+        query.ids = ["a", "b"]
+        #expect(query.queryItems == [URLQueryItem(name: "ids", value: "a,b")])
     }
 }
 

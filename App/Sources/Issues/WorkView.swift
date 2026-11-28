@@ -1,43 +1,40 @@
 import MulticaKit
 import SwiftUI
 
-/// Built-in issue views, mirroring the web Work sidebar.
-enum WorkViewKind: String, CaseIterable, Hashable, Identifiable {
-    case all, assigned, created, agents
-
-    var id: String { rawValue }
-
+/// Titles and symbols for the built-in views at the top of the Work tab.
+extension BuiltinIssueView {
     var title: String {
         switch self {
-        case .all: String(localized: "All Issues")
-        case .assigned: String(localized: "My Work")
-        case .created: String(localized: "Created by Me")
-        case .agents: String(localized: "My Agents' Work")
+        case .allIssues: String(localized: "All Issues")
+        case .myWork: String(localized: "My Work")
+        case .working: String(localized: "Working")
+        case .subscribed: String(localized: "Subscribed")
         }
     }
 
     var systemImage: String {
         switch self {
-        case .all: "square.stack"
-        case .assigned: "person.crop.circle"
-        case .created: "square.and.pencil"
-        case .agents: "sparkles"
-        }
-    }
-
-    func query(userID: String) -> IssueQuery {
-        switch self {
-        case .all: IssueQuery()
-        case .assigned: .myIssues(.assigned, userID: userID)
-        case .created: .myIssues(.created, userID: userID)
-        case .agents: .myIssues(.agents, userID: userID)
+        case .allIssues: "checklist"
+        case .myWork: "person.crop.circle"
+        case .working: "sparkles"
+        case .subscribed: "bell"
         }
     }
 }
 
+/// What the Work sidebar shows in the detail column.
+enum WorkDestination: Hashable {
+    case view(BuiltinIssueView)
+    case project(Project)
+    case allProjects
+}
+
+/// The Work tab: built-in views and projects in a sidebar, the selection in
+/// the detail column. On iPhone the split view collapses into a stack.
 struct WorkView: View {
     @Environment(WorkspaceSession.self) private var session
     @Environment(WorkspaceDirectory.self) private var directory
+    @State private var selection: WorkDestination?
     @State private var showNewIssue = false
 
     private var activeProjects: [Project] {
@@ -47,17 +44,32 @@ struct WorkView: View {
     }
 
     var body: some View {
-        List {
+        NavigationSplitView {
+            sidebar
+        } detail: {
+            NavigationStack {
+                detail
+                    .navigationDestination(for: Project.self) { ProjectDetailView(project: $0) }
+                    .navigationDestination(for: IssueRoute.self) { IssueDetailView(issueID: $0.id) }
+            }
+        }
+        .sheet(isPresented: $showNewIssue) {
+            NewIssueView(defaultAssignee: ActorRef(type: .member, id: session.user.id)) { _ in }
+        }
+    }
+
+    private var sidebar: some View {
+        List(selection: $selection) {
             Section("Views") {
-                ForEach(WorkViewKind.allCases) { kind in
-                    NavigationLink(value: kind) {
-                        Label(kind.title, systemImage: kind.systemImage)
+                ForEach(BuiltinIssueView.allCases) { view in
+                    NavigationLink(value: WorkDestination.view(view)) {
+                        Label(view.title, systemImage: view.systemImage)
                     }
                 }
             }
             Section {
                 ForEach(activeProjects.prefix(8)) { project in
-                    NavigationLink(value: project) {
+                    NavigationLink(value: WorkDestination.project(project)) {
                         Label {
                             Text(project.title)
                         } icon: {
@@ -65,9 +77,7 @@ struct WorkView: View {
                         }
                     }
                 }
-                NavigationLink {
-                    ProjectsView()
-                } label: {
+                NavigationLink(value: WorkDestination.allProjects) {
                     Label("All Projects", systemImage: "square.stack.3d.up")
                 }
             } header: {
@@ -82,22 +92,27 @@ struct WorkView: View {
             }
         }
         .refreshable { await directory.refresh() }
-        .navigationDestination(for: WorkViewKind.self) { kind in
-            IssueListScreen(kind: kind)
-        }
-        .navigationDestination(for: Project.self) { ProjectDetailView(project: $0) }
-        .navigationDestination(for: IssueRoute.self) { IssueDetailView(issueID: $0.id) }
-        .sheet(isPresented: $showNewIssue) {
-            NewIssueView(defaultAssignee: ActorRef(type: .member, id: session.user.id)) { _ in }
+    }
+
+    @ViewBuilder private var detail: some View {
+        switch selection {
+        case .view(let view):
+            IssueListScreen(view: view).id(view)
+        case .project(let project):
+            ProjectDetailView(project: project).id(project.id)
+        case .allProjects:
+            ProjectsView()
+        case nil:
+            ContentUnavailableView("Select a View", systemImage: "checklist")
         }
     }
 }
 
-/// One built-in view as a pushed screen; owns its store for the screen's lifetime.
+/// One built-in view; owns its store for the screen's lifetime.
 struct IssueListScreen: View {
     @Environment(WorkspaceSession.self) private var session
     @State private var store: IssueListStore?
-    let kind: WorkViewKind
+    let view: BuiltinIssueView
 
     var body: some View {
         Group {
@@ -107,17 +122,17 @@ struct IssueListScreen: View {
                 ProgressView()
             }
         }
-        .navigationTitle(kind.title)
+        .navigationTitle(view.title)
         .task {
             if store == nil {
-                store = IssueListStore(api: session.api, query: kind.query(userID: session.user.id))
+                store = IssueListStore(api: session.api, view: view, userID: session.user.id)
             }
         }
     }
 }
 
 /// A status-grouped issue list with pull-to-refresh, live updates and a
-/// toggle for closed issues. Used by My Issues and project detail.
+/// toggle for closed issues. Used by the built-in views and project detail.
 struct IssueListView<Header: View>: View {
     @Environment(WorkspaceSession.self) private var session
     @Environment(WorkspaceDirectory.self) private var directory

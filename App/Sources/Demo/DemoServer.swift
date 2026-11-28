@@ -50,6 +50,9 @@
             case ("GET", "/api/inbox"): return inbox
             case ("GET", "/api/inbox/unread-summary"): return #"[{"workspace_id":"ws-1","count":2}]"#
             case ("GET", "/api/issues"): return #"{"issues":[\#(issues.joined(separator: ","))],"total":\#(issues.count)}"#
+            case ("GET", "/api/issues/subscribed"): return #"{"issue_ids":["i3","i4"]}"#
+            case ("GET", "/api/working-agents"):
+                return #"[{"id":"ag1","name":"Coding Agent","avatar_url":null,"running_task_count":1,"issue_ids":["i2"]}]"#
             case ("GET", "/api/chat/sessions"): return chatSessions
             case ("GET", "/api/autopilots"): return autopilots
             default: break

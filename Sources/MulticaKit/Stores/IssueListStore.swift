@@ -41,10 +41,22 @@ public final class IssueListStore {
     public var hideClosed = true
 
     private let api: APIClient
+    private let load: @Sendable (APIClient, IssueQuery) async throws -> [Issue]
+    private let membershipEvents: Set<String>
 
     public init(api: APIClient, query: IssueQuery) {
         self.api = api
         self.query = query
+        self.load = { try await $0.issues($1).issues }
+        self.membershipEvents = []
+    }
+
+    /// One of the built-in Work views, as seen by `userID`.
+    public init(api: APIClient, view: BuiltinIssueView, userID: String, query: IssueQuery = IssueQuery()) {
+        self.api = api
+        self.query = query
+        self.load = { try await view.issues(api: $0, userID: userID, query: $1) }
+        self.membershipEvents = view.membershipEvents
     }
 
     public func sections(statuses: [IssueStatusDefinition]) -> [IssueSection] {
@@ -61,7 +73,7 @@ public final class IssueListStore {
         do {
             var query = self.query
             query.limit = query.limit ?? 200
-            state = .loaded(try await api.issues(query).issues)
+            state = .loaded(try await load(api, query))
         } catch is CancellationError {
         } catch {
             if state.value == nil { state = .failed(error.userMessage) }
@@ -90,6 +102,8 @@ public final class IssueListStore {
                 await refresh()
             }
         case "issue:created", "issue_labels:changed":
+            await refresh()
+        case let type where membershipEvents.contains(type):
             await refresh()
         default:
             break

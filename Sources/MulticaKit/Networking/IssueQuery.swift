@@ -23,6 +23,8 @@ public struct IssueQuery: Hashable, Sendable {
     public var involvesUserID: String?
     public var projectID: String?
     public var labelIDs: [String] = []
+    /// Restricts the list to these issues. An empty list matches nothing.
+    public var ids: [String]?
     public var openOnly: Bool?
     public var topLevelOnly: Bool?
     public var sortBy: SortField?
@@ -65,10 +67,11 @@ public struct IssueQuery: Hashable, Sendable {
         add("involves_user_id", involvesUserID)
         add("project_id", projectID)
         add("label_ids", labelIDs)
+        if let ids { items.append(URLQueryItem(name: "ids", value: ids.joined(separator: ","))) }
         add("open_only", openOnly.map(String.init))
         add("top_level_only", topLevelOnly.map(String.init))
-        add("sort_by", sortBy?.rawValue)
-        add("sort_direction", ascending.map { $0 ? "asc" : "desc" })
+        add("sort", sortBy?.rawValue)
+        add("direction", ascending.map { $0 ? "asc" : "desc" })
         add("limit", limit.map(String.init))
         add("offset", offset.map(String.init))
         return items
