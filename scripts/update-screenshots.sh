@@ -12,7 +12,7 @@
 # Needs: gh (signed in) and sips (macOS). Set REPO to use another repository.
 set -euo pipefail
 
-repo=${REPO:-vpetersson/multica-ios}
+repo=${REPO:-vpetersson/swift-multica}
 iphone_class=iphone-pro
 ipad_class=ipad-pro-13
 iphone_width=500
