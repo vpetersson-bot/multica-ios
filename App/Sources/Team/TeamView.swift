@@ -4,6 +4,7 @@ import SwiftUI
 /// People and agents in the workspace, mirroring the web Team area: agents,
 /// squads, members, skills, runtimes and usage.
 struct TeamView: View {
+    @Environment(AppModel.self) private var model
     @Environment(WorkspaceSession.self) private var session
     @Environment(WorkspaceDirectory.self) private var directory
     @State private var creating: NewAgentFlow?
@@ -30,6 +31,17 @@ struct TeamView: View {
                 }
             } header: {
                 Text("Agents")
+            }
+
+            // The knowledge base, while the server's docs_v1 flag is on.
+            if model.serverInfo?.docsEnabled == true {
+                Section {
+                    NavigationLink {
+                        DocsView()
+                    } label: {
+                        Label("Docs", systemImage: "doc.text")
+                    }
+                }
             }
 
             Section("Squads & Members") {
