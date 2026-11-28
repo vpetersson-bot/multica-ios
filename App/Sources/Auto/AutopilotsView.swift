@@ -1,24 +1,56 @@
 import MulticaKit
 import SwiftUI
 
+struct AutopilotRoute: Hashable {
+    let id: String
+}
+
 struct AutopilotsView: View {
     @Environment(WorkspaceSession.self) private var session
     @State private var store: AutopilotsStore?
+    @State private var path: [AutopilotRoute] = []
+    @State private var showNew = false
 
     var body: some View {
-        Group {
-            if let store {
-                content(store)
-            } else {
-                ProgressView()
+        NavigationStack(path: $path) {
+            Group {
+                if let store {
+                    content(store)
+                } else {
+                    ProgressView()
+                }
             }
-        }
-        .navigationTitle("Autopilots")
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) { AccountButton() }
+            .navigationTitle("Autopilots")
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) { AccountButton() }
+                ToolbarItem(placement: .primaryAction) {
+                    Button("New Autopilot", systemImage: "plus") { showNew = true }
+                        .disabled(store == nil)
+                }
+            }
+            .navigationDestination(for: AutopilotRoute.self) { route in
+                if let store {
+                    AutopilotDetailView(autopilotID: route.id, list: store)
+                }
+            }
+            .navigationDestination(for: IssueRoute.self) { IssueDetailView(issueID: $0.id) }
+            .sheet(isPresented: $showNew) {
+                if let store {
+                    AutopilotFormView(mode: .create) { draft in
+                        guard let created = await store.create(draft) else { return false }
+                        path.append(AutopilotRoute(id: created.id))
+                        return true
+                    }
+                }
+            }
         }
         .task {
             if store == nil { store = AutopilotsStore(api: session.api) }
+            await store?.refresh()
+        }
+        .onRealtimeEvent(session) { event in
+            await store?.apply(event)
+        } onReconnect: {
             await store?.refresh()
         }
     }
@@ -27,21 +59,33 @@ struct AutopilotsView: View {
         LoadingContent(state: store.state, retry: store.refresh) { _ in
             List(store.visibleAutopilots) { autopilot in
                 AutopilotRow(autopilot: autopilot, store: store)
+                    // A hidden link makes the row open the detail while the toggle keeps its own taps.
+                    .background {
+                        NavigationLink(value: AutopilotRoute(id: autopilot.id)) { EmptyView() }
+                            .opacity(0)
+                    }
                     .swipeActions(edge: .leading) {
-                        Button("Run Now", systemImage: "play.fill") { Task { await store.runNow(autopilot) } }
-                            .tint(.green)
+                        if autopilot.isWritable, autopilot.status == .active {
+                            Button("Run Now", systemImage: "play.fill") { Task { await store.runNow(autopilot) } }
+                                .tint(.green)
+                        }
                     }
                     .contextMenu {
-                        Button("Run Now", systemImage: "play.fill") { Task { await store.runNow(autopilot) } }
+                        if autopilot.isWritable, autopilot.status == .active {
+                            Button("Run Now", systemImage: "play.fill") { Task { await store.runNow(autopilot) } }
+                        }
                     }
             }
             .overlay {
                 if store.visibleAutopilots.isEmpty {
-                    ContentUnavailableView(
-                        "No autopilots",
-                        systemImage: "clock.arrow.2.circlepath",
-                        description: Text("Autopilots file issues for agents on a schedule or from a webhook.")
-                    )
+                    ContentUnavailableView {
+                        Label("No autopilots", systemImage: "clock.arrow.2.circlepath")
+                    } description: {
+                        Text("Autopilots file issues for agents on a schedule or from a webhook.")
+                    } actions: {
+                        Button("New Autopilot") { showNew = true }
+                            .buttonStyle(.borderedProminent)
+                    }
                 }
             }
         }
@@ -71,25 +115,58 @@ struct AutopilotRow: View {
                 ActorLabel(type: autopilot.assigneeType, id: autopilot.assigneeID, size: 16)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                Text(schedule)
+                Text(autopilot.scheduleLine)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
         }
+        .disabled(!autopilot.isWritable)
         .padding(.vertical, 2)
     }
+}
 
-    private var schedule: String {
-        if autopilot.status == .paused {
-            return autopilot.pauseReason.map { String(localized: "Paused · \($0)") } ?? String(localized: "Paused")
+extension Autopilot {
+    /// "Next run in 5h", "Paused", or the trigger kinds.
+    var scheduleLine: String {
+        if status == .paused {
+            return pauseReasonText.map { String(localized: "Paused · \($0)") } ?? String(localized: "Paused")
         }
-        if let next = autopilot.nextRunAt {
+        if let next = nextRunAt {
             return String(localized: "Next run \(next.relative)")
         }
-        if let last = autopilot.lastRunAt {
+        if let last = lastRunAt {
             return String(localized: "Last run \(last.relative)")
         }
-        let kinds = autopilot.triggerKinds.map { $0.replacingOccurrences(of: "_", with: " ") }
-        return kinds.isEmpty ? String(localized: "Manual") : kinds.joined(separator: ", ").capitalized
+        let kinds = triggerKinds.map { AutopilotTriggerKind(rawValue: $0).title }
+        return kinds.isEmpty ? String(localized: "Manual") : kinds.joined(separator: ", ")
+    }
+
+    /// The system's reason for a pause, in words.
+    var pauseReasonText: String? {
+        guard let pauseReason, !pauseReason.isEmpty else { return nil }
+        switch pauseReason {
+        case "agent_runtime_required": return String(localized: "The agent needs a runtime")
+        case "project_archived": return String(localized: "Its project is archived")
+        default: return pauseReason.replacingOccurrences(of: "_", with: " ").capitalized
+        }
+    }
+}
+
+extension AutopilotTriggerKind {
+    var title: String {
+        switch self {
+        case .schedule: String(localized: "Schedule")
+        case .webhook: String(localized: "Webhook")
+        case .api: String(localized: "API")
+        default: rawValue.replacingOccurrences(of: "_", with: " ").capitalized
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .schedule: "clock"
+        case .webhook: "link"
+        default: "terminal"
+        }
     }
 }
