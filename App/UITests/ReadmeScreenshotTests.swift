@@ -15,26 +15,26 @@ final class ReadmeScreenshotTests: XCTestCase {
 
     @MainActor
     func testReadmeScreens() {
-        defer { XCUIDevice.shared.appearance = .light }
         // Portrait: the simulator crops landscape screenshots.
         if UIDevice.current.userInterfaceIdiom == .pad {
-            tour(appearance: .light, prefix: "readme-ipad", showSidebar: true)
+            tour(appearance: "light", prefix: "readme-ipad", showSidebar: true)
         } else {
-            tour(appearance: .light, prefix: "readme-light")
-            tour(appearance: .dark, prefix: "readme-dark")
+            tour(appearance: "light", prefix: "readme-light")
+            tour(appearance: "dark", prefix: "readme-dark")
         }
     }
 
     @MainActor
-    private func tour(appearance: XCUIDevice.Appearance, prefix: String, showSidebar: Bool = false) {
-        XCUIDevice.shared.appearance = appearance
+    private func tour(appearance: String, prefix: String, showSidebar: Bool = false) {
         let app = XCUIApplication()
-        app.launchArguments = ["-ui-demo"]
+        // Sets the app's own Appearance preference (`@AppStorage("appearance")`)
+        // through the arguments domain; the simulator's system setting is unreliable.
+        app.launchArguments = ["-ui-demo", "-appearance", appearance]
         app.launch()
         defer { app.terminate() }
 
         XCTAssertTrue(find(app, "Inbox swipe actions feel sluggish").waitForExistence(timeout: 15))
-        snapshot(app, named: "\(prefix)-1-inbox")
+        settledSnapshot(app, named: "\(prefix)-1-inbox")
 
         // Known issue: on the largest iPads the row tap sometimes doesn't open
         // the issue in UI tests; tracked separately. Scoped and non-strict.
@@ -49,40 +49,47 @@ final class ReadmeScreenshotTests: XCTestCase {
         } else {
             openIssue()
         }
-        snapshot(app, named: "\(prefix)-2-issue")
+        settledSnapshot(app, named: "\(prefix)-2-issue")
         goBackIfStacked(app)
 
         tapTab(app, "Work")
         find(app, "All Issues").tap()
         XCTAssertTrue(find(app, "Realtime reconnect drops events").waitForExistence(timeout: 10))
-        snapshot(app, named: "\(prefix)-3-work")
+        settledSnapshot(app, named: "\(prefix)-3-work")
         goBackIfStacked(app)
 
         scrollTo(app, "Mobile launch").tap()
         XCTAssertTrue(find(app, "Ship the native iOS client").waitForExistence(timeout: 10))
-        snapshot(app, named: "\(prefix)-4-project")
+        settledSnapshot(app, named: "\(prefix)-4-project")
         goBackIfStacked(app)
 
         tapTab(app, "Chat")
         find(app, "Plan the iPad layout").tap()
         XCTAssertTrue(find(app, "How should the iPad layout work?").waitForExistence(timeout: 10))
-        snapshot(app, named: "\(prefix)-5-chat")
+        settledSnapshot(app, named: "\(prefix)-5-chat")
         goBackIfStacked(app)
 
         tapTab(app, "Team")
         XCTAssertTrue(find(app, "Coding Agent").waitForExistence(timeout: 10))
-        snapshot(app, named: "\(prefix)-6-team")
+        settledSnapshot(app, named: "\(prefix)-6-team")
 
         tapTab(app, "Auto")
         find(app, "Nightly triage").tap()
         XCTAssertTrue(find(app, "Go through new bug reports").waitForExistence(timeout: 10))
-        snapshot(app, named: "\(prefix)-7-autopilot")
+        settledSnapshot(app, named: "\(prefix)-7-autopilot")
         goBackIfStacked(app)
 
         button(app, "Account").tap()
         button(app, "Settings").tap()
         XCTAssertTrue(find(app, "dana@example.com").waitForExistence(timeout: 10))
-        snapshot(app, named: "\(prefix)-8-settings")
+        settledSnapshot(app, named: "\(prefix)-8-settings")
+    }
+
+    /// Waits a moment for animations and async images before the screenshot.
+    @MainActor
+    private func settledSnapshot(_ app: XCUIApplication, named name: String) {
+        Thread.sleep(forTimeInterval: 1)
+        snapshot(app, named: name)
     }
 
     /// Pops a pushed screen; on iPad the split view keeps the list on screen and
