@@ -134,14 +134,14 @@ jobs:
         run: scripts/ui-test-devices.sh ${{ matrix.family }}
       - name: Upload screenshots
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: screenshots-${{ matrix.family }}
           path: screenshots
           if-no-files-found: ignore
       - name: Upload test results
         if: failure()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: TestResults-${{ matrix.family }}
           path: |
