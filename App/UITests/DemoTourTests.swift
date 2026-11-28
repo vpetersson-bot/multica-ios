@@ -20,6 +20,7 @@ final class DemoTourTests: XCTestCase {
         find(app, "Design the issue detail screen").tap()
         XCTAssertTrue(app.navigationBars["ACME-3"].waitForExistence(timeout: 10))
         snapshot(app, named: "02-issue-detail")
+        visitRunTranscript(app)
         goBack(app)
 
         tapTab(app, "Work")
@@ -45,12 +46,12 @@ final class DemoTourTests: XCTestCase {
         snapshot(app, named: "06-chat")
         find(app, "Plan the iPad layout").tap()
         XCTAssertTrue(find(app, "How should the iPad layout work?").waitForExistence(timeout: 10))
-        snapshot(app, named: "07-conversation")
-        goBack(app)
+        visitChatComposerStates(app)
 
         tapTab(app, "Team")
         XCTAssertTrue(find(app, "Coding Agent").waitForExistence(timeout: 10))
         snapshot(app, named: "08-team")
+        visitAgentProfile(app)
 
         tapTab(app, "Auto")
         XCTAssertTrue(find(app, "Nightly triage").waitForExistence(timeout: 10))
@@ -82,6 +83,65 @@ final class DemoTourTests: XCTestCase {
         find(app, "All Issues").tap()
         XCTAssertTrue(find(app, "Realtime reconnect drops events").waitForExistence(timeout: 10))
         snapshot(app, named: "landscape-03-all-issues")
+    }
+
+    /// From issue detail: the Runs section, a live transcript, and an expanded tool call.
+    @MainActor
+    private func visitRunTranscript(_ app: XCUIApplication) {
+        let run = scrollTo(app, "Tighten the property chip spacing")
+        XCTAssertTrue(run.waitForExistence(timeout: 10))
+        snapshot(app, named: "02b-issue-runs")
+        run.tap()
+        XCTAssertTrue(find(app, "swift test --parallel").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Stop Run"].exists)
+        snapshot(app, named: "02c-run-transcript")
+        find(app, "swift test --parallel").tap()
+        XCTAssertTrue(find(app, "passed after").waitForExistence(timeout: 5))
+        snapshot(app, named: "02d-run-tool-call")
+        goBack(app)
+    }
+
+    /// In a conversation where the agent is working: Stop in place of Send,
+    /// the live run, the steer hint once there is a draft; then an idle
+    /// conversation with quick-action chips.
+    @MainActor
+    private func visitChatComposerStates(_ app: XCUIApplication) {
+        XCTAssertTrue(app.buttons["Stop"].waitForExistence(timeout: 10))
+        XCTAssertTrue(find(app, "Then sketch the inspector panel").exists)
+        snapshot(app, named: "07-conversation")
+
+        find(app, "View live run").tap()
+        XCTAssertTrue(find(app, "swift test --parallel").waitForExistence(timeout: 10))
+        snapshot(app, named: "07b-chat-live-run")
+        goBack(app)
+
+        let composer = app.descendants(matching: .any).matching(identifier: "chat-composer").firstMatch
+        XCTAssertTrue(composer.waitForExistence(timeout: 10))
+        composer.tap()
+        composer.typeText("Also cover the iPad sidebar")
+        XCTAssertTrue(find(app, "Add to current run").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Send"].exists)
+        snapshot(app, named: "07c-composer-steer")
+        goBack(app)
+
+        find(app, "Review checklist").tap()
+        XCTAssertTrue(find(app, "Apply the naming fixes").waitForExistence(timeout: 10))
+        snapshot(app, named: "07d-quick-actions")
+        goBack(app)
+    }
+
+    /// Team → agent profile → Message opens a new conversation.
+    @MainActor
+    private func visitAgentProfile(_ app: XCUIApplication) {
+        find(app, "Coding Agent").tap()
+        let message = app.buttons["Message"]
+        XCTAssertTrue(message.waitForExistence(timeout: 10))
+        snapshot(app, named: "08b-agent")
+        message.tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "chat-composer").firstMatch.waitForExistence(timeout: 10))
+        snapshot(app, named: "08c-new-chat")
+        goBack(app)
+        goBack(app)
     }
 
     /// Taps the navigation bar's back button. Matches UIKit's identifier first,
