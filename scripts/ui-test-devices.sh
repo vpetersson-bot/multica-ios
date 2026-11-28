@@ -8,7 +8,8 @@
 # The README screenshots (ReadmeScreenshotTests) are only taken on the classes
 # in README_CLASSES; scripts/update-screenshots.sh picks them up from there.
 # Exits non-zero if any device fails; classes the runner can't provide are
-# reported and skipped. Pass "iphone" or "ipad" to run only that family.
+# reported and skipped. Pass "iphone" or "ipad" to run only that family, and
+# set UI_TEST_CLASSES (comma-separated labels) to run only those classes.
 set -uo pipefail
 mkdir -p results screenshots
 
@@ -46,6 +47,9 @@ summary="| Class | Device | Result |\n| --- | --- | --- |\n"
 for entry in "${CLASSES[@]}"; do
   label=${entry%%|*}
   pattern=${entry#*|}
+  if [[ -n "${UI_TEST_CLASSES:-}" && ",${UI_TEST_CLASSES}," != *",$label,"* ]]; then
+    continue
+  fi
   if [[ -n "$family" && "$label" != "$family"* ]]; then
     continue
   fi
