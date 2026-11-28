@@ -37,6 +37,25 @@ final class DemoTourTests: XCTestCase {
         snapshot(app, named: "04b-working")
         goBackIfStacked(app)
 
+        // A saved view (pinned too), opened as a board, then its filters.
+        find(app, "Urgent bugs").tap()
+        XCTAssertTrue(find(app, "Realtime reconnect drops events").waitForExistence(timeout: 10))
+        snapshot(app, named: "04c-saved-view-board")
+        app.buttons["Filter"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Filters"].waitForExistence(timeout: 5))
+        snapshot(app, named: "04d-filters")
+        app.navigationBars["Filters"].buttons["Done"].tap()
+        goBackIfStacked(app)
+
+        app.buttons["Search"].firstMatch.tap()
+        let searchField = app.searchFields.matching(NSPredicate(format: "placeholderValue == %@", "Issues and projects")).firstMatch
+        XCTAssertTrue(searchField.waitForExistence(timeout: 5))
+        searchField.tap()
+        searchField.typeText("Realtime")
+        XCTAssertTrue(find(app, "Realtime reconnect drops events").waitForExistence(timeout: 10))
+        snapshot(app, named: "04e-search")
+        app.navigationBars["Search"].buttons["Done"].tap()
+
         scrollTo(app, "Mobile launch").tap()
         XCTAssertTrue(find(app, "of 7 issues done").waitForExistence(timeout: 10))
         snapshot(app, named: "05-project")

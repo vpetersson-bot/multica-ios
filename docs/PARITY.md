@@ -44,9 +44,10 @@
 | Attachments upload (camera, photos, files) | ✅ |
 | Delete issue, subscribe/unsubscribe, issue reactions | ✅ |
 | Agent run transcripts and live task progress, cancel a run | ✅ |
-| All-issues view, saved views, filters, sort, board layout | ⬜ |
-| Search (issues, projects) | ⬜ |
-| Pins | ⬜ |
+| All-issues view, saved views, filters, sort, board layout, per-column paging (server-evaluated, as on the web) | ✅ |
+| Saved-view advanced and custom-property conditions (kept on save, not yet applied) | ⬜ |
+| Search (issues, projects), recent searches | ✅ |
+| Pins (issues, projects, views), reorder | ✅ |
 | Custom properties | ✅ |
 
 ## Chat
