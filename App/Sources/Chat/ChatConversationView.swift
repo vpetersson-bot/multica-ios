@@ -1,13 +1,18 @@
 import MulticaKit
 import SwiftUI
+import UIKit
 
 struct ChatConversationView: View {
     @Environment(WorkspaceSession.self) private var session
     @Environment(WorkspaceDirectory.self) private var directory
     @State private var store: ChatConversationStore?
     @State private var draft = ""
+    @State private var runTask: AgentTask?
     @FocusState private var inputFocused: Bool
     let chat: ChatSession
+
+    /// The list's copy stays current with renames, pins and archiving.
+    private var current: ChatSession { session.chats.session(id: chat.id) ?? chat }
 
     var body: some View {
         Group {
@@ -17,9 +22,11 @@ struct ChatConversationView: View {
                 ProgressView()
             }
         }
-        .navigationTitle(chat.title.isEmpty ? (directory.agent(id: chat.agentID)?.name ?? "") : chat.title)
+        .navigationTitle(current.title.isEmpty ? (directory.agent(id: chat.agentID)?.name ?? "") : current.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
+        .chatSessionActions(current, in: session.chats)
+        .navigationDestination(item: $runTask) { RunTranscriptView(task: $0) }
         .task {
             if store == nil { store = ChatConversationStore(api: session.api, session: chat) }
             await store?.refresh()
@@ -34,6 +41,17 @@ struct ChatConversationView: View {
                         ForEach(messages) { message in
                             MessageBubble(message: message, agentID: chat.agentID)
                                 .id(message.id)
+                                .contextMenu {
+                                    Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = message.content }
+                                    if let taskID = message.taskID, message.role == .assistant {
+                                        Button("View Run", systemImage: "list.bullet.rectangle") {
+                                            runTask = AgentTask(
+                                                id: taskID, agentID: chat.agentID,
+                                                status: message.failureReason == nil ? .completed : .failed,
+                                                chatSessionID: chat.id)
+                                        }
+                                    }
+                                }
                         }
                         ForEach(store.pending) { pending in
                             PendingBubble(message: pending) {
@@ -44,9 +62,19 @@ struct ChatConversationView: View {
                             .id(pending.id.uuidString)
                         }
                         if store.isAgentWorking {
-                            TypingIndicator()
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .id("typing")
+                            VStack(alignment: .leading, spacing: 6) {
+                                TypingIndicator()
+                                if let taskID = store.pendingTask.taskID {
+                                    Button("View live run", systemImage: "list.bullet.rectangle") {
+                                        runTask = AgentTask(
+                                            id: taskID, agentID: chat.agentID, status: store.pendingTask.status ?? .running,
+                                            createdAt: store.pendingTask.createdAt, chatSessionID: chat.id)
+                                    }
+                                    .font(.caption)
+                                }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .id("typing")
                         }
                     }
                     .padding()
@@ -62,27 +90,16 @@ struct ChatConversationView: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            HStack(alignment: .bottom, spacing: 8) {
-                TextField("Message", text: $draft, axis: .vertical)
-                    .lineLimit(1...6)
-                    .focused($inputFocused)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                Button {
-                    let text = draft
-                    draft = ""
-                    Task { await store.send(text) }
-                } label: {
-                    Image(systemName: "arrow.up.circle.fill").font(.system(size: 32))
+            VStack(spacing: 8) {
+                if !store.quickActions.isEmpty {
+                    QuickActionChips(actions: store.quickActions) { action in
+                        Task { await store.send(action) }
+                    }
                 }
-                .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                .accessibilityLabel("Send")
+                ChatComposer(store: store, draft: $draft, focused: $inputFocused)
             }
-            .padding(.horizontal)
-            .padding(.vertical, 8)
-            .background(.bar)
         }
+        .errorAlert(Binding(get: { store.mutationError }, set: { if $0 == nil { store.clearError() } }))
         .onRealtimeEvent(session, perform: store.apply, onReconnect: store.refresh)
     }
 }

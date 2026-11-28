@@ -116,10 +116,20 @@ struct IntegrationTests {
         _ = try await api.inbox()
         _ = try await api.inboxUnreadSummary()
         _ = try await api.chatSessions()
+        _ = try await api.chatSessions(status: "all")
         _ = try await api.autopilots()
         _ = try await api.agents()
         _ = try await api.squads()
         _ = try await api.labels()
+    }
+
+    @Test func issueRunsListDecodes() async throws {
+        let workspace = try await Integration.makeWorkspace()
+        let api = await Integration.client(workspaceSlug: workspace.slug)
+        let issue = try await api.createIssue(CreateIssueRequest(title: "Runs"))
+        // No agent has worked on it, so there are no runs, but the route and shape are checked.
+        #expect(try await api.issueTaskRuns(issueID: issue.id).isEmpty)
+        try await api.deleteIssue(id: issue.id)
     }
 
     @Test(.enabled(if: Integration.realtimeEnabled, "Needs URLSession WebSocket support"))

@@ -26,6 +26,13 @@ struct AppHelpersTests {
         #expect(Avatar.color(for: "Ada") == Avatar.color(for: "Ada"))
     }
 
+    @Test func runTimersReadLikeAClock() {
+        let start = Date(timeIntervalSince1970: 0)
+        #expect(TaskStatusLabel.elapsed(from: start, to: start.addingTimeInterval(247)) == "4:07")
+        #expect(TaskStatusLabel.elapsed(from: start, to: start.addingTimeInterval(3729)) == "1:02:09")
+        #expect(TaskStatusLabel.elapsed(from: start, to: start.addingTimeInterval(-5)) == "0:00")
+    }
+
     @Test func mentionLinksRenderAsPlainText() {
         let text = MarkdownText.attributed("Hi [@Ada](mention://member/123) see [docs](https://example.com)")
         let links = text.runs.compactMap(\.link)

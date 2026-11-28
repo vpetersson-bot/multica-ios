@@ -42,7 +42,7 @@
 | Labels (add/remove), sub-issues, stages, blockers editing | ⬜ |
 | Comment edit/delete/resolve, add reactions, mention picker | ⬜ |
 | Attachments upload (camera, photos, files) | ⬜ |
-| Agent run transcripts and live task progress | ⬜ |
+| Agent run transcripts and live task progress, cancel a run | ✅ |
 | All-issues view, saved views, filters, sort, board layout | ⬜ |
 | Search (issues, projects) | ⬜ |
 | Pins | ⬜ |
@@ -54,8 +54,9 @@
 | --- | --- |
 | Session list with unread state, start chat with an agent | ✅ |
 | Conversation, send with pending/retry states, live replies | ✅ |
-| Cancel a running reply, queue vs steer, quick actions, attachments | ⬜ |
-| Archive/pin sessions | ⬜ |
+| Cancel a running reply, queue vs steer, queued follow-ups, quick actions, attachments | ✅ |
+| Pin, rename, archive sessions; archived list | ✅ |
+| New chat from an agent profile | ✅ |
 
 ## Projects
 

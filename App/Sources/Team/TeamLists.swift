@@ -27,7 +27,11 @@ struct AgentsView: View {
 
     var body: some View {
         List(directory.agents.filter { !$0.isArchived }) { agent in
-            AgentRow(agent: agent)
+            NavigationLink {
+                AgentDetailView(agent: agent)
+            } label: {
+                AgentRow(agent: agent)
+            }
         }
         .navigationTitle("Agents")
     }

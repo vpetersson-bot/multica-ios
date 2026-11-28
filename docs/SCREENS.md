@@ -52,7 +52,7 @@ Status: ✅ built · 🟡 partial · ⬜ to do
 | Comments: edit, delete, resolve, reactions | `.contextMenu` on comment; emoji reaction bar | ⬜ |
 | Mentions (@member, @agent) | Inline suggestion list above the keyboard while typing `@` | ⬜ |
 | Attachments | `PhotosPicker`, camera, document picker; Quick Look preview | 🟡 (view only) |
-| Execution log / agent runs and transcripts | "Runs" section; transcript screen with tool calls as collapsible rows, live updates | ⬜ |
+| Execution log / agent runs and transcripts | "Runs" section (active runs with Stop, latest finished, all runs list); transcript screen with tool calls as collapsible rows, live updates | ✅ |
 | Wakeups | Row in issue detail; create sheet | ⬜ |
 | Deliverables preview | Quick Look | ⬜ |
 | New issue | `Form` sheet with pickers; agent-assignment hint | ✅ |
@@ -68,16 +68,16 @@ Status: ✅ built · 🟡 partial · ⬜ to do
 | --- | --- | --- |
 | Session list | List with agent avatar, last message, unread dot, pinned first | ✅ |
 | Conversation | Message bubbles, Markdown, pending/retry, typing indicator, live replies | ✅ |
-| Cancel run, queue vs steer, quick actions | Stop button replaces Send while the agent is working; quick actions as suggestion chips | ⬜ |
-| Attachments in chat | `PhotosPicker` / document picker in the composer | ⬜ |
-| Pin, rename, archive sessions | Swipe actions and `.contextMenu` | ⬜ |
+| Cancel run, queue vs steer, quick actions | Stop button replaces Send while the agent is working; hold Send to add to the current run or start after it; queued follow-ups; quick actions as suggestion chips; live run transcript | ✅ |
+| Attachments in chat | `PhotosPicker` / document picker in the composer | ✅ |
+| Pin, rename, archive sessions | Swipe actions, `.contextMenu` and the conversation menu; archived list | ✅ |
 
 ### Team
 
 | Web screen | iOS design | Status |
 | --- | --- | --- |
 | Agents list (all / mine) | List with availability dot, owner, runtime, last active | 🟡 (read only) |
-| Agent detail: overview, activity, instructions, skills, env, custom args | Detail screen with sections; long text in a dedicated editor screen | ⬜ |
+| Agent detail: overview, activity, instructions, skills, env, custom args | Detail screen with sections; long text in a dedicated editor screen; Message starts a chat | 🟡 (profile and Message only) |
 | New agent (AI-assisted and manual) | Multi-step sheet; manual `Form` | ⬜ |
 | Squads list / detail | List; detail with leader and roster | 🟡 (list only) |
 | Member detail | Profile card with role, projects, recent activity | ⬜ |

@@ -37,6 +37,7 @@
         static let session = StoredSession(server: server, token: "demo", workspaceSlug: "acme")
 
         static func response(method: String, path: String) -> String? {
+            if let response = runsResponse(method: method, path: path) { return response }
             switch (method, path) {
             case ("GET", "/api/me"): return me
             case ("POST", "/api/auth/refresh"): return #"{"renewed":false}"#
@@ -128,7 +129,8 @@
 
         static let chatSessions = #"""
             [{"id":"s1","workspace_id":"ws-1","agent_id":"ag1","title":"Plan the iPad layout","status":"active","has_unread":true,"pinned":true,"last_message":{"content":"Here's a split-view plan with a sidebar for views and projects.","role":"assistant","created_at":"2026-11-28T08:40:00Z"},"created_at":"2026-11-28T08:00:00Z","updated_at":"2026-11-28T08:40:00Z"},
-             {"id":"s2","workspace_id":"ws-1","agent_id":"ag2","title":"Review checklist","status":"active","has_unread":false,"last_message":{"content":"Done. Four notes on naming.","role":"assistant","created_at":"2026-11-27T15:00:00Z"},"created_at":"2026-11-27T14:00:00Z","updated_at":"2026-11-27T15:00:00Z"}]
+             {"id":"s2","workspace_id":"ws-1","agent_id":"ag2","title":"Review checklist","status":"active","has_unread":false,"last_message":{"content":"Done. Four notes on naming.","role":"assistant","created_at":"2026-11-27T15:00:00Z"},"created_at":"2026-11-27T14:00:00Z","updated_at":"2026-11-27T15:00:00Z"},
+             {"id":"s3","workspace_id":"ws-1","agent_id":"ag1","title":"Old release plan","status":"archived","has_unread":false,"created_at":"2026-11-01T09:00:00Z","updated_at":"2026-11-02T09:00:00Z"}]
             """#
 
         static let chatMessages = #"""

@@ -44,6 +44,7 @@ struct IssueDetailView: View {
                     if !issue.blockedBy.isEmpty || !issue.blocking.isEmpty {
                         relations(issue)
                     }
+                    IssueRunsSection(issueID: issueID)
                     Divider()
                     TimelineSection(store: store, replyTo: $replyTo, composerFocused: $composerFocused)
                 }
