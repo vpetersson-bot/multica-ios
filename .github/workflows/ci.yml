@@ -1,0 +1,149 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    container: swift:6.2
+    steps:
+      - uses: actions/checkout@v5
+      - name: swift-format
+        run: swift format lint --strict --recursive Package.swift Sources Tests App/Sources App/Tests App/UITests
+
+  actionlint:
+    name: Lint workflows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: actionlint
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:latest -color
+
+  kit-linux:
+    name: MulticaKit · Linux
+    runs-on: ubuntu-latest
+    container: swift:6.2
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v5
+        with:
+          path: .build
+          key: spm-linux-${{ hashFiles('Package.swift', 'Package.resolved') }}
+      - run: swift build --build-tests -Xswiftc -warnings-as-errors
+      - run: swift test --skip-build --parallel
+
+  selfhosted:
+    name: Self-hosted Multica server
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Start the official self-hosted Multica stack
+        run: |
+          mkdir -p selfhost && cd selfhost
+          base=https://raw.githubusercontent.com/multica-ai/multica/main
+          curl -fsSL "$base/docker-compose.selfhost.yml" -o docker-compose.selfhost.yml
+          curl -fsSL "$base/.env.example" -o .env
+          sed -i "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/; s/^DO_NOT_TRACK=.*/DO_NOT_TRACK=1/" .env
+          docker compose -p multica -f docker-compose.selfhost.yml up -d
+          for _ in $(seq 1 60); do
+            curl -fsS http://localhost:8080/health >/dev/null && curl -fsS http://localhost:3000/api/config >/dev/null && break
+            sleep 5
+          done
+          curl -fsS http://localhost:8080/api/config | jq '{daemon_setup_target, allow_signup, server_version}'
+      - name: Sign in
+        run: echo "MULTICA_INTEGRATION_TOKEN=$(scripts/selfhosted-token.sh http://localhost:8080 ci@example.com multica-backend-1)" >> "$GITHUB_ENV"
+      # The swift:6.2 image is Ubuntu 24.04, whose libcurl has no ws/wss, so the
+      # WebSocket test is skipped there (see IntegrationTests.swift).
+      - name: Integration tests via the API origin
+        run: |
+          docker run --rm --network host -v "$PWD:/src" -w /src \
+            -e MULTICA_INTEGRATION_URL=http://localhost:8080 -e MULTICA_INTEGRATION_TOKEN -e MULTICA_INTEGRATION_REALTIME=0 \
+            swift:6.2 swift test --filter "IntegrationTests|SelfHostedAddressTests"
+      - name: Integration tests via the web origin
+        run: |
+          docker run --rm --network host -v "$PWD:/src" -w /src \
+            -e MULTICA_INTEGRATION_URL=http://localhost:3000 -e MULTICA_INTEGRATION_TOKEN -e MULTICA_INTEGRATION_REALTIME=0 \
+            swift:6.2 swift test --filter "IntegrationTests|SelfHostedAddressTests"
+      - name: Backend logs
+        if: failure()
+        run: docker compose -p multica -f selfhost/docker-compose.selfhost.yml logs --tail 200 backend
+
+  kit-macos:
+    name: MulticaKit · macOS
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Select latest Xcode
+        run: sudo xcode-select -s "$(find /Applications -maxdepth 1 -name 'Xcode_*.app' | sort -V | tail -1)"
+      - run: swift test --enable-code-coverage
+
+  ios:
+    name: iOS app · ${{ matrix.family }}
+    runs-on: macos-15
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [iphone, ipad]
+    steps:
+      - uses: actions/checkout@v5
+      - name: Select latest Xcode
+        run: sudo xcode-select -s "$(find /Applications -maxdepth 1 -name 'Xcode_*.app' | sort -V | tail -1)"
+      - name: Install tools
+        run: brew install xcodegen xcbeautify
+      - name: Generate project
+        run: xcodegen generate --spec App/project.yml
+      - name: Build for testing
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing \
+            -project App/Multica.xcodeproj \
+            -scheme Multica \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee xcodebuild.log | xcbeautify --renderer github-actions
+      - name: Show compiler errors
+        if: failure()
+        run: |
+          grep -E "(error|warning): " xcodebuild.log | sort -u | head -100 || true
+      - name: Unit tests
+        if: matrix.family == 'iphone'
+        run: |
+          set -o pipefail
+          udid=$(xcrun simctl list devices available --json \
+            | jq -r '[.devices | to_entries[] | select(.key | test("iOS")) | .value[] | select(.name | test("^iPhone"))] | last | .udid')
+          xcodebuild test-without-building \
+            -project App/Multica.xcodeproj -scheme Multica -derivedDataPath build \
+            -destination "id=$udid" -only-testing:MulticaTests \
+            2>&1 | xcbeautify --renderer github-actions
+      - name: UI tests on every supported ${{ matrix.family }} screen class
+        run: scripts/ui-test-devices.sh ${{ matrix.family }}
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: screenshots-${{ matrix.family }}
+          path: screenshots
+          if-no-files-found: ignore
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: TestResults-${{ matrix.family }}
+          path: |
+            results
+            xcodebuild.log

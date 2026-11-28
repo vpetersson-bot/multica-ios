@@ -1,0 +1,77 @@
+# Feature parity with the Multica web app
+
+✅ done · 🟡 partial · ⬜ not started
+
+## Foundation
+
+| Area | Status | Notes |
+| --- | --- | --- |
+| Email + one-time-code sign-in | ✅ | Code autofill |
+| Self-hosted servers: web or API origin, server check, remembered address, local HTTP, relative upload URLs | ✅ | Integration-tested in CI against the official Docker stack |
+| Session restore, Keychain storage, server-driven renewal | ✅ | |
+| Global 401 → sign-out | ✅ | |
+| Workspace list, picker, switcher | ✅ | |
+| Tabs: Inbox · Work · Chat · Team · Auto, Settings from the account menu, iPad sidebar | ✅ | |
+| Realtime WebSocket (auth frame, heartbeat, jittered reconnect, refetch on reconnect) | ✅ | |
+| Pause socket in background, resume in foreground | ✅ | |
+| Google sign-in | ⬜ | |
+| Push notifications (APNs) | ⬜ | Needs server-side push-token registration |
+| Localization (string catalog, zh-Hans) | ⬜ | |
+| Universal links / deep links to issues | ⬜ | |
+
+## Inbox
+
+| Feature | Status |
+| --- | --- |
+| List, unread dot, server unread badge | ✅ |
+| Mark read (optimistic, with rollback), swipe to archive (tap to confirm) | ✅ |
+| Mark all read, archive all read, unread-only filter | ✅ |
+| Snooze, archived view and facets | ⬜ |
+
+## Issues
+
+| Feature | Status |
+| --- | --- |
+| Work views: all issues, my work, working, subscribed, grouped by status; iPad list/detail split | ✅ |
+| Issue detail: title, Markdown description, blockers | ✅ |
+| Change status, priority, assignee (members, agents, squads), project, due date | ✅ |
+| Timeline: activity, threaded comments, reactions, attachments | ✅ |
+| Post comments and replies | ✅ |
+| Create issue | ✅ |
+| Edit title and description | ⬜ |
+| Labels (add/remove), sub-issues, stages, blockers editing | ⬜ |
+| Comment edit/delete/resolve, add reactions, mention picker | ⬜ |
+| Attachments upload (camera, photos, files) | ⬜ |
+| Agent run transcripts and live task progress | ⬜ |
+| All-issues view, saved views, filters, sort, board layout | ⬜ |
+| Search (issues, projects) | ⬜ |
+| Pins | ⬜ |
+| Custom properties | ⬜ |
+
+## Chat
+
+| Feature | Status |
+| --- | --- |
+| Session list with unread state, start chat with an agent | ✅ |
+| Conversation, send with pending/retry states, live replies | ✅ |
+| Cancel a running reply, queue vs steer, quick actions, attachments | ⬜ |
+| Archive/pin sessions | ⬜ |
+
+## Projects
+
+| Feature | Status |
+| --- | --- |
+| List with progress, project issues | ✅ |
+| Create/edit project, resources, members, progress charts, activity | ⬜ |
+
+## Workspace administration
+
+| Feature | Status |
+| --- | --- |
+| Team tab: agents, squads, members (read-only) | 🟡 |
+| Autopilots: list, pause/resume, run now | 🟡 |
+| Profile editing, notification preferences | ⬜ |
+| Agents: create/edit, instructions, skills, env, runtime binding | ⬜ |
+| Runtimes, skills, autopilots, squads, labels, statuses, workflows | ⬜ |
+| Invitations, API tokens, billing | ⬜ |
+| Docs (knowledge base) | ⬜ |

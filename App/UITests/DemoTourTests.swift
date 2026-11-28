@@ -1,0 +1,141 @@
+import XCTest
+
+/// Walks the signed-in app against canned demo data (`-ui-demo`) and keeps a
+/// screenshot of every main screen. CI uploads them as the `screenshots` artifact.
+final class DemoTourTests: XCTestCase {
+    override func setUp() {
+        // Keep going after a miss so one broken screen doesn't hide the rest.
+        continueAfterFailure = true
+    }
+
+    @MainActor
+    func testTourOfMainScreens() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-demo"]
+        app.launch()
+
+        XCTAssertTrue(find(app, "Inbox swipe actions feel sluggish").waitForExistence(timeout: 15))
+        snapshot(app, named: "01-inbox")
+
+        find(app, "Design the issue detail screen").tap()
+        XCTAssertTrue(app.navigationBars["ACME-3"].waitForExistence(timeout: 10))
+        snapshot(app, named: "02-issue-detail")
+        goBack(app)
+
+        tapTab(app, "Work")
+        XCTAssertTrue(find(app, "All Issues").waitForExistence(timeout: 10))
+        snapshot(app, named: "03-work")
+
+        find(app, "All Issues").tap()
+        XCTAssertTrue(find(app, "Realtime reconnect drops events").waitForExistence(timeout: 10))
+        snapshot(app, named: "04-all-issues")
+        goBackIfStacked(app)
+
+        find(app, "Working").tap()
+        XCTAssertTrue(find(app, "Inbox swipe actions feel sluggish").waitForExistence(timeout: 10))
+        snapshot(app, named: "04b-working")
+        goBackIfStacked(app)
+
+        scrollTo(app, "Mobile launch").tap()
+        snapshot(app, named: "05-project")
+        goBackIfStacked(app)
+
+        tapTab(app, "Chat")
+        XCTAssertTrue(find(app, "Plan the iPad layout").waitForExistence(timeout: 10))
+        snapshot(app, named: "06-chat")
+        find(app, "Plan the iPad layout").tap()
+        XCTAssertTrue(find(app, "How should the iPad layout work?").waitForExistence(timeout: 10))
+        snapshot(app, named: "07-conversation")
+        goBack(app)
+
+        tapTab(app, "Team")
+        XCTAssertTrue(find(app, "Coding Agent").waitForExistence(timeout: 10))
+        snapshot(app, named: "08-team")
+
+        tapTab(app, "Auto")
+        XCTAssertTrue(find(app, "Nightly triage").waitForExistence(timeout: 10))
+        snapshot(app, named: "09-autopilots")
+
+        app.buttons["Account"].firstMatch.tap()
+        app.buttons["Settings"].firstMatch.tap()
+        XCTAssertTrue(find(app, "dana@example.com").waitForExistence(timeout: 10))
+        snapshot(app, named: "10-settings")
+    }
+
+    @MainActor
+    func testLandscape() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-demo"]
+        app.launch()
+
+        XCTAssertTrue(find(app, "Inbox swipe actions feel sluggish").waitForExistence(timeout: 15))
+        snapshot(app, named: "landscape-01-inbox")
+
+        find(app, "Design the issue detail screen").tap()
+        XCTAssertTrue(app.navigationBars["ACME-3"].waitForExistence(timeout: 10))
+        snapshot(app, named: "landscape-02-issue-detail")
+        goBack(app)
+
+        tapTab(app, "Work")
+        find(app, "All Issues").tap()
+        XCTAssertTrue(find(app, "Realtime reconnect drops events").waitForExistence(timeout: 10))
+        snapshot(app, named: "landscape-03-all-issues")
+    }
+
+    /// Taps the navigation bar's back button. Matches UIKit's identifier first,
+    /// then falls back to the leading bar button that isn't the account menu.
+    @MainActor
+    private func goBack(_ app: XCUIApplication) {
+        let back = app.navigationBars.buttons["BackButton"]
+        if back.exists {
+            back.tap()
+            return
+        }
+        let candidates = app.navigationBars.buttons.matching(NSPredicate(format: "label != 'Account'"))
+        if candidates.count > 0 { candidates.element(boundBy: 0).tap() }
+    }
+
+    /// Work is a split view: on iPhone the detail column is pushed and has a
+    /// back button; on iPad the sidebar stays on screen and there is nothing to pop.
+    @MainActor
+    private func goBackIfStacked(_ app: XCUIApplication) {
+        let back = app.navigationBars.buttons["BackButton"]
+        if back.waitForExistence(timeout: 2) { back.tap() }
+    }
+
+    /// Scrolls until an element below the fold is on screen; lists only
+    /// expose rows that are rendered, which matters on small iPhones.
+    @MainActor
+    private func scrollTo(_ app: XCUIApplication, _ text: String) -> XCUIElement {
+        let element = find(app, text)
+        var attempts = 0
+        while !element.isHittable && attempts < 6 {
+            app.swipeUp()
+            attempts += 1
+        }
+        return element
+    }
+
+    /// Matches any element whose label contains `text`; rows combine their
+    /// children into one accessibility element, so exact text lookups miss.
+    @MainActor
+    private func find(_ app: XCUIApplication, _ text: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    @MainActor
+    private func tapTab(_ app: XCUIApplication, _ name: String) {
+        // iPhone shows a tab bar; iPad shows the same tabs as sidebar cells.
+        let tab = app.tabBars.buttons[name]
+        let sidebarItem = app.cells[name]
+        if tab.waitForExistence(timeout: 3) {
+            tab.tap()
+        } else if sidebarItem.exists {
+            sidebarItem.tap()
+        } else {
+            app.buttons[name].firstMatch.tap()
+        }
+    }
+}
