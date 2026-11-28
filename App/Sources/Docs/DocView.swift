@@ -27,7 +27,7 @@ struct DocView: View {
                 ProgressView()
             }
         }
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .task {
             if store == nil {
                 let tree = tree

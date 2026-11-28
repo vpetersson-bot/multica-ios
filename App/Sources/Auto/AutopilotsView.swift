@@ -22,7 +22,7 @@ struct AutopilotsView: View {
             }
             .navigationTitle("Autopilots")
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { AccountButton() }
+                ToolbarItem(placement: .leadingBar) { AccountButton() }
                 ToolbarItem(placement: .primaryAction) {
                     Button("New Autopilot", systemImage: "plus") { showNew = true }
                         .disabled(store == nil)

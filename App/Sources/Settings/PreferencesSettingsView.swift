@@ -43,11 +43,19 @@ struct PreferencesSettingsView: View {
                         Text(language.name).tag(language.id)
                     }
                 }
-                if let url = URL(string: UIApplication.openSettingsURLString) {
-                    Link("App Language in iOS Settings", destination: url)
+                if let url = SystemSettings.appLanguage {
+                    #if os(iOS)
+                        Link("App Language in iOS Settings", destination: url)
+                    #else
+                        Link("App Language in System Settings", destination: url)
+                    #endif
                 }
             } footer: {
-                Text("Used for emails and the web app. This app follows the language you set for it in iOS Settings.")
+                #if os(iOS)
+                    Text("Used for emails and the web app. This app follows the language you set for it in iOS Settings.")
+                #else
+                    Text("Used for emails and the web app. This app follows the language you set for it in System Settings.")
+                #endif
             }
 
             Section {
@@ -113,9 +121,9 @@ private struct TimeZonePicker: View {
                 }
                 .tint(.primary)
             }
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always))
+            .alwaysSearchable(text: $query)
             .navigationTitle("Time Zone")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             }
@@ -214,19 +222,34 @@ struct KeyboardShortcutsView: View {
     }
 }
 
-/// Dictation on iOS comes from the system keyboard, so there is nothing to
+/// Dictation comes from the system, on iOS and macOS, so there is nothing to
 /// download or configure here, unlike the desktop app's local models.
 struct VoiceInputSettingsView: View {
     var body: some View {
         Form {
-            Section {
-                Label("Tap the microphone on the keyboard to dictate into any text field, including comments and chat.", systemImage: "mic")
-            } footer: {
-                Text("Turn dictation on or off, and choose its languages, in iOS Settings › General › Keyboard.")
-            }
-            if let url = URL(string: UIApplication.openSettingsURLString) {
-                Section { Link("Open iOS Settings", destination: url) }
-            }
+            #if os(iOS)
+                Section {
+                    Label(
+                        "Tap the microphone on the keyboard to dictate into any text field, including comments and chat.",
+                        systemImage: "mic")
+                } footer: {
+                    Text("Turn dictation on or off, and choose its languages, in iOS Settings › General › Keyboard.")
+                }
+                if let url = SystemSettings.dictation {
+                    Section { Link("Open iOS Settings", destination: url) }
+                }
+            #else
+                Section {
+                    Label(
+                        "Press the Dictation key, or Fn twice, to dictate into any text field, including comments and chat.",
+                        systemImage: "mic")
+                } footer: {
+                    Text("Turn dictation on or off, and choose its languages, in System Settings › Keyboard.")
+                }
+                if let url = SystemSettings.dictation {
+                    Section { Link("Open System Settings", destination: url) }
+                }
+            #endif
         }
         .navigationTitle("Voice Input")
     }

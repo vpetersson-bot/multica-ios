@@ -65,7 +65,7 @@ struct AddResourceView: View {
                 }
             }
             .navigationTitle("Add Resource")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -87,12 +87,12 @@ struct AddResourceView: View {
     private var repositoryFields: some View {
         Section {
             TextField("https://github.com/org/repo", text: $url)
-                .keyboardType(.URL)
-                .textContentType(.URL)
-                .textInputAutocapitalization(.never)
+                .entryKeyboard(.url)
+                .entryContent(.url)
+                .textCapitalization(.never)
                 .autocorrectionDisabled()
             TextField("Starting branch (optional)", text: $branch)
-                .textInputAutocapitalization(.never)
+                .textCapitalization(.never)
                 .autocorrectionDisabled()
         } footer: {
             if let repositoryProblem {
@@ -126,7 +126,7 @@ struct AddResourceView: View {
                 }
             }
             TextField("/Users/you/src/project", text: $path)
-                .textInputAutocapitalization(.never)
+                .textCapitalization(.never)
                 .autocorrectionDisabled()
                 .font(.body.monospaced())
             TextField("Name (optional)", text: $label)

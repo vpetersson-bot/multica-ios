@@ -55,9 +55,9 @@ struct MemberDetailView: View {
                 }
             }
         }
-        .listStyle(.insetGrouped)
+        .groupedListStyle()
         .navigationTitle(member.name)
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .task {
             if issues == nil {
                 var query = IssueQuery()

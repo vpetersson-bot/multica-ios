@@ -200,7 +200,7 @@ private struct QuickActionEditorSheet: View {
                 }
             }
             .navigationTitle(original == nil ? "New Quick Action" : "Edit Quick Action")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {

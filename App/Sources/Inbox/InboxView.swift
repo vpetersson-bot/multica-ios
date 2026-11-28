@@ -61,10 +61,10 @@ struct InboxView: View {
         }
         .navigationTitle("Inbox")
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
+            ToolbarItem(placement: .leadingBar) {
                 AccountButton()
             }
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItem(placement: .trailingBar) {
                 Menu {
                     Toggle("Unread Only", systemImage: "line.3.horizontal.decrease", isOn: $inbox.showUnreadOnly)
                     Divider()

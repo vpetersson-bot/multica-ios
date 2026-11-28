@@ -33,9 +33,9 @@ struct LabelPickerSheet: View {
                     .accessibilityAddTraits(selected.contains(where: { $0.id == label.id }) ? .isSelected : [])
                 }
             }
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search labels")
+            .alwaysSearchable(text: $query, prompt: Text("Search labels"))
             .navigationTitle("Labels")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
             }
@@ -80,10 +80,10 @@ struct IssuePickerSheet: View {
                     ContentUnavailableView.search(text: search.query)
                 }
             }
-            .searchable(text: $search.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Title or identifier")
+            .alwaysSearchable(text: $search.query, prompt: Text("Title or identifier"))
             .task(id: search.query) { await search.search() }
             .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             }
@@ -110,7 +110,7 @@ struct DatePickerSheet: View {
                 .datePickerStyle(.graphical)
                 .padding()
                 .navigationTitle(title)
-                .navigationBarTitleDisplayMode(.inline)
+                .inlineNavigationTitle()
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                     ToolbarItem(placement: .confirmationAction) {
@@ -119,7 +119,7 @@ struct DatePickerSheet: View {
                             dismiss()
                         }
                     }
-                    ToolbarItem(placement: .bottomBar) {
+                    ToolbarItem(placement: .bottomToolbar) {
                         Button("Clear", role: .destructive) {
                             onSave(nil)
                             dismiss()

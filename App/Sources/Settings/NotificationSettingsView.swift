@@ -129,13 +129,23 @@ struct NotificationSettingsView: View {
     @ViewBuilder
     private var deviceRow: some View {
         switch authorization {
-        case .authorized, .provisional, .ephemeral:
-            Label("Notifications are allowed", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+        #if os(iOS)
+            case .authorized, .provisional, .ephemeral:
+                Label("Notifications are allowed", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+        #else
+            // macOS has no ephemeral (App Clip) authorisation.
+            case .authorized, .provisional:
+                Label("Notifications are allowed", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+        #endif
         case .denied:
             VStack(alignment: .leading, spacing: 6) {
                 Label("Notifications are off for Multica", systemImage: "bell.slash")
-                if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
-                    Link("Turn On in iOS Settings", destination: url)
+                if let url = SystemSettings.notifications {
+                    #if os(iOS)
+                        Link("Turn On in iOS Settings", destination: url)
+                    #else
+                        Link("Turn On in System Settings", destination: url)
+                    #endif
                 }
             }
         default:

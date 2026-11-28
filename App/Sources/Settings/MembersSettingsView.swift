@@ -245,9 +245,9 @@ private struct InviteMemberSheet: View {
             Form {
                 Section {
                     TextField("name@example.com", text: $email)
-                        .keyboardType(.emailAddress)
-                        .textContentType(.emailAddress)
-                        .textInputAutocapitalization(.never)
+                        .entryKeyboard(.email)
+                        .entryContent(.email)
+                        .textCapitalization(.never)
                         .autocorrectionDisabled()
                     Picker("Role", selection: $role) {
                         Text("Member").tag(MemberRole.member)
@@ -272,7 +272,7 @@ private struct InviteMemberSheet: View {
                 }
             }
             .navigationTitle("Invite")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -326,7 +326,7 @@ private struct NewShareLinkSheet: View {
                 }
             }
             .navigationTitle("Invite Link")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 if created == nil {
                     ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }

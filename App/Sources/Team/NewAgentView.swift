@@ -36,7 +36,7 @@ struct NewAgentView: View {
                 }
             }
             .navigationTitle(flow == .manual ? "New Agent" : "Create with AI")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             }
@@ -313,7 +313,7 @@ struct AgentDraftReview: View {
             }
         }
         .navigationTitle("Review Agent")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Create") {

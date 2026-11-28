@@ -93,7 +93,7 @@ struct NewIssueView: View {
                 }
             }
             .navigationTitle("New Issue")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {

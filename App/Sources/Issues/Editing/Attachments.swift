@@ -3,8 +3,11 @@ import MulticaKit
 import PhotosUI
 import QuickLook
 import SwiftUI
-import UIKit
 import UniformTypeIdentifiers
+
+#if os(iOS)
+    import UIKit
+#endif
 
 /// A file the user picked, ready to upload.
 struct PickedFile: Sendable {
@@ -26,9 +29,11 @@ struct AttachmentMenu: View {
     var body: some View {
         Menu {
             Button("Photo Library", systemImage: "photo.on.rectangle") { showPhotos = true }
-            if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                Button("Take Photo", systemImage: "camera") { showCamera = true }
-            }
+            #if os(iOS)
+                if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                    Button("Take Photo", systemImage: "camera") { showCamera = true }
+                }
+            #endif
             Button("Choose File", systemImage: "folder") { showFiles = true }
         } label: {
             if isLoading {
@@ -44,13 +49,15 @@ struct AttachmentMenu: View {
             photoItem = nil
             Task { await load(item) }
         }
-        .fullScreenCover(isPresented: $showCamera) {
-            CameraPicker { image in
-                guard let data = image.jpegData(compressionQuality: 0.85) else { return }
-                Task { await deliver(PickedFile(data: data, filename: "Photo.jpg", contentType: "image/jpeg")) }
+        #if os(iOS)
+            .fullScreenCover(isPresented: $showCamera) {
+                CameraPicker { image in
+                    guard let data = image.jpegData(compressionQuality: 0.85) else { return }
+                    Task { await deliver(PickedFile(data: data, filename: "Photo.jpg", contentType: "image/jpeg")) }
+                }
+                .ignoresSafeArea()
             }
-            .ignoresSafeArea()
-        }
+        #endif
         .fileImporter(isPresented: $showFiles, allowedContentTypes: [.item]) { result in
             guard case .success(let url) = result else { return }
             Task { await importFile(url) }
@@ -80,38 +87,6 @@ struct AttachmentMenu: View {
         isLoading = true
         defer { isLoading = false }
         await onPick(file)
-    }
-}
-
-/// The system camera, for "Take Photo".
-struct CameraPicker: UIViewControllerRepresentable {
-    let onCapture: @MainActor (UIImage) -> Void
-    @Environment(\.dismiss) private var dismiss
-
-    func makeUIViewController(context: Context) -> UIImagePickerController {
-        let picker = UIImagePickerController()
-        picker.sourceType = .camera
-        picker.delegate = context.coordinator
-        return picker
-    }
-
-    func updateUIViewController(_ controller: UIImagePickerController, context: Context) {}
-
-    func makeCoordinator() -> Coordinator { Coordinator(self) }
-
-    @MainActor
-    final class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
-        let parent: CameraPicker
-        init(_ parent: CameraPicker) { self.parent = parent }
-
-        func imagePickerController(
-            _ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]
-        ) {
-            if let image = info[.originalImage] as? UIImage { parent.onCapture(image) }
-            parent.dismiss()
-        }
-
-        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { parent.dismiss() }
     }
 }
 
@@ -218,7 +193,7 @@ extension PickedFile {
         if data.starts(with: Array("GIF8".utf8)) {
             return PickedFile(data: data, filename: "Pasted image.gif", contentType: "image/gif")
         }
-        guard let jpeg = UIImage(data: data)?.jpegData(compressionQuality: 0.85) else { return nil }
+        guard let jpeg = ImageData.jpeg(data) else { return nil }
         return PickedFile(data: jpeg, filename: "Pasted image.jpg", contentType: "image/jpeg")
     }
 }
@@ -228,7 +203,7 @@ extension PickedFile {
 /// which reads the clipboard without a permission prompt.
 struct PasteImageBar: View {
     let onPaste: @MainActor (PickedFile) async -> Void
-    @State private var hasImage = UIPasteboard.general.hasImages
+    @State private var hasImage = Clipboard.hasImage
 
     var body: some View {
         Group {
@@ -251,12 +226,13 @@ struct PasteImageBar: View {
                 }
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: UIPasteboard.changedNotification)) { _ in refresh() }
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in refresh() }
+        .onReceive(Publishers.MergeMany(Clipboard.changeNotifications.map { NotificationCenter.default.publisher(for: $0) })) { _ in
+            refresh()
+        }
         .onAppear(perform: refresh)
     }
 
     private func refresh() {
-        hasImage = UIPasteboard.general.hasImages
+        hasImage = Clipboard.hasImage
     }
 }

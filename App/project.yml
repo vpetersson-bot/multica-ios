@@ -3,6 +3,7 @@ options:
   bundleIdPrefix: com.vpetersson
   deploymentTarget:
     iOS: "18.0"
+    macOS: "15.0"
   createIntermediateGroups: true
   developmentLanguage: en
 settings:
@@ -20,16 +21,21 @@ packages:
   MulticaKit:
     path: ..
 targets:
+  # One multiplatform target: the same sources build the iOS app and the
+  # native macOS app (not Mac Catalyst). Platform differences live behind
+  # `#if os(...)` seams, mostly in Sources/Platform.
   Multica:
     type: application
-    platform: iOS
+    supportedDestinations: [iOS, macOS]
     sources:
       - path: Sources
       - path: Shared
       - path: Resources
     dependencies:
       - package: MulticaKit
+      # Widgets are an iOS app extension; the Mac app doesn't embed them.
       - target: MulticaWidgets
+        destinationFilters: [iOS]
     entitlements:
       path: Multica.entitlements
       properties:
@@ -63,6 +69,7 @@ targets:
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         ITSAppUsesNonExemptEncryption: false
+        LSApplicationCategoryType: public.app-category.productivity
         # Self-hosted servers on the local network often use plain HTTP.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
@@ -75,6 +82,9 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         CODE_SIGN_STYLE: Automatic
+        # The Mac app is sandboxed, with network access and user-chosen files.
+        CODE_SIGN_ENTITLEMENTS[sdk=macosx*]: Multica-macOS.entitlements
+        LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]: $(inherited) @executable_path/../Frameworks
   MulticaWidgets:
     type: app-extension
     platform: iOS
@@ -108,7 +118,7 @@ targets:
         SKIP_INSTALL: YES
   MulticaTests:
     type: bundle.unit-test
-    platform: iOS
+    supportedDestinations: [iOS, macOS]
     sources:
       - path: Tests
     dependencies:
@@ -117,6 +127,11 @@ targets:
       base:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).tests
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Multica.app/Multica
+        TEST_HOST[sdk=macosx*]: $(BUILT_PRODUCTS_DIR)/Multica.app/Contents/MacOS/Multica
+        BUNDLE_LOADER: $(TEST_HOST)
+        LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]: $(inherited) @loader_path/../Frameworks
+  # The UI tour drives the iPhone and iPad layouts; the Mac gets its own.
   MulticaUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -130,6 +145,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).uitests
         TEST_TARGET_NAME: Multica
 schemes:
+  # Builds and tests on iOS; pick "My Mac" to run the Mac app.
   Multica:
     build:
       targets:
@@ -139,3 +155,14 @@ schemes:
       targets:
         - MulticaTests
         - MulticaUITests
+  # The Mac app and its unit tests. The UI tour is iOS-only for now.
+  MulticaMac:
+    build:
+      targets:
+        Multica: all
+    run:
+      config: Debug
+    test:
+      gatherCoverageData: true
+      targets:
+        - MulticaTests

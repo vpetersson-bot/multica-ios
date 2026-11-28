@@ -57,7 +57,7 @@ struct ProfileSettingsView: View {
 
             Section {
                 TextField("Name", text: $name)
-                    .textContentType(.name)
+                    .entryContent(.name)
                     .focused($focused)
             } header: {
                 Text("Name")
@@ -129,8 +129,8 @@ struct ProfileSettingsView: View {
             isUploading = false
             photo = nil
         }
-        guard let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data),
-            let jpeg = image.squareThumbnail(side: 512).jpegData(compressionQuality: 0.85)
+        guard let data = try? await item.loadTransferable(type: Data.self),
+            let jpeg = ImageData.squareJPEG(data, side: 512)
         else {
             errorMessage = String(localized: "Choose an image.")
             return
@@ -140,24 +140,6 @@ struct ProfileSettingsView: View {
             model.didUpdateUser(user)
         } catch {
             errorMessage = error.userMessage
-        }
-    }
-}
-
-extension UIImage {
-    /// The centre square, scaled to `side` points at scale 1.
-    func squareThumbnail(side: CGFloat) -> UIImage {
-        let length = min(size.width, size.height)
-        let scale = side / max(length, 1)
-        let drawSize = CGSize(width: size.width * scale, height: size.height * scale)
-        let origin = CGPoint(x: (side - drawSize.width) / 2, y: (side - drawSize.height) / 2)
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        format.opaque = true
-        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { context in
-            UIColor.white.setFill()
-            context.fill(CGRect(x: 0, y: 0, width: side, height: side))
-            draw(in: CGRect(origin: origin, size: drawSize))
         }
     }
 }

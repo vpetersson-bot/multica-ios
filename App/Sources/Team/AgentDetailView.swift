@@ -28,7 +28,7 @@ struct AgentDetailView: View {
             }
         }
         .navigationTitle(store?.agent.value?.name ?? agent.name)
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .navigationDestination(item: $chat) { ChatConversationView(chat: $0) }
         .navigationDestination(item: $runTask) { RunTranscriptView(task: $0) }
         .errorAlert($errorMessage)
@@ -69,7 +69,7 @@ struct AgentDetailView: View {
                 }
             }
         }
-        .listStyle(.insetGrouped)
+        .groupedListStyle()
         .toolbar {
             if canEdit {
                 ToolbarItem(placement: .primaryAction) {
@@ -386,7 +386,7 @@ struct SkillPicker: View {
         }
         .searchable(text: $query)
         .navigationTitle("Skills")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") {
@@ -453,7 +453,7 @@ struct AgentRuntimePicker: View {
             }
         }
         .navigationTitle("Runtime")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .task {
             if runtimes == nil { runtimes = RuntimesStore(api: session.api) }
             await runtimes?.refresh()
@@ -490,7 +490,7 @@ struct AgentEnvEditor: View {
                         VStack(alignment: .leading, spacing: 4) {
                             TextField("NAME", text: $entry.key)
                                 .font(.body.monospaced())
-                                .textInputAutocapitalization(.characters)
+                                .textCapitalization(.characters)
                                 .autocorrectionDisabled()
                             SecureField("Value", text: $entry.value)
                                 .font(.callout.monospaced())
@@ -509,7 +509,7 @@ struct AgentEnvEditor: View {
             }
         }
         .navigationTitle("Environment")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .toolbar {
             if store.env != nil {
                 ToolbarItem(placement: .confirmationAction) {
@@ -583,12 +583,12 @@ struct AgentProfileForm: View {
                 Section("Run") {
                     TextField("Model (runtime default)", text: $model)
                         .autocorrectionDisabled()
-                        .textInputAutocapitalization(.never)
+                        .textCapitalization(.never)
                     Stepper("Concurrent runs: \(maxConcurrent)", value: $maxConcurrent, in: 1...20)
                 }
             }
             .navigationTitle("Edit Agent")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {

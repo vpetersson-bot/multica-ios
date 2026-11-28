@@ -54,7 +54,7 @@ struct SignInView: View {
                 }
             }
             .navigationTitle("Sign In")
-            .toolbar(.hidden, for: .navigationBar)
+            .hidesNavigationBar()
             .disabled(isWorking)
             .onAppear {
                 focused = .email
@@ -67,9 +67,9 @@ struct SignInView: View {
         Group {
             Section {
                 TextField("you@company.com", text: $email)
-                    .textContentType(.emailAddress)
-                    .keyboardType(.emailAddress)
-                    .textInputAutocapitalization(.never)
+                    .entryContent(.email)
+                    .entryKeyboard(.email)
+                    .textCapitalization(.never)
                     .autocorrectionDisabled()
                     .focused($focused, equals: .email)
                     .submitLabel(.continue)
@@ -83,9 +83,9 @@ struct SignInView: View {
             Section {
                 DisclosureGroup("Self-hosted server", isExpanded: $showServer) {
                     TextField("https://multica.example.com", text: $serverText)
-                        .keyboardType(.URL)
-                        .textContentType(.URL)
-                        .textInputAutocapitalization(.never)
+                        .entryKeyboard(.url)
+                        .entryContent(.url)
+                        .textCapitalization(.never)
                         .autocorrectionDisabled()
                         .focused($focused, equals: .server)
                         .submitLabel(.continue)
@@ -142,8 +142,8 @@ struct SignInView: View {
         Group {
             Section {
                 TextField("123456", text: $code)
-                    .textContentType(.oneTimeCode)
-                    .keyboardType(.numberPad)
+                    .entryContent(.oneTimeCode)
+                    .entryKeyboard(.number)
                     .font(.title2.monospacedDigit())
                     .focused($focused, equals: .code)
                     .onChange(of: code) { _, newValue in

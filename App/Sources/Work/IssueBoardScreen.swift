@@ -47,7 +47,12 @@ private struct IssueBoardContent: View {
     @Environment(WorkspaceSession.self) private var session
     @Environment(WorkspaceDirectory.self) private var directory
     @Environment(SavedViewsStore.self) private var views
-    @Environment(\.horizontalSizeClass) private var sizeClass
+    #if os(iOS)
+        @Environment(\.horizontalSizeClass) private var sizeClass
+        private var columnsOnScreen: Int { sizeClass == .regular ? 3 : 1 }
+    #else
+        private let columnsOnScreen = 3
+    #endif
     @Bindable var store: IssueBoardStore
     let source: IssueBoardSource
     @State private var showFilters = false
@@ -129,7 +134,7 @@ private struct IssueBoardContent: View {
                 }
             }
         }
-        .listStyle(.insetGrouped)
+        .groupedListStyle()
     }
 
     /// Status columns side by side, paged horizontally: one column per page on
@@ -139,7 +144,7 @@ private struct IssueBoardContent: View {
             LazyHStack(alignment: .top, spacing: 12) {
                 ForEach(columns) { column in
                     BoardColumn(column: column, store: store)
-                        .containerRelativeFrame(.horizontal, count: sizeClass == .regular ? 3 : 1, spacing: 12)
+                        .containerRelativeFrame(.horizontal, count: columnsOnScreen, spacing: 12)
                 }
             }
             .scrollTargetLayout()
@@ -147,7 +152,7 @@ private struct IssueBoardContent: View {
         .scrollTargetBehavior(.viewAligned)
         .contentMargins(.horizontal, 16, for: .scrollContent)
         .scrollIndicators(.hidden)
-        .background(Color(.systemGroupedBackground))
+        .background(Color.groupedBackground)
     }
 
     @ViewBuilder private var emptyState: some View {
@@ -308,7 +313,7 @@ private struct BoardColumn: View {
                             IssueRow(issue: issue)
                                 .padding(12)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
+                                .background(Color.secondaryGroupedBackground, in: RoundedRectangle(cornerRadius: 12))
                                 .contentShape(RoundedRectangle(cornerRadius: 12))
                         }
                         .buttonStyle(.plain)

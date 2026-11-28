@@ -338,7 +338,7 @@ struct DocMovePicker: View {
                 }
             }
             .navigationTitle("Move To")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             }

@@ -18,8 +18,8 @@ struct GlobalSearchView: View {
                 }
             }
             .navigationTitle("Search")
-            .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $store.text, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Issues and projects"))
+            .inlineNavigationTitle()
+            .alwaysSearchable(text: $store.text, prompt: Text("Issues and projects"))
             .searchFocused($focused)
             .onSubmit(of: .search) { store.remember() }
             .task(id: store.trimmedText) {

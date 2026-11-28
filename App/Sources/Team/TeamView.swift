@@ -86,7 +86,7 @@ struct TeamView: View {
         .navigationTitle("Team")
         .navigationDestination(for: IssueRoute.self) { IssueDetailView(issueID: $0.id) }
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) { AccountButton() }
+            ToolbarItem(placement: .leadingBar) { AccountButton() }
             if permissions.canCreate {
                 ToolbarItem(placement: .primaryAction) { NewAgentMenu(creating: $creating) }
             }

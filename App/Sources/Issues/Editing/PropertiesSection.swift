@@ -1,6 +1,5 @@
 import MulticaKit
 import SwiftUI
-import UIKit
 
 /// The workspace's custom properties as rows with a typed editor each:
 /// menus for selects and people, a toggle for checkboxes, a calendar for
@@ -210,8 +209,8 @@ private struct PropertyTextSheet: View {
                 Section {
                     TextField(property.name, text: $initial, axis: .vertical)
                         .lineLimit(property.type.isList ? 4...12 : 1...6)
-                        .keyboardType(keyboard)
-                        .textInputAutocapitalization(property.type == .url || property.type == .multiURL ? .never : .sentences)
+                        .entryKeyboard(keyboard)
+                        .textCapitalization(property.type == .url || property.type == .multiURL ? .never : .sentences)
                 } footer: {
                     if property.type.isList {
                         Text("One item per line.")
@@ -221,7 +220,7 @@ private struct PropertyTextSheet: View {
                 }
             }
             .navigationTitle(property.name)
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -234,11 +233,11 @@ private struct PropertyTextSheet: View {
         }
     }
 
-    private var keyboard: UIKeyboardType {
+    private var keyboard: EntryKeyboard {
         switch property.type {
-        case .number: .decimalPad
-        case .url, .multiURL: .URL
-        default: .default
+        case .number: .decimal
+        case .url, .multiURL: .url
+        default: .standard
         }
     }
 }

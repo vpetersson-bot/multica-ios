@@ -269,8 +269,8 @@ private struct RepoEditorSheet: View {
             Form {
                 Section {
                     TextField("https://github.com/org/repo", text: $url)
-                        .keyboardType(.URL)
-                        .textInputAutocapitalization(.never)
+                        .entryKeyboard(.url)
+                        .textCapitalization(.never)
                         .autocorrectionDisabled()
                     TextField("What's in it (optional)", text: $description)
                 } footer: {
@@ -278,7 +278,7 @@ private struct RepoEditorSheet: View {
                 }
             }
             .navigationTitle(original == nil ? "Add Repository" : "Edit Repository")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -320,13 +320,13 @@ private struct ConnectVCSSheet: View {
                     ForEach(VCSProvider.allCases, id: \.self) { Text($0.displayName).tag($0) }
                 }
                 TextField("https://git.example.com", text: $instanceURL)
-                    .keyboardType(.URL)
-                    .textInputAutocapitalization(.never)
+                    .entryKeyboard(.url)
+                    .textCapitalization(.never)
                     .autocorrectionDisabled()
                 SecureField("Access token", text: $token)
             }
             .navigationTitle("Connect a Forge")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -370,7 +370,7 @@ private struct WebhookSecretSheet: View {
                 Toggle("I've saved the secret", isOn: $stored)
             }
             .navigationTitle("Webhook")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.disabled(!stored) }
             }

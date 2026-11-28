@@ -40,7 +40,7 @@ struct ProjectDetailView: View {
                 ProgressView()
             }
         }
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .task {
             if store == nil {
                 store = ProjectDetailStore(api: session.api, projectID: project.id, initial: project)

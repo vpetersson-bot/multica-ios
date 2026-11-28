@@ -1,6 +1,5 @@
 import MulticaKit
 import SwiftUI
-import UIKit
 
 /// A run's transcript: the agent's messages, with each tool call as a
 /// collapsible row. Streams while the run is live and can stop it.
@@ -20,7 +19,7 @@ struct RunTranscriptView: View {
             }
         }
         .navigationTitle(directory.agent(id: task.agentID)?.name ?? String(localized: "Run"))
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .task {
             if store == nil { store = RunTranscriptStore(api: session.api, task: task) }
             await store?.refresh()
@@ -58,7 +57,7 @@ struct RunTranscriptView: View {
                         }
                     }
                 }
-                .listStyle(.insetGrouped)
+                .groupedListStyle()
                 .onChange(of: steps.count) {
                     // Follow the stream while it runs, like a terminal.
                     guard store.isLive else { return }
@@ -227,7 +226,7 @@ private struct CodeBlock: View {
                 Text(title).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                 Spacer()
                 Button("Copy", systemImage: "doc.on.doc") {
-                    UIPasteboard.general.string = copyText ?? text
+                    Clipboard.copy(copyText ?? text)
                 }
                 .labelStyle(.iconOnly)
                 .font(.caption)
