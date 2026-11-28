@@ -114,9 +114,13 @@ final class DemoTourTests: XCTestCase {
 
     @MainActor
     private func tapTab(_ app: XCUIApplication, _ name: String) {
+        // iPhone shows a tab bar; iPad shows the same tabs as sidebar cells.
         let tab = app.tabBars.buttons[name]
-        if tab.waitForExistence(timeout: 5) {
+        let sidebarItem = app.cells[name]
+        if tab.waitForExistence(timeout: 3) {
             tab.tap()
+        } else if sidebarItem.exists {
+            sidebarItem.tap()
         } else {
             app.buttons[name].firstMatch.tap()
         }

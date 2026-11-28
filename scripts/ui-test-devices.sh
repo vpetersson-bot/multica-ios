@@ -6,7 +6,7 @@
 # offers, creates a fresh simulator on the newest iOS runtime, and runs the
 # tests without rebuilding. Screenshots land in screenshots/<class>/.
 # Exits non-zero if any device fails; classes the runner can't provide are
-# reported and skipped.
+# reported and skipped. Pass "iphone" or "ipad" to run only that family.
 set -uo pipefail
 mkdir -p results screenshots
 
@@ -26,10 +26,13 @@ CLASSES=(
   "ipad-pro-13|^iPad Pro 13-inch"
 )
 
-runtime=$(xcrun simctl list runtimes available --json \
-  | jq -r '[.runtimes[] | select(.platform == "iOS")] | sort_by(.version | split(".") | map(tonumber)) | last | .identifier')
+family=${1:-}
+runtime_json=$(xcrun simctl list runtimes available --json \
+  | jq '[.runtimes[] | select(.platform == "iOS")] | sort_by(.version | split(".") | map(tonumber)) | last')
+runtime=$(jq -r '.identifier' <<<"$runtime_json")
 echo "Using runtime $runtime"
-devicetypes=$(xcrun simctl list devicetypes --json)
+# Only device types this runtime supports, oldest to newest.
+devicetypes=$(jq '{devicetypes: .supportedDeviceTypes}' <<<"$runtime_json")
 
 failures=()
 skipped=()
@@ -38,6 +41,9 @@ summary="| Class | Device | Result |\n| --- | --- | --- |\n"
 for entry in "${CLASSES[@]}"; do
   label=${entry%%|*}
   pattern=${entry#*|}
+  if [[ -n "$family" && "$label" != "$family"* ]]; then
+    continue
+  fi
   name=$(jq -r --arg p "$pattern" '[.devicetypes[] | select(.name | test($p))] | last | .name // empty' <<<"$devicetypes")
   if [[ -z "$name" ]]; then
     echo "::warning::No device type for $label ($pattern) on this runner"
@@ -46,7 +52,11 @@ for entry in "${CLASSES[@]}"; do
     continue
   fi
   type_id=$(jq -r --arg n "$name" '.devicetypes[] | select(.name == $n) | .identifier' <<<"$devicetypes")
-  udid=$(xcrun simctl create "ci-$label" "$type_id" "$runtime")
+  if ! udid=$(xcrun simctl create "ci-$label" "$type_id" "$runtime"); then
+    failures+=("$label")
+    summary+="| $label | $name | ❌ (could not create simulator) |\n"
+    continue
+  fi
   echo "::group::$label — $name ($udid)"
   xcrun simctl boot "$udid" >/dev/null 2>&1 || true
   if TEST_RUNNER_SCREENSHOT_DIR="$PWD/screenshots/$label" xcodebuild test-without-building \
