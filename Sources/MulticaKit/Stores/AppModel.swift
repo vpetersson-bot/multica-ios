@@ -206,6 +206,11 @@ public final class AppModel {
     /// Set when `pendingLink` can be shown now; the UI consumes it.
     public private(set) var pendingLinkReady = false
 
+    /// Saves the optional "about you" answers; failures don't block onboarding.
+    public func saveQuestionnaire(_ answers: OnboardingQuestionnaire) async {
+        if let updated = try? await api?.saveOnboardingQuestionnaire(answers.markingUnansweredSkipped()) { user = updated }
+    }
+
     public func myInvitations() async throws -> [MyInvitation] {
         guard let api else { return [] }
         return try await api.myInvitations().filter { $0.isOpen() }
@@ -225,6 +230,11 @@ public final class AppModel {
         try await api.acceptInvitation(id: invitation.id)
         await finishOnboarding(path: .inviteAccept, workspaceID: invitation.workspaceID)
         try await enter(workspaceID: invitation.workspaceID, slug: nil)
+    }
+
+    public func invitation(id: String) async throws -> MyInvitation {
+        guard let api else { throw APIError.transport("Not signed in") }
+        return try await api.myInvitation(id: id)
     }
 
     public func decline(_ invitation: MyInvitation) async throws {

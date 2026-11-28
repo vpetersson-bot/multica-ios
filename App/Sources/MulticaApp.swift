@@ -3,8 +3,28 @@ import SwiftUI
 
 @main
 struct MulticaApp: App {
-    @State private var model = MulticaApp.makeModel()
+    @State private var model: AppModel
     @Environment(\.scenePhase) private var scenePhase
+
+    init() {
+        let model = Self.makeModel()
+        _model = State(initialValue: model)
+        guard !Self.isHostingUnitTests else { return }
+        // Created here rather than in a view so background launches (app
+        // refresh, notification actions) find them before any scene appears.
+        AppRouter.shared.attach(model)
+        LocalNotifications.shared.configure()
+        model.onSessionChange = { session in
+            if let session {
+                LocalNotifications.shared.watch(session)
+                WidgetSync.shared.watch(session)
+                Task { await LocalNotifications.shared.requestProvisionalAuthorization() }
+            } else {
+                LocalNotifications.shared.clearAll()
+                WidgetSync.shared.clear()
+            }
+        }
+    }
 
     private static func makeModel() -> AppModel {
         let arguments = ProcessInfo.processInfo.arguments
@@ -32,10 +52,19 @@ struct MulticaApp: App {
             } else {
                 RootView()
                     .environment(model)
-                    .task { await model.restore() }
+                    .environment(AppRouter.shared)
+                    .task { if case .launching = model.phase { await model.restore() } }
+                    .onOpenURL { AppRouter.shared.open($0) }
+                    .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+                        if let url = activity.webpageURL { AppRouter.shared.open(url) }
+                    }
             }
         }
+        .backgroundTask(.appRefresh(BackgroundSync.identifier)) {
+            await BackgroundSync.run()
+        }
         .onChange(of: scenePhase) { _, phase in
+            if phase == .background { BackgroundSync.schedule() }
             guard case .ready(let session) = model.phase else { return }
             Task {
                 switch phase {
@@ -52,6 +81,7 @@ struct MulticaApp: App {
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @Environment(AppRouter.self) private var router
     @AppStorage(AppAppearance.storageKey) private var appearance: AppAppearance = .system
 
     var body: some View {
@@ -66,6 +96,8 @@ struct RootView: View {
                 NavigationStack {
                     WorkspacePickerView(workspaces: workspaces)
                 }
+            case .onboarding:
+                OnboardingView()
             case .ready(let session):
                 MainTabView()
                     .environment(session)
@@ -76,6 +108,23 @@ struct RootView: View {
         .environment(\.multicaServer, model.server)
         .preferredColorScheme(appearance.colorScheme)
         .animation(.default, value: phaseKey)
+        // Invitations and invite links open over sign-in's later steps too;
+        // inside a workspace, MainTabView presents them with its other sheets.
+        .sheet(item: joinSheet) { sheet in
+            if case .join(let link) = sheet { JoinWorkspaceView(link: link) }
+        }
+        .onChange(of: phaseKey, initial: true) { router.showPendingLink() }
+        .onChange(of: model.pendingLinkReady) { router.showPendingLink() }
+    }
+
+    private var joinSheet: Binding<AppRouter.Sheet?> {
+        Binding(
+            get: {
+                if case .ready = model.phase { return nil }
+                if case .join = router.sheet { return router.sheet }
+                return nil
+            },
+            set: { router.sheet = $0 })
     }
 
     private var phaseKey: String {
@@ -83,6 +132,7 @@ struct RootView: View {
         case .launching: "launching"
         case .signedOut: "signedOut"
         case .choosingWorkspace: "choosing"
+        case .onboarding: "onboarding"
         case .ready(let session): "ready-\(session.workspace.id)"
         }
     }
@@ -90,6 +140,7 @@ struct RootView: View {
 
 struct MainTabView: View {
     @Environment(WorkspaceSession.self) private var session
+    @Environment(AppRouter.self) private var router
     @SceneStorage("selectedTab") private var selection: AppTab = .inbox
 
     var body: some View {
@@ -97,7 +148,7 @@ struct MainTabView: View {
             Tab("Inbox", systemImage: "tray", value: AppTab.inbox) {
                 InboxView()
             }
-            .badge(session.inbox.unreadCount)
+            .badge(session.inbox.unreadCount + session.agentAlerts.unreadCount)
 
             Tab("Work", systemImage: "checklist", value: AppTab.work) {
                 WorkView()
@@ -118,6 +169,12 @@ struct MainTabView: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .background { TabShortcuts(selection: $selection) }
+        .routedSheets(router)
+        .onChange(of: router.requestedTab, initial: true) { _, tab in
+            guard let tab else { return }
+            selection = tab
+            router.requestedTab = nil
+        }
     }
 }
 

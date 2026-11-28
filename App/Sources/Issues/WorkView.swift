@@ -119,6 +119,11 @@ private struct WorkSplitView: View {
         .sheet(isPresented: $showSearch) {
             GlobalSearchView()
         }
+        .onChange(of: AppRouter.shared.requestedWork, initial: true) { _, requested in
+            guard let requested else { return }
+            selection = requested
+            AppRouter.shared.requestedWork = nil
+        }
         .sheet(isPresented: $showNewView) {
             SavedViewEditor(mode: .create(IssueFilters(), IssueDisplay())) { view in selection = .savedView(view.id) }
         }

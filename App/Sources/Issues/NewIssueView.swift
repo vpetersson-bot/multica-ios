@@ -20,6 +20,8 @@ struct NewIssueView: View {
 
     var defaultAssignee: ActorRef?
     var defaultProjectID: String?
+    /// Prefilled from a shortcut or link.
+    var initialTitle = ""
     let onCreate: (MulticaKit.Issue) -> Void
 
     var body: some View {
@@ -107,6 +109,7 @@ struct NewIssueView: View {
             .onAppear {
                 assignee = assignee ?? defaultAssignee
                 projectID = projectID ?? defaultProjectID
+                if title.isEmpty { title = initialTitle }
                 titleFocused = true
             }
         }

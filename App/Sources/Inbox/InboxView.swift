@@ -4,13 +4,20 @@ import SwiftUI
 struct InboxView: View {
     @Environment(WorkspaceSession.self) private var session
     @Environment(WorkspaceDirectory.self) private var directory
+    @Environment(AppRouter.self) private var router
     @State private var actionError: String?
-    @State private var path: [IssueRoute] = []
 
     private var inbox: InboxStore { session.inbox }
+    private var alerts: AgentAlertsStore { session.agentAlerts }
+
+    /// Agent availability alerts, which the app keeps on the device.
+    private var visibleAlerts: [AgentAlert] {
+        alerts.alerts.filter { !inbox.showUnreadOnly || !$0.read }
+    }
 
     var body: some View {
-        NavigationStack(path: $path) {
+        @Bindable var router = router
+        NavigationStack(path: $router.inboxPath) {
             content
         }
     }
@@ -19,13 +26,31 @@ struct InboxView: View {
         @Bindable var inbox = session.inbox
         return LoadingContent(state: inbox.state, retry: inbox.refresh) { _ in
             List {
-                ForEach(inbox.visibleItems) { item in
-                    row(for: item)
+                if !visibleAlerts.isEmpty {
+                    Section {
+                        ForEach(visibleAlerts) { alert in
+                            AgentAlertRow(alert: alert)
+                                .contentShape(Rectangle())
+                                .onTapGesture { alerts.markRead(alert) }
+                                .swipeActions(edge: .trailing) {
+                                    Button("Dismiss", systemImage: "xmark") { alerts.dismiss(alert) }
+                                }
+                        }
+                    } header: {
+                        Text("Agent Status")
+                    }
+                }
+                Section {
+                    ForEach(inbox.visibleItems) { item in
+                        row(for: item)
+                    }
+                } header: {
+                    if !visibleAlerts.isEmpty { Text("Notifications") }
                 }
             }
             .listStyle(.plain)
             .overlay {
-                if inbox.visibleItems.isEmpty {
+                if inbox.visibleItems.isEmpty && visibleAlerts.isEmpty {
                     ContentUnavailableView(
                         inbox.showUnreadOnly ? "No unread notifications" : "Inbox zero",
                         systemImage: "tray",
@@ -43,7 +68,10 @@ struct InboxView: View {
                 Menu {
                     Toggle("Unread Only", systemImage: "line.3.horizontal.decrease", isOn: $inbox.showUnreadOnly)
                     Divider()
-                    Button("Mark All as Read", systemImage: "envelope.open") { perform { try await inbox.markAllRead() } }
+                    Button("Mark All as Read", systemImage: "envelope.open") {
+                        alerts.markAllRead()
+                        perform { try await inbox.markAllRead() }
+                    }
                     Button("Archive All Read", systemImage: "archivebox") { perform { try await inbox.archiveAllRead() } }
                 } label: {
                     Label("Options", systemImage: "ellipsis.circle")
@@ -64,7 +92,7 @@ struct InboxView: View {
                 // NavigationLink swallows the tap on iOS 26.
                 Button {
                     Task { await inbox.markRead(item) }
-                    path.append(IssueRoute(id: issueID))
+                    router.inboxPath.append(IssueRoute(id: issueID))
                 } label: {
                     HStack {
                         content
@@ -173,6 +201,8 @@ struct AccountButton: View {
     @Environment(AppModel.self) private var model
     @Environment(WorkspaceSession.self) private var session
     @State private var showSettings = false
+    @State private var showCreateWorkspace = false
+    @State private var showJoinWorkspace = false
     @State private var confirmSignOut = false
 
     var body: some View {
@@ -196,6 +226,12 @@ struct AccountButton: View {
                 }
             }
             Section {
+                if model.serverInfo?.workspaceCreationDisabled != true {
+                    Button("Create Workspace", systemImage: "plus") { showCreateWorkspace = true }
+                }
+                Button("Join Workspace", systemImage: "link") { showJoinWorkspace = true }
+            }
+            Section {
                 Button("Sign Out", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
                     confirmSignOut = true
                 }
@@ -214,8 +250,55 @@ struct AccountButton: View {
                     }
             }
         }
+        .sheet(isPresented: $showCreateWorkspace) { CreateWorkspaceView() }
+        .sheet(isPresented: $showJoinWorkspace) { JoinWorkspaceView() }
         .confirmationDialog("Sign out of Multica?", isPresented: $confirmSignOut, titleVisibility: .visible) {
             Button("Sign Out", role: .destructive) { Task { await model.signOut() } }
         }
+    }
+}
+
+/// An agent went offline or came back, from the app's own status tracking.
+struct AgentAlertRow: View {
+    @Environment(WorkspaceDirectory.self) private var directory
+    let alert: AgentAlert
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Circle()
+                .fill(alert.read ? Color.clear : Color.accentColor)
+                .frame(width: 8, height: 8)
+                .padding(.top, 8)
+                .accessibilityLabel(alert.read ? "" : String(localized: "Unread"))
+
+            Avatar(
+                name: alert.agentName, url: directory.avatarURL(of: .agent, id: alert.agentID), isAgent: true, size: 32)
+
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .firstTextBaseline) {
+                    Label(
+                        alert.kind == .offline ? "Offline" : "Online",
+                        systemImage: alert.kind == .offline ? "bolt.horizontal.circle" : "checkmark.circle"
+                    )
+                    .font(.caption)
+                    .foregroundStyle(alert.kind == .offline ? .orange : .green)
+                    Spacer()
+                    Text(alert.date.relative)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Text(alert.kind == .offline ? "\(alert.agentName) is offline" : "\(alert.agentName) is back online")
+                    .font(.subheadline.weight(alert.read ? .regular : .semibold))
+                Text(
+                    alert.kind == .offline
+                        ? "Its runtime stopped responding. Tasks for it wait until it's back."
+                        : "Its runtime is responding again."
+                )
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
     }
 }

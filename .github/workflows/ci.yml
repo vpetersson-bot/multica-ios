@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: swift-format
-        run: swift format lint --strict --recursive Package.swift Sources Tests App/Sources App/Tests App/UITests
+        run: swift format lint --strict --recursive Package.swift Sources Tests App/Sources App/Shared App/Widgets App/Tests App/UITests
 
   official-actions:
     name: Official actions only

@@ -67,6 +67,21 @@ public final class InboxStore {
         await refreshUnreadCount()
     }
 
+    /// From a notification action, where only the ID is known.
+    public func markRead(id: String) async {
+        if let item = state.value?.first(where: { $0.id == id }) {
+            await markRead(item)
+        } else {
+            _ = try? await api.markInboxRead(id: id)
+            await refreshUnreadCount()
+        }
+    }
+
+    public func archive(id: String) async {
+        if let updated = try? await api.archiveInbox(id: id) { update(id) { $0 = updated } }
+        await refreshUnreadCount()
+    }
+
     public func markAllRead() async throws {
         try await api.markAllInboxRead()
         await refresh()

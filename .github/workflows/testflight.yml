@@ -1,0 +1,128 @@
+name: TestFlight
+
+# Archives the app, signs it with cloud-managed certificates and uploads the
+# build to App Store Connect, from where it appears in TestFlight.
+#
+# Runs when a version tag (v1.2.3) is pushed, or by hand from the Actions tab.
+# Needs these repository settings (docs/RELEASING.md walks through them):
+#   secrets.APP_STORE_CONNECT_KEY_ID       App Store Connect API key ID
+#   secrets.APP_STORE_CONNECT_ISSUER_ID    issuer ID of that key
+#   secrets.APP_STORE_CONNECT_PRIVATE_KEY  contents of the AuthKey_<id>.p8 file
+#   vars.APPLE_TEAM_ID                     10-character Apple developer team ID
+#   vars.BUNDLE_ID                         app bundle ID, e.g. com.example.multica
+# Without them the workflow stops at the first step and says what is missing.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    name: Archive and upload
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+      TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+      BUNDLE_ID: ${{ vars.BUNDLE_ID }}
+    steps:
+      - name: Check signing configuration
+        run: |
+          missing=()
+          for name in KEY_ID ISSUER_ID PRIVATE_KEY TEAM_ID BUNDLE_ID; do
+            [ -n "${!name}" ] || missing+=("$name")
+          done
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::Missing signing configuration: ${missing[*]}. See docs/RELEASING.md."
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+      - name: Select latest Xcode
+        run: |
+          sudo xcode-select -s "$(find /Applications -maxdepth 1 -name 'Xcode_*.app' | sort -V | tail -1)"
+          xcodebuild -version
+      - name: Install tools
+        run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate --spec App/project.yml
+      - name: Write the API key
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s\n' "$PRIVATE_KEY" > "$RUNNER_TEMP/keys/AuthKey.p8"
+          echo "KEY_PATH=$RUNNER_TEMP/keys/AuthKey.p8" >> "$GITHUB_ENV"
+      - name: Version
+        run: |
+          # Tag v1.2.3 → marketing version 1.2.3; manual runs keep project.yml's.
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "MARKETING=${GITHUB_REF#refs/tags/v}" >> "$GITHUB_ENV"
+          else
+            echo "MARKETING=$(sed -n 's/^ *MARKETING_VERSION: *"\(.*\)"/\1/p' App/project.yml | head -1)" >> "$GITHUB_ENV"
+          fi
+          # Build numbers must only grow; the run number does.
+          echo "BUILD=${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+      - name: Archive
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project App/Multica.xcodeproj \
+            -scheme Multica \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Multica.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_PATH" \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER_ID" \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            APP_BUNDLE_ID="$BUNDLE_ID" \
+            MARKETING_VERSION="$MARKETING" \
+            CURRENT_PROJECT_VERSION="$BUILD" \
+            -quiet 2>&1 | tee archive.log
+      - name: Upload to App Store Connect
+        run: |
+          set -o pipefail
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>${TEAM_ID}</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict>
+          </plist>
+          EOF
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Multica.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_PATH" \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER_ID" \
+            2>&1 | tee export.log
+          echo "Uploaded $MARKETING ($BUILD). It shows in TestFlight once App Store Connect finishes processing." >> "$GITHUB_STEP_SUMMARY"
+      - name: Remove the API key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"
+      - name: Upload logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: testflight-logs
+          path: |
+            archive.log
+            export.log
+          if-no-files-found: ignore
