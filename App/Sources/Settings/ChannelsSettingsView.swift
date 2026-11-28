@@ -1,15 +1,16 @@
 import MulticaKit
 import SwiftUI
 
-/// Which agents talk in Slack, Telegram, Lark and the other channels.
-/// Disconnecting happens here; connecting needs a bot token or a QR scan,
-/// which the web page walks through.
+/// Which agents talk in Slack, Telegram, Lark and the other channels:
+/// connect an agent with its bot's credentials or a QR scan, open its chat,
+/// or disconnect it.
 struct ChannelsSettingsView: View {
     @Environment(WorkspaceSession.self) private var session
     @Environment(WorkspaceDirectory.self) private var directory
     @Environment(\.scenePhase) private var scenePhase
     @State private var store: ChannelsStore?
     @State private var disconnecting: Disconnect?
+    @State private var connecting = false
 
     struct Disconnect: Identifiable {
         let channel: MessagingChannel
@@ -26,6 +27,16 @@ struct ChannelsSettingsView: View {
             }
         }
         .navigationTitle("Channels")
+        .toolbar {
+            if let store, canConnect(store) {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Connect a Channel", systemImage: "plus") { connecting = true }
+                }
+            }
+        }
+        .sheet(isPresented: $connecting) {
+            if let store { ChannelConnectSheet(store: store) }
+        }
         .task {
             if store == nil { store = ChannelsStore(api: session.api, workspaceID: session.workspace.id) }
             await store?.refresh()
@@ -47,11 +58,6 @@ struct ChannelsSettingsView: View {
             if !store.isLoading, channels.isEmpty {
                 Section { Text("No messaging channels are set up on this server.").foregroundStyle(.secondary) }
             }
-            Section {
-                OpenOnWebRow(url: session.webSettingsURL(.channels), title: "Connect an Agent on the Web")
-            } footer: {
-                Text("Connecting needs a bot token or scanning a QR code, which the web page guides you through.")
-            }
         }
         .refreshable { await store.refresh() }
         .confirmationDialog(
@@ -64,6 +70,16 @@ struct ChannelsSettingsView: View {
             Text("\(directory.name(of: .agent, id: item.installation.agentID)) stops answering in \(item.channel.displayName).")
         }
         .errorAlert(Binding(get: { store.mutationError }, set: { if $0 == nil { store.clearError() } }))
+    }
+
+    /// Someone who can connect at least one agent to a channel this server offers.
+    private func canConnect(_ store: ChannelsStore) -> Bool {
+        let agents = ChannelsStore.connectableAgents(directory.agents, userID: session.user.id, role: session.role)
+        return agents.contains { agent in
+            store.connectableChannels(for: agent, isAdmin: session.isAdmin).contains {
+                store.availability($0, for: agent, userID: session.user.id, role: session.role) == .available
+            }
+        }
     }
 
     private func section(_ channel: MessagingChannel, store: ChannelsStore) -> some View {
@@ -92,7 +108,7 @@ struct ChannelsSettingsView: View {
                     }
                 }
                 .swipeActions {
-                    if ChannelsStore.canManage(channel, agentOwnerID: nil, userID: session.user.id, role: session.role) {
+                    if ChannelsStore.canManage(channel, agentOwnerID: agent?.ownerID, userID: session.user.id, role: session.role) {
                         Button("Disconnect", role: .destructive) {
                             disconnecting = Disconnect(channel: channel, installation: installation)
                         }
@@ -100,7 +116,11 @@ struct ChannelsSettingsView: View {
                 }
             }
         } header: {
-            Text(channel.displayName)
+            Label(channel.displayName, systemImage: channel.systemImage)
+        } footer: {
+            if configured, !(store.channels[channel]?.installSupported ?? false) {
+                Text("This server can't connect new agents to \(channel.displayName).")
+            }
         }
     }
 }

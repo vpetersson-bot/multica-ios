@@ -49,6 +49,44 @@ public final class ChannelsStore {
         return channel.agentOwnerCanManage && agentOwnerID == userID
     }
 
+    /// Refetches one channel, after connecting an agent to it.
+    public func refresh(_ channel: MessagingChannel) async {
+        if let list = try? await api.channelInstallations(workspaceID: workspaceID, channel: channel) { channels[channel] = list }
+    }
+
+    /// Whether `agent` has an active connection on `channel`.
+    public func isConnected(_ agentID: String, on channel: MessagingChannel) -> Bool {
+        installations(channel).contains { $0.agentID == agentID }
+    }
+
+    /// Why a channel can or can't be picked for an agent in the connect sheet.
+    public enum Availability: Equatable, Sendable {
+        case available
+        /// Not set up on this server, or the server can't connect new agents.
+        case unavailable
+        /// Only an admin can connect this agent here.
+        case askAdmin
+    }
+
+    public func availability(_ channel: MessagingChannel, for agent: Agent, userID: String, role: MemberRole?) -> Availability {
+        guard channels[channel]?.isAvailable ?? false else { return .unavailable }
+        return Self.canManage(channel, agentOwnerID: agent.ownerID, userID: userID, role: role) ? .available : .askAdmin
+    }
+
+    /// The channels the connect sheet lists for an agent: the ones it isn't on yet.
+    public func connectableChannels(for agent: Agent, isAdmin: Bool) -> [MessagingChannel] {
+        visibleChannels(isAdmin: isAdmin).filter { !isConnected(agent.id, on: $0) }
+    }
+
+    /// Agents the caller may connect somewhere: every live agent for admins,
+    /// their own for agent owners (Lark, DingTalk and WeChat).
+    public nonisolated static func connectableAgents(_ agents: [Agent], userID: String, role: MemberRole?) -> [Agent] {
+        agents.filter { agent in
+            agent.archivedAt == nil
+                && MessagingChannel.allCases.contains { canManage($0, agentOwnerID: agent.ownerID, userID: userID, role: role) }
+        }
+    }
+
     public func disconnect(_ installation: ChannelInstallation, from channel: MessagingChannel) async {
         do {
             try await api.disconnectChannel(workspaceID: workspaceID, channel: channel, installationID: installation.id)

@@ -244,19 +244,37 @@ public struct ChannelInstallation: Decodable, Hashable, Sendable, Identifiable {
 public struct ChannelInstallationList: Decodable, Sendable, Equatable {
     public var installations: [ChannelInstallation]
     public var configured: Bool
+    /// The server can connect new agents (off on older servers that don't say).
+    public var installSupported: Bool
+    /// WeCom only: connecting by QR scan is available too.
+    public var scanInstallSupported: Bool
 
-    public init(installations: [ChannelInstallation] = [], configured: Bool = false) {
+    public init(
+        installations: [ChannelInstallation] = [], configured: Bool = false, installSupported: Bool = false,
+        scanInstallSupported: Bool = false
+    ) {
         self.installations = installations
         self.configured = configured
+        self.installSupported = installSupported
+        self.scanInstallSupported = scanInstallSupported
     }
 
-    enum CodingKeys: String, CodingKey { case installations, configured }
+    enum CodingKeys: String, CodingKey {
+        case installations, configured
+        case installSupported = "install_supported"
+        case scanInstallSupported = "scan_install_supported"
+    }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         installations = try c.decodeIfPresent([ChannelInstallation].self, forKey: .installations) ?? []
         configured = try c.decodeIfPresent(Bool.self, forKey: .configured) ?? false
+        installSupported = (try? c.decodeIfPresent(Bool.self, forKey: .installSupported)) ?? false
+        scanInstallSupported = (try? c.decodeIfPresent(Bool.self, forKey: .scanInstallSupported)) ?? false
     }
+
+    /// New agents can be connected here, as the web's `available` check.
+    public var isAvailable: Bool { configured && installSupported }
 
     public var active: [ChannelInstallation] { installations.filter(\.isActive) }
 }
@@ -368,12 +386,24 @@ public struct PluginInstallation: Decodable, Hashable, Sendable, Identifiable {
     public var name: String
     public var description: String?
     public var version: String
+    /// The published version this installation runs.
+    public var packageVersionID: String?
     public var enabled: Bool
     public var grantedScopes: [String]
+    /// The host-rendered settings form, in declaration order.
+    public var configSchema: [PluginConfigField]
+    /// The stored non-secret values. Secrets never come back.
+    public var config: [String: JSONValue]
+    /// The secret fields that hold a value.
+    public var configuredSecrets: [String]
+    public var surfaces: [PluginContribution]
+    public var hooks: [PluginHook]
+    public var resources: [PluginContribution]
 
     public init(
         id: String, pluginKey: String, name: String, description: String? = nil, version: String, enabled: Bool = true,
-        grantedScopes: [String] = []
+        grantedScopes: [String] = [], configSchema: [PluginConfigField] = [], config: [String: JSONValue] = [:],
+        configuredSecrets: [String] = [], hooks: [PluginHook] = []
     ) {
         self.id = id
         self.pluginKey = pluginKey
@@ -382,12 +412,21 @@ public struct PluginInstallation: Decodable, Hashable, Sendable, Identifiable {
         self.version = version
         self.enabled = enabled
         self.grantedScopes = grantedScopes
+        self.configSchema = configSchema
+        self.config = config
+        self.configuredSecrets = configuredSecrets
+        self.surfaces = []
+        self.hooks = hooks
+        self.resources = []
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, name, description, version, enabled
+        case id, name, description, version, enabled, config, surfaces, hooks, resources
         case pluginKey = "plugin_key"
+        case packageVersionID = "package_version_id"
         case grantedScopes = "granted_scopes"
+        case configSchema = "config_schema"
+        case configuredSecrets = "configured_secrets"
     }
 
     public init(from decoder: any Decoder) throws {
@@ -397,8 +436,26 @@ public struct PluginInstallation: Decodable, Hashable, Sendable, Identifiable {
         name = try c.decodeIfPresent(String.self, forKey: .name) ?? pluginKey
         description = try c.decodeIfPresent(String.self, forKey: .description)
         version = try c.decodeIfPresent(String.self, forKey: .version) ?? ""
+        packageVersionID = try c.decodeIfPresent(String.self, forKey: .packageVersionID)
         enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? true
         grantedScopes = try c.decodeIfPresent([String].self, forKey: .grantedScopes) ?? []
+        configSchema = (try? c.decodeIfPresent([PluginConfigField].self, forKey: .configSchema)) ?? []
+        config = (try? c.decodeIfPresent([String: JSONValue].self, forKey: .config)) ?? [:]
+        configuredSecrets = (try? c.decodeIfPresent([String].self, forKey: .configuredSecrets)) ?? []
+        surfaces = (try? c.decodeIfPresent([PluginContribution].self, forKey: .surfaces)) ?? []
+        hooks = (try? c.decodeIfPresent([PluginHook].self, forKey: .hooks)) ?? []
+        resources = (try? c.decodeIfPresent([PluginContribution].self, forKey: .resources)) ?? []
+    }
+
+    /// Hooks whose tools an admin approves before agents can call them.
+    public var mcpHooks: [PluginHook] { hooks.filter { $0.transport == "mcp" && $0.triggers.contains("agent") } }
+    public var scheduledHooks: [PluginHook] { hooks.filter { $0.schedule != nil } }
+
+    /// Surfaces, hooks and resources as one line each, as the web lists them.
+    public var contributionSummaries: [String] {
+        surfaces.map { "\($0.name ?? $0.key) (\($0.type))" }
+            + hooks.map { "\($0.name) (\($0.triggers.joined(separator: ", ")))" }
+            + resources.map { "\($0.key) (\($0.type))" }
     }
 }
 

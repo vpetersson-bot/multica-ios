@@ -84,6 +84,56 @@ extension APIClient {
         try await perform("DELETE", "/api/workspaces/\(workspaceID)/\(channel.rawValue)/installations/\(installationID)")
     }
 
+    /// Slack, DingTalk, WeCom and Telegram: the server checks the credentials
+    /// with the platform before it stores them.
+    public func connectChannel(
+        workspaceID: String, channel: MessagingChannel, agentID: String, credentials: ChannelCredentials
+    ) async throws -> ChannelInstallation {
+        guard let path = channel.credentialsInstallPath else {
+            throw APIError.transport("\(channel.displayName) doesn't connect with credentials")
+        }
+        return try await post(
+            "/api/workspaces/\(workspaceID)/\(path)", query: [URLQueryItem(name: "agent_id", value: agentID)], body: credentials)
+    }
+
+    /// Starts Lark's device flow; the session carries the QR.
+    public func beginLarkInstall(workspaceID: String, agentID: String, region: String = "feishu") async throws -> ChannelInstallSession {
+        try await post(
+            "/api/workspaces/\(workspaceID)/lark/install/begin",
+            query: [URLQueryItem(name: "agent_id", value: agentID), URLQueryItem(name: "region", value: region)])
+    }
+
+    public func larkInstallStatus(workspaceID: String, sessionID: String) async throws -> ChannelInstallSession {
+        try await get("/api/workspaces/\(workspaceID)/lark/install/\(sessionID)/status")
+    }
+
+    /// Starts (or, with the same key, resumes) a WeCom scan install. The QR
+    /// comes on a later status poll.
+    public func beginWecomInstall(workspaceID: String, agentID: String, idempotencyKey: String) async throws -> ChannelInstallSession {
+        var request = try makeRequest(
+            method: "POST", path: "/api/workspaces/\(workspaceID)/wecom/install/begin",
+            query: [URLQueryItem(name: "agent_id", value: agentID)], body: nil)
+        request.setValue(idempotencyKey, forHTTPHeaderField: "Idempotency-Key")
+        return try await execute(request)
+    }
+
+    public func wecomInstallStatus(workspaceID: String, sessionID: String) async throws -> ChannelInstallSession {
+        try await get("/api/workspaces/\(workspaceID)/wecom/install/\(sessionID)")
+    }
+
+    public func beginWeixinLogin(workspaceID: String, agentID: String) async throws -> WeixinLogin {
+        try await post("/api/workspaces/\(workspaceID)/weixin/logins", query: [URLQueryItem(name: "agent_id", value: agentID)])
+    }
+
+    /// One poll; with a verification code it also submits the code.
+    public func pollWeixinLogin(workspaceID: String, loginID: String, verifyCode: String = "") async throws -> WeixinLogin {
+        try await post("/api/workspaces/\(workspaceID)/weixin/logins/\(loginID)/poll", body: ["verify_code": verifyCode])
+    }
+
+    public func cancelWeixinLogin(workspaceID: String, loginID: String) async throws {
+        try await perform("DELETE", "/api/workspaces/\(workspaceID)/weixin/logins/\(loginID)")
+    }
+
     // MARK: MCP servers
 
     public func mcpServers(workspaceID: String) async throws -> [WorkspaceMCPServer] {
@@ -123,5 +173,58 @@ extension APIClient {
 
     public func uninstallPlugin(workspaceID: String, id: String) async throws {
         try await perform("DELETE", "/api/workspaces/\(workspaceID)/plugins/\(id)")
+    }
+
+    /// Everything published into the workspace, newest version first. Admins only.
+    public func pluginPackages(workspaceID: String) async throws -> [PluginPackage] {
+        let list: PluginPackageList = try await get("/api/workspaces/\(workspaceID)/plugins/packages")
+        return list.packages
+    }
+
+    /// Publishes a zip bundle (the manifest and every file it names) as a new version.
+    public func publishPluginPackage(workspaceID: String, bundle: Data, filename: String) async throws -> PluginPackage {
+        var form = MultipartForm()
+        form.addFile(name: "bundle", filename: filename, contentType: "application/zip", data: bundle)
+        var request = try makeRequest(
+            method: "POST", path: "/api/workspaces/\(workspaceID)/plugins/packages", query: [], body: form.encoded())
+        request.setValue(form.contentType, forHTTPHeaderField: "Content-Type")
+        return try await execute(request)
+    }
+
+    public func deletePluginPackage(workspaceID: String, packageID: String) async throws {
+        try await perform("DELETE", "/api/workspaces/\(workspaceID)/plugins/packages/\(packageID)")
+    }
+
+    /// Step one of installing: writes nothing, answers with what consent covers.
+    public func previewPlugin(workspaceID: String, versionID: String) async throws -> PluginPreview {
+        try await post("/api/workspaces/\(workspaceID)/plugins/preview", body: ["version_id": versionID])
+    }
+
+    /// Step two: installs (or upgrades to) the previewed version with the scopes consented to.
+    public func installPlugin(workspaceID: String, versionID: String, grantedScopes: [String]) async throws -> PluginInstallation {
+        try await post(
+            "/api/workspaces/\(workspaceID)/plugins", body: PluginInstallBody(version_id: versionID, granted_scopes: grantedScopes))
+    }
+
+    /// Merged over the stored values server-side; an empty secret clears it.
+    public func configurePlugin(workspaceID: String, id: String, values: [String: JSONValue]) async throws -> PluginInstallation {
+        try await put("/api/workspaces/\(workspaceID)/plugins/\(id)/config", body: ["values": JSONValue.object(values)])
+    }
+
+    /// What an `mcp` hook's server offers now, with what is approved.
+    public func pluginMCPTools(workspaceID: String, id: String, hookKey: String) async throws -> [PluginMCPTool] {
+        let list: PluginMCPToolList = try await get("/api/workspaces/\(workspaceID)/plugins/\(id)/mcp/\(hookKey)/tools")
+        return list.tools
+    }
+
+    /// Pins the complete approved set; an empty list withdraws the hook.
+    public func approvePluginMCPTools(workspaceID: String, id: String, hookKey: String, tools: [String]) async throws -> PluginInstallation
+    {
+        try await put("/api/workspaces/\(workspaceID)/plugins/\(id)/mcp/\(hookKey)/tools", body: ["tools": tools])
+    }
+
+    private struct PluginInstallBody: Encodable, Sendable {
+        var version_id: String
+        var granted_scopes: [String]
     }
 }

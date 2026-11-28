@@ -6,6 +6,7 @@
     /// properties, quick actions, and the Connections pages.
     enum DemoSettings {
         static func response(method: String, path: String) -> String? {
+            if let connections = DemoConnections.response(method: method, path: path) { return connections }
             switch (method, path) {
             case ("GET", "/api/config"):
                 return #"{"feature_flags":{"plugins_v1":true,"billing_workspace_subscriptions":true,"docs_v1":true}}"#
@@ -19,13 +20,8 @@
             case ("GET", "/api/quick-actions"): return quickActions
             case ("GET", "/api/workspaces/ws-1/github/installations"): return gitHub
             case ("GET", "/api/workspaces/ws-1/mcp-servers"): return mcpServers
-            case ("GET", "/api/workspaces/ws-1/plugins"): return plugins
             case ("GET", "/api/cloud-subscriptions/summary"): return billing
             default: break
-            }
-            let parts = path.split(separator: "/").map(String.init)
-            if method == "GET", parts.count == 5, parts[1] == "workspaces", parts[4] == "installations" {
-                return parts[3] == "slack" ? slack : #"{"installations":[],"configured":\#(parts[3] == "telegram")}"#
             }
             return nil
         }
@@ -87,17 +83,9 @@
             {"installations":[{"id":"gh1","workspace_id":"ws-1","account_login":"acme","account_type":"Organization","account_avatar_url":null,"created_at":"2026-11-01T00:00:00Z","connected_by":"Dana Designer"}],"configured":true,"can_manage":true}
             """#
 
-        static let slack = #"""
-            {"installations":[{"id":"sk1","workspace_id":"ws-1","agent_id":"ag1","status":"active","team_id":"T1","bot_user_id":"B1"}],"configured":true,"install_supported":true}
-            """#
-
         static let mcpServers = #"""
             [{"id":"mcp1","workspace_id":"ws-1","name":"linear","transport":"http","enabled":true,"agent_count":2},
              {"id":"mcp2","workspace_id":"ws-1","name":"postgres","transport":"stdio","enabled":false,"agent_count":0}]
-            """#
-
-        static let plugins = #"""
-            {"plugins":[{"id":"pl1","plugin_key":"acme.release-notes","name":"Release notes","description":"Drafts release notes when a project completes.","version":"1.2.0","enabled":true,"granted_scopes":["issues:read","comments:write"]}]}
             """#
 
         static let billing = #"""
