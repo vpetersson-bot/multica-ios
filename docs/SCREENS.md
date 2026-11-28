@@ -56,9 +56,11 @@ Status: ✅ built · 🟡 partial · ⬜ to do
 | Wakeups | Row in issue detail; create sheet | ⬜ |
 | Deliverables preview | Quick Look | ⬜ |
 | New issue | `Form` sheet with pickers; agent-assignment hint | ✅ |
-| Projects list | List with icon, status, lead and progress bar | ✅ |
-| Project detail: overview, issues, activity | Segmented control (Overview / Issues / Activity); overview with `Charts` progress and breakdown by assignee/label | 🟡 (issues only) |
-| Project create / edit, resources | `Form` sheet; resources list (GitHub repo, local directory) | ⬜ |
+| Projects list | List with icon, status, lead and progress bar; scope menu (all, active, closed, archived) with counts, sort menu, swipe to archive or restore | ✅ |
+| Project detail: overview, issues, activity | Segmented control (Overview / Issues / Activity); overview with properties, `Charts` weekly trend, forecast and breakdown by assignee/label (rows open the filtered issues); paged activity | ✅ |
+| Project create / edit, resources | `Form` sheet: title, icon, description, status, priority, lead, dates, access and members; resources section with swipe to remove and an add sheet (GitHub repo with branch, or a local folder on a chosen machine) | ✅ |
+| Project archive / restore, subscribe, delete | Toolbar menu; archive asks first when issues are open or autopilots would pause; completing a project offers to archive it | ✅ |
+| Project workflow | Workflow picker | ⬜ |
 | Pins | Pinned section at the top of Work | ⬜ |
 | Search | Global search sheet across issues and projects, recent searches | ⬜ |
 
