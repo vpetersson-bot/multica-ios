@@ -76,6 +76,8 @@ public struct Project: Codable, Hashable, Sendable, Identifiable {
     public var resourceCount: Int = 0
     /// The later of the project's own last edit and its issues' latest activity.
     public var lastActivityAt: Date?
+    /// The workflow the project uses; nil for the workspace Default workflow.
+    public var workflowID: String?
 
     public init(
         id: String, workspaceID: String, title: String, description: String? = nil, icon: String? = nil,
@@ -128,6 +130,7 @@ public struct Project: Codable, Hashable, Sendable, Identifiable {
         case archivedByID = "archived_by_id"
         case resourceCount = "resource_count"
         case lastActivityAt = "last_activity_at"
+        case workflowID = "workflow_id"
     }
 
     public init(from decoder: any Decoder) throws {
@@ -156,6 +159,7 @@ public struct Project: Codable, Hashable, Sendable, Identifiable {
         archivedByID = try c.decodeIfPresent(String.self, forKey: .archivedByID)
         resourceCount = try c.decodeIfPresent(Int.self, forKey: .resourceCount) ?? 0
         lastActivityAt = try c.decodeIfPresent(Date.self, forKey: .lastActivityAt)
+        workflowID = try c.decodeIfPresent(String.self, forKey: .workflowID).flatMap { $0.isEmpty ? nil : $0 }
     }
 }
 

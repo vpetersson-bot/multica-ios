@@ -296,6 +296,20 @@ final class DemoTourTests: XCTestCase {
         snapshot(app, named: "05d-project-edit")
         app.navigationBars["Edit Project"].buttons["Cancel"].tap()
         app.segmentedControls.buttons["Overview"].firstMatch.tap()
+
+        // The project's workflow, and the confirmation a switch asks for.
+        app.buttons["project-menu"].firstMatch.tap()
+        app.buttons["project-workflow"].firstMatch.tap()
+        let defaultChoice = app.buttons["workflow-choice-wf1"].firstMatch
+        XCTAssertTrue(defaultChoice.waitForExistence(timeout: 10))
+        snapshot(app, named: "05e-project-workflow")
+        defaultChoice.tap()
+        let confirm = app.buttons["workflow-switch-confirm"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 10))
+        snapshot(app, named: "05f-project-workflow-switch")
+        barButton(app, "workflow-switch-cancel", "Cancel", "Close").tap()
+        XCTAssertTrue(defaultChoice.waitForExistence(timeout: 10))
+        barButton(app, "project-workflow-done", "Done", "Close").tap()
     }
 
     /// A few settings pages, top to bottom: API tokens, members and
@@ -321,6 +335,18 @@ final class DemoTourTests: XCTestCase {
         XCTAssertTrue(find(app, "bug").waitForExistence(timeout: 10))
         snapshot(app, named: "10d-settings-labels")
         goBack(app)
+    }
+
+    /// The first of `names` (identifiers or labels) that exists under `root`.
+    /// iOS 26 draws some bar buttons as glyphs: a cancellation-placed
+    /// "Done" or "Cancel" can surface as "Close".
+    @MainActor
+    private func barButton(_ root: XCUIElement, _ names: String...) -> XCUIElement {
+        for name in names {
+            let button = root.buttons[name].firstMatch
+            if button.waitForExistence(timeout: 2) { return button }
+        }
+        return root.buttons[names[0]].firstMatch
     }
 
     /// Taps the navigation bar's back button. Matches UIKit's identifier first,
