@@ -253,7 +253,7 @@ final class DemoTourTests: XCTestCase {
         button(app, "Edit").tap()
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "doc-editor").firstMatch.waitForExistence(timeout: 10))
         snapshot(app, named: "08k-doc-edit")
-        barButton(app, "Cancel", "Close").tap()
+        app.navigationBars.buttons["Cancel"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Edit"].waitForExistence(timeout: 10))
         goBack(app)
         goBack(app)
@@ -273,7 +273,7 @@ final class DemoTourTests: XCTestCase {
         addTrigger.tap()
         XCTAssertTrue(app.navigationBars["New Trigger"].waitForExistence(timeout: 10))
         snapshot(app, named: "09d-trigger-editor")
-        barButton(app.navigationBars["New Trigger"], "Cancel", "Close").tap()
+        app.navigationBars["New Trigger"].buttons["Cancel"].tap()
         goBack(app)
     }
 
@@ -294,7 +294,7 @@ final class DemoTourTests: XCTestCase {
         button(app, "project-edit").tap()
         XCTAssertTrue(app.navigationBars["Edit Project"].waitForExistence(timeout: 10))
         snapshot(app, named: "05d-project-edit")
-        barButton(app.navigationBars["Edit Project"], "Cancel", "Close").tap()
+        app.navigationBars["Edit Project"].buttons["Cancel"].tap()
         app.segmentedControls.buttons["Overview"].firstMatch.tap()
 
         // The project's workflow, and the confirmation a switch asks for.
@@ -337,8 +337,6 @@ final class DemoTourTests: XCTestCase {
         goBack(app)
     }
 
-    /// Taps the navigation bar's back button. Matches UIKit's identifier first,
-    /// then falls back to the leading bar button that isn't the account menu.
     /// The first of `names` (identifiers or labels) that exists under `root`.
     /// iOS 26 draws some bar buttons as glyphs: a cancellation-placed
     /// "Done" or "Cancel" can surface as "Close".
@@ -351,6 +349,8 @@ final class DemoTourTests: XCTestCase {
         return root.buttons[names[0]].firstMatch
     }
 
+    /// Taps the navigation bar's back button. Matches UIKit's identifier first,
+    /// then falls back to the leading bar button that isn't the account menu.
     @MainActor
     private func goBack(_ app: XCUIApplication) {
         let back = app.navigationBars.buttons["BackButton"]
