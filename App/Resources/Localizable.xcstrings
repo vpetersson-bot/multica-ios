@@ -281,6 +281,26 @@
     "@%@" : {
       "shouldTranslate" : false
     },
+    "A custom runtime starts a compatible CLI with its own command and flags. The daemon on its machine registers it once the command is on that machine's PATH." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义运行时会用自己的命令和参数启动兼容的 CLI。命令出现在该机器的 PATH 中后，该机器上的守护进程会注册它。"
+          }
+        }
+      }
+    },
+    "A custom runtime with this name already exists. Choose another name." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已存在同名的自定义运行时。请换一个名称。"
+          }
+        }
+      }
+    },
     "A folder can't move into itself." : {
       "localizations" : {
         "zh-Hans" : {
@@ -587,6 +607,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "添加条件"
+          }
+        }
+      }
+    },
+    "Add Custom Runtime" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加自定义运行时"
           }
         }
       }
@@ -1471,6 +1501,16 @@
         }
       }
     },
+    "Based on" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "基于"
+          }
+        }
+      }
+    },
     "Billed" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1567,6 +1607,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "内置"
+          }
+        }
+      }
+    },
+    "Built-in Runtimes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内置运行时"
           }
         }
       }
@@ -1701,6 +1751,16 @@
         }
       }
     },
+    "Changes apply to this custom runtime on every machine that registered it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改会应用到所有注册了此自定义运行时的机器上。"
+          }
+        }
+      }
+    },
     "Changes to this project's issues show up here." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1821,6 +1881,16 @@
         }
       }
     },
+    "Choose at least one member to share with." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请至少选择一位要共享的成员。"
+          }
+        }
+      }
+    },
     "Choose each time" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1861,6 +1931,16 @@
         }
       }
     },
+    "claude --flag value" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "claude --flag value"
+          }
+        }
+      }
+    },
     "Clear" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1877,6 +1957,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "全部清除"
+          }
+        }
+      }
+    },
+    "Close the quote in the command." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在命令中闭合引号。"
           }
         }
       }
@@ -1927,6 +2017,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "列"
+          }
+        }
+      }
+    },
+    "Command" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "命令"
           }
         }
       }
@@ -2451,12 +2551,52 @@
         }
       }
     },
+    "Custom Runtime" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义运行时"
+          }
+        }
+      }
+    },
+    "Custom runtime deleted" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义运行时已删除"
+          }
+        }
+      }
+    },
+    "Custom Runtimes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义运行时"
+          }
+        }
+      }
+    },
     "Daemon" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "守护进程"
+          }
+        }
+      }
+    },
+    "Daemons detect these on their own. A custom runtime is based on one of them." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "守护进程会自行检测这些运行时。自定义运行时基于其中之一。"
           }
         }
       }
@@ -2567,6 +2707,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "删除评论"
+          }
+        }
+      }
+    },
+    "Delete Custom Runtime" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除自定义运行时"
           }
         }
       }
@@ -3141,6 +3291,16 @@
         }
       }
     },
+    "Edit Custom Runtime" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑自定义运行时"
+          }
+        }
+      }
+    },
     "Edit Description" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3217,6 +3377,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已启用"
+          }
+        }
+      }
+    },
+    "Enter a name." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入名称。"
+          }
+        }
+      }
+    },
+    "Enter the command that starts the CLI." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入启动 CLI 的命令。"
           }
         }
       }
@@ -4247,6 +4427,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "其任务已保留，并已与其取消关联。"
+          }
+        }
+      }
+    },
+    "Its runtime is removed from every machine that registered it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其运行时会从所有注册了它的机器上移除。"
           }
         }
       }
@@ -5431,6 +5621,16 @@
         }
       }
     },
+    "No custom runtimes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有自定义运行时"
+          }
+        }
+      }
+    },
     "No Deliveries" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5577,6 +5777,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此服务器上尚未设置消息渠道。"
+          }
+        }
+      }
+    },
+    "No other members in this workspace." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此工作区没有其他成员。"
           }
         }
       }
@@ -5867,6 +6077,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "以后再说"
+          }
+        }
+      }
+    },
+    "Not registered yet. Its daemon registers it once the command is on that machine's PATH." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未注册。命令出现在该机器的 PATH 中后，其守护进程会注册它。"
           }
         }
       }
@@ -6391,6 +6611,16 @@
         }
       }
     },
+    "Pipes, redirects and command separators aren't supported. Enter one command and its flags." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不支持管道、重定向和命令分隔符。请输入一个命令及其参数。"
+          }
+        }
+      }
+    },
     "Plan" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6911,6 +7141,16 @@
         }
       }
     },
+    "Removes its runtime on every machine. Agents still on it must be moved or archived first." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会在所有机器上移除其运行时。仍在使用它的智能体必须先迁移或归档。"
+          }
+        }
+      }
+    },
     "Rename" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7177,6 +7417,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已从 %@ 恢复"
+          }
+        }
+      }
+    },
+    "Restrict Access" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "限制访问"
           }
         }
       }
@@ -7467,6 +7717,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "运行时"
+          }
+        }
+      }
+    },
+    "Runtime Access" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行时访问权限"
           }
         }
       }
@@ -7891,12 +8151,42 @@
         }
       }
     },
+    "Share With" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共享给"
+          }
+        }
+      }
+    },
     "Shared quick actions must run with an agent every member can use." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "共享的快捷操作必须使用所有成员都能使用的智能体运行。"
+          }
+        }
+      }
+    },
+    "Sharing" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共享"
+          }
+        }
+      }
+    },
+    "Shell variables and expansions aren't supported. Enter literal values." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不支持 Shell 变量和展开。请输入字面值。"
           }
         }
       }
@@ -8681,6 +8971,16 @@
         }
       }
     },
+    "The command ends with a stray backslash." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "命令末尾有多余的反斜杠。"
+          }
+        }
+      }
+    },
     "The current URL stops working at once. Update every service that calls it." : {
       "localizations" : {
         "zh-Hans" : {
@@ -8717,6 +9017,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "截止日期早于开始日期。"
+          }
+        }
+      }
+    },
+    "The executable on the machine's PATH, then flags every agent on this runtime inherits. Per-agent flags stay on the agent." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "机器 PATH 中的可执行文件，后跟此运行时上所有智能体都会继承的参数。各智能体自己的参数仍保留在智能体上。"
           }
         }
       }
@@ -9807,6 +10117,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你从事什么工作？"
+          }
+        }
+      }
+    },
+    "What it's for" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用途"
           }
         }
       }
