@@ -39,9 +39,16 @@ final class MacTourTests: XCTestCase {
         app.typeKey("k", modifierFlags: .command)
         let searchField = app.sheets.firstMatch.textFields["search-field"]
         if searchField.waitForExistence(timeout: 5) {
+            searchField.click()
             // Key by key, like a person: the field must keep focus while
             // results replace the recent searches.
             for character in "Realtime" {
+                let focused = XCTNSPredicateExpectation(
+                    predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: searchField)
+                guard XCTWaiter.wait(for: [focused], timeout: 5) == .completed else {
+                    snapshot(app.windows.firstMatch, named: "mac-05-search-focus-failed")
+                    return XCTFail("Search field did not acquire keyboard focus")
+                }
                 searchField.typeText(String(character))
                 RunLoop.current.run(until: Date().addingTimeInterval(0.15))
             }
