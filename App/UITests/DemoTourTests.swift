@@ -54,8 +54,15 @@ final class DemoTourTests: XCTestCase {
         searchField.typeText("Realtime")
         XCTAssertTrue(find(app, "Realtime reconnect drops events").waitForExistence(timeout: 10))
         snapshot(app, named: "04e-search")
-        dismissSheet(app, titled: "Search")
-        XCTAssertTrue(searchField.waitForNonExistence(timeout: 5), "The search sheet didn't close")
+        // The first tap on ✕ can only resign the search field, so retry until
+        // the sheet is gone.
+        var closeAttempts = 0
+        while searchField.exists && closeAttempts < 3 {
+            button(app, "Close").tap()
+            _ = searchField.waitForNonExistence(timeout: 3)
+            closeAttempts += 1
+        }
+        XCTAssertFalse(searchField.exists, "The search sheet didn't close")
 
         scrollTo(app, "Mobile launch").tap()
         XCTAssertTrue(find(app, "Ship the native iOS client").waitForExistence(timeout: 10))
