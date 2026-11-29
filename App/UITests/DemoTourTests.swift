@@ -55,6 +55,7 @@ final class DemoTourTests: XCTestCase {
         XCTAssertTrue(find(app, "Realtime reconnect drops events").waitForExistence(timeout: 10))
         snapshot(app, named: "04e-search")
         dismissSheet(app, titled: "Search")
+        XCTAssertTrue(searchField.waitForNonExistence(timeout: 5), "The search sheet didn't close")
 
         scrollTo(app, "Mobile launch").tap()
         XCTAssertTrue(find(app, "Ship the native iOS client").waitForExistence(timeout: 10))
@@ -339,7 +340,8 @@ final class DemoTourTests: XCTestCase {
         if done.exists {
             done.tap()
         } else {
-            app.navigationBars[title].buttons["Close"].firstMatch.tap()
+            // iOS 26 sheets close with a ✕ labelled Close, not always in a titled bar.
+            button(app, "Close").tap()
         }
         // The sheet animates away; until it's gone the screen under it isn't hittable.
         _ = app.navigationBars[title].waitForNonExistence(timeout: 5)
