@@ -264,7 +264,9 @@ public final class IssueDetailStore {
 
     /// Posts a comment. Returns false (and keeps the draft with the caller) on failure.
     @discardableResult
-    public func addComment(_ content: String, parentID: String? = nil, attachmentIDs: [String] = []) async -> Bool {
+    public func addComment(
+        _ content: String, parentID: String? = nil, attachmentIDs: [String] = [], steerTaskIDs: [String] = []
+    ) async -> Bool {
         let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return false }
         isSendingComment = true
@@ -272,7 +274,9 @@ public final class IssueDetailStore {
         do {
             _ = try await api.createComment(
                 issueID: issueID,
-                CreateCommentRequest(content: trimmed, parentID: parentID, attachmentIDs: attachmentIDs.isEmpty ? nil : attachmentIDs))
+                CreateCommentRequest(
+                    content: trimmed, parentID: parentID, attachmentIDs: attachmentIDs.isEmpty ? nil : attachmentIDs,
+                    steerTaskIDs: steerTaskIDs.isEmpty ? nil : steerTaskIDs))
             await refreshTimeline()
             return true
         } catch {

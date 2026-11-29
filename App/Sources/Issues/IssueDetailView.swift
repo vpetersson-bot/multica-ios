@@ -8,6 +8,9 @@ struct IssueDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var store: IssueDetailStore?
     @State private var subIssues: SubIssuesStore?
+    @State private var runs: IssueRunsStore?
+    /// Whether the next comment joins the agents' running turns (the web's default).
+    @State private var steerRuns = true
     @State private var draft = ""
     @State private var draftAttachments: [MulticaKit.Attachment] = []
     @State private var replyTo: TimelineEntry?
@@ -20,6 +23,8 @@ struct IssueDetailView: View {
     @State private var titleDraft = ""
     @State private var descriptionDraft: String?
     @State private var descriptionAttachmentIDs: [String] = []
+    @State private var scrollPosition = ScrollPosition(edge: .top)
+    @State private var awayFromBottom = false
     @FocusState private var composerFocused: Bool
     @FocusState private var titleFocused: Bool
 
@@ -39,12 +44,15 @@ struct IssueDetailView: View {
             if store == nil {
                 store = IssueDetailStore(api: session.api, issueID: issueID, currentUserID: session.user.id, onIssueChanged: onChange)
                 subIssues = SubIssuesStore(api: session.api, parentID: issueID, onIssueChanged: onChange)
+                runs = IssueRunsStore(api: session.api, issueID: issueID)
             }
             let detail = store
             let children = subIssues
+            let issueRuns = runs
             await withTaskGroup(of: Void.self) { group in
                 if let detail { group.addTask { await detail.refresh() } }
                 if let children { group.addTask { await children.refresh() } }
+                if let issueRuns { group.addTask { await issueRuns.refresh() } }
             }
         }
     }
@@ -58,6 +66,9 @@ struct IssueDetailView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     header(issue, store: store)
+                    if let runs {
+                        AgentWorkingChip(runs: runs)
+                    }
                     properties(issue, store: store)
                     if !store.issueReactions.isEmpty || canEdit {
                         ReactionsRow(groups: store.issueReactions, canReact: canEdit) { emoji in
@@ -73,27 +84,31 @@ struct IssueDetailView: View {
                     if canEdit || !issue.blockedBy.isEmpty || !issue.blocking.isEmpty {
                         relations(issue)
                     }
-                    IssueRunsSection(issueID: issueID)
+                    if let runs {
+                        IssueRunsSection(store: runs)
+                    }
                     Divider()
                     TimelineSection(store: store, replyTo: $replyTo, composerFocused: $composerFocused)
                 }
                 .padding()
             }
             .scrollDismissesKeyboard(.interactively)
+            .scrollPosition($scrollPosition)
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                geometry.visibleRect.maxY < geometry.contentSize.height - 160
+            } action: { _, away in
+                withAnimation(.snappy) { awayFromBottom = away }
+            }
             .refreshable { await store.refresh() }
             .safeAreaInset(edge: .bottom) {
-                if canEdit {
-                    CommentComposer(
-                        text: $draft, replyTo: $replyTo, attachments: $draftAttachments, isSending: store.isSendingComment,
-                        focused: $composerFocused,
-                        upload: { file in await store.upload(file.data, filename: file.filename, contentType: file.contentType) }
-                    ) {
-                        let body = CommentComposer.postBody(text: draft, attachments: draftAttachments)
-                        if await store.addComment(body, parentID: replyTo?.id, attachmentIDs: draftAttachments.map(\.id)) {
-                            draft = ""
-                            draftAttachments = []
-                            replyTo = nil
-                        }
+                VStack(alignment: .trailing, spacing: 8) {
+                    if awayFromBottom {
+                        jumpToLatestButton
+                            .padding(.trailing)
+                            .transition(.scale.combined(with: .opacity))
+                    }
+                    if canEdit {
+                        composer(store)
                     }
                 }
             }
@@ -143,10 +158,12 @@ struct IssueDetailView: View {
             perform: { event in
                 await store.apply(event)
                 await subIssues?.apply(event)
+                await runs?.apply(event)
             },
             onReconnect: {
                 await store.refresh()
                 await subIssues?.refresh()
+                await runs?.refresh()
             }
         )
         .errorAlert(Binding(get: { store.mutationError }, set: { if $0 == nil { store.clearError() } }))
@@ -234,6 +251,68 @@ struct IssueDetailView: View {
         }
     }
 
+    private func composer(_ store: IssueDetailStore) -> some View {
+        let targets = steerTargets(store)
+        return CommentComposer(
+            text: $draft, replyTo: $replyTo, attachments: $draftAttachments, isSending: store.isSendingComment,
+            focused: $composerFocused,
+            steerTargets: targets, steer: $steerRuns,
+            upload: { file in await store.upload(file.data, filename: file.filename, contentType: file.contentType) }
+        ) {
+            let body = CommentComposer.postBody(text: draft, attachments: draftAttachments)
+            let isTopLevel = replyTo == nil
+            let steerIDs = steerRuns ? targets.map(\.id) : []
+            if await store.addComment(
+                body, parentID: replyTo?.id, attachmentIDs: draftAttachments.map(\.id), steerTaskIDs: steerIDs)
+            {
+                draft = ""
+                draftAttachments = []
+                replyTo = nil
+                steerRuns = true
+                // A top-level comment lands at the end of the timeline.
+                if isTopLevel {
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(150))
+                        jumpToLatest()
+                    }
+                }
+            }
+        }
+    }
+
+    /// The running turns the comment being written would join by default.
+    private func steerTargets(_ store: IssueDetailStore) -> [AgentTask] {
+        guard let runs else { return [] }
+        let thread: Set<String>? = replyTo.map { entry in
+            let root = entry.parentID ?? entry.id
+            return Set([root] + store.timeline.filter { $0.parentID == root }.map(\.id))
+        }
+        return RunSteering.defaultTargets(
+            active: runs.activeRuns, threadCommentIDs: thread, hasAttachments: !draftAttachments.isEmpty)
+    }
+
+    /// Floats above the composer once the reader scrolls up from the latest
+    /// comments; ⌘↓ does the same with a hardware keyboard.
+    private var jumpToLatestButton: some View {
+        Button("Jump to Latest", systemImage: "arrow.down") { jumpToLatest() }
+            .labelStyle(.iconOnly)
+            .font(.body.weight(.semibold))
+            .frame(width: 40, height: 40)
+            .background(.regularMaterial, in: Circle())
+            .overlay(Circle().strokeBorder(.separator))
+            .shadow(color: .black.opacity(0.12), radius: 6, y: 2)
+            .keyboardShortcut(.downArrow, modifiers: .command)
+            .accessibilityIdentifier("issue.jump-to-latest")
+    }
+
+    private func jumpToLatest() {
+        withAnimation(.smooth) { scrollPosition.scrollTo(edge: .bottom) }
+    }
+
+    private func jumpToTop() {
+        withAnimation(.smooth) { scrollPosition.scrollTo(edge: .top) }
+    }
+
     private func actionsMenu(_ issue: MulticaKit.Issue, store: IssueDetailStore) -> some View {
         Menu {
             if canEdit {
@@ -252,6 +331,10 @@ struct IssueDetailView: View {
                     }
                     Button("Start Date…", systemImage: "calendar.badge.clock") { editingStartDate = true }
                 }
+            }
+            Section {
+                Button("Jump to Latest", systemImage: "arrow.down.to.line") { jumpToLatest() }
+                Button("Jump to Top", systemImage: "arrow.up.to.line") { jumpToTop() }
             }
             Section {
                 ShareLink(item: issue.identifier + " " + issue.title)

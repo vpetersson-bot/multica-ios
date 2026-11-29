@@ -224,6 +224,9 @@ struct CommentBubble: View {
                     ForEach(entry.attachments) { attachment in
                         AttachmentView(attachment: attachment)
                     }
+                    if !entry.supplements.isEmpty {
+                        SupplementReceipts(receipts: entry.supplements)
+                    }
                     if !reactions.isEmpty || canReact {
                         ReactionsRow(groups: reactions, canReact: canReact, onToggle: onToggleReaction)
                     }
@@ -354,6 +357,9 @@ struct CommentComposer: View {
     @Binding var attachments: [MulticaKit.Attachment]
     let isSending: Bool
     var focused: FocusState<Bool>.Binding
+    /// Running turns this comment would join; empty when no agent can take it mid-run.
+    var steerTargets: [AgentTask] = []
+    var steer: Binding<Bool> = .constant(true)
     var upload: ((PickedFile) async -> MulticaKit.Attachment?)?
     let send: () async -> Void
 
@@ -373,6 +379,14 @@ struct CommentComposer: View {
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            }
+            if let upload, focused.wrappedValue {
+                PasteImageBar { file in
+                    if let attachment = await upload(file) { attachments.append(attachment) }
+                }
+            }
+            if !steerTargets.isEmpty {
+                SteerToggle(targets: steerTargets, isOn: steer)
             }
             if !attachments.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -477,6 +491,64 @@ extension MentionCandidate {
         case .agent: "Agent"
         case .squad: "Squad"
         default: "Member"
+        }
+    }
+}
+
+/// Above the composer while an agent's turn can take this comment: on, the
+/// comment goes into the running turn (the web's default); off, the agent
+/// picks it up after the turn ends.
+struct SteerToggle: View {
+    @Environment(WorkspaceDirectory.self) private var directory
+    let targets: [AgentTask]
+    @Binding var isOn: Bool
+
+    var body: some View {
+        Toggle(isOn: $isOn) {
+            Label(text, systemImage: isOn ? "arrow.turn.down.right" : "text.line.last.and.arrowtriangle.forward")
+                .font(.caption)
+                .foregroundStyle(isOn ? Color.accentColor : .secondary)
+        }
+        .toggleStyle(.switch)
+        .controlSize(.mini)
+        .accessibilityIdentifier("comment.steer")
+    }
+
+    private var name: String {
+        let first = directory.name(of: .agent, id: targets.first?.agentID)
+        return targets.count > 1 ? String(localized: "\(first) and \(targets.count - 1) more") : first
+    }
+
+    private var text: String {
+        isOn ? String(localized: "Add to \(name)'s current run") : String(localized: "Send after \(name)'s run")
+    }
+}
+
+/// Under a comment that went into running turns: "Read by Claude", like the web.
+struct SupplementReceipts: View {
+    @Environment(WorkspaceDirectory.self) private var directory
+    let receipts: [CommentSupplementReceipt]
+    var agentForTask: (String) -> String? = { _ in nil }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            ForEach(receipts, id: \.taskID) { receipt in
+                let agentID = receipt.agentID ?? agentForTask(receipt.taskID)
+                let name = agentID.map { directory.name(of: .agent, id: $0) } ?? String(localized: "Agent")
+                Label(receipt.label(agentName: name), systemImage: icon(receipt.status))
+                    .font(.caption)
+                    .foregroundStyle(receipt.status == .failed ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+                    .symbolEffect(.pulse, isActive: receipt.isInFlight)
+            }
+        }
+        .accessibilityIdentifier("comment.read-receipts")
+    }
+
+    private func icon(_ status: SupplementStatus) -> String {
+        switch status {
+        case .delivered: "checkmark.circle"
+        case .failed: "exclamationmark.circle"
+        default: "clock"
         }
     }
 }
