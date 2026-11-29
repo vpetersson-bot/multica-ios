@@ -68,6 +68,9 @@ for entry in "${CLASSES[@]}"; do
   fi
   echo "::group::$label — $name ($udid)"
   xcrun simctl boot "$udid" >/dev/null 2>&1 || true
+  # Wait until the simulator has finished booting: launching the app earlier
+  # fails with "Timed out while acquiring background assertion" on big iPads.
+  xcrun simctl bootstatus "$udid" -b >/dev/null 2>&1 || true
   # A fixed, tidy status bar so screenshots don't change with the clock.
   xcrun simctl bootstatus "$udid" >/dev/null 2>&1 || true
   xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiBars 3 \

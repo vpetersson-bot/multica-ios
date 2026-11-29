@@ -28,6 +28,7 @@ final class IssueEditingTourTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Labels"].waitForExistence(timeout: 5))
         snapshot(app, named: "13-label-picker")
         app.navigationBars["Labels"].buttons["Done"].tap()
+        _ = app.navigationBars["Labels"].waitForNonExistence(timeout: 5)
 
         let edit = app.buttons["issue.description.edit"].firstMatch
         var attempts = 0

@@ -44,7 +44,7 @@ final class DemoTourTests: XCTestCase {
         button(app, "Filter").tap()
         XCTAssertTrue(app.navigationBars["Filters"].waitForExistence(timeout: 5))
         snapshot(app, named: "04d-filters")
-        app.navigationBars["Filters"].buttons["Done"].tap()
+        dismissSheet(app, titled: "Filters")
         goBackIfStacked(app)
 
         button(app, "Search").tap()
@@ -323,6 +323,8 @@ final class DemoTourTests: XCTestCase {
         } else {
             app.navigationBars[title].buttons["Close"].firstMatch.tap()
         }
+        // The sheet animates away; until it's gone the screen under it isn't hittable.
+        _ = app.navigationBars[title].waitForNonExistence(timeout: 5)
     }
 
     /// Work is a split view: on iPhone the detail column is pushed and has a
@@ -389,16 +391,15 @@ final class DemoTourTests: XCTestCase {
 
     @MainActor
     private func tapTab(_ app: XCUIApplication, _ name: String) {
-        // iPhone shows a tab bar; iPad shows the same tabs as sidebar cells.
-        let tab = app.tabBars.buttons[name]
-        let sidebarItem = app.cells[name]
-        if tab.waitForExistence(timeout: 3) {
+        // iPhone has a tab bar, iPad a floating tab bar or sidebar cells. iOS 26
+        // also keeps hidden copies of the tab buttons, so tap whichever is on screen.
+        let tabs = app.buttons.matching(NSPredicate(format: "label == %@", name))
+        if let tab = waitForHittable(tabs, timeout: 5) {
             tab.tap()
-        } else if sidebarItem.exists {
-            sidebarItem.tap()
+        } else if let cell = waitForHittable(app.cells.matching(NSPredicate(format: "label == %@", name)), timeout: 2) {
+            cell.tap()
         } else {
-            let buttons = app.buttons.matching(NSPredicate(format: "label == %@", name))
-            (firstHittable(buttons) ?? buttons.firstMatch).tap()
+            tabs.firstMatch.tap()
         }
     }
 }

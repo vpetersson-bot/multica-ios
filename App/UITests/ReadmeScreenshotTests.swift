@@ -150,15 +150,15 @@ final class ReadmeScreenshotTests: XCTestCase {
     /// iPhone shows a tab bar; iPad shows the same tabs as sidebar cells.
     @MainActor
     private func tapTab(_ app: XCUIApplication, _ name: String) {
-        let tab = app.tabBars.buttons[name]
-        let sidebarItem = app.cells[name]
-        if tab.waitForExistence(timeout: 3) {
+        // iPhone has a tab bar, iPad a floating tab bar or sidebar cells. iOS 26
+        // also keeps hidden copies of the tab buttons, so tap whichever is on screen.
+        let tabs = app.buttons.matching(NSPredicate(format: "label == %@", name))
+        if let tab = waitForHittable(tabs, timeout: 5) {
             tab.tap()
-        } else if sidebarItem.exists {
-            sidebarItem.tap()
+        } else if let cell = waitForHittable(app.cells.matching(NSPredicate(format: "label == %@", name)), timeout: 2) {
+            cell.tap()
         } else {
-            let buttons = app.buttons.matching(NSPredicate(format: "label == %@", name))
-            (firstHittable(buttons) ?? buttons.firstMatch).tap()
+            tabs.firstMatch.tap()
         }
     }
 }
