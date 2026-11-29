@@ -182,9 +182,13 @@ extension View {
                 .onChange(of: focused) { _, isFocused in
                     guard !isFocused, Date.now.timeIntervalSince(lastEdit) < 1 else { return }
                     focused = true
-                    // Regaining focus selects the whole field; put the caret
-                    // back at the end so the next key adds to the query.
-                    selection = TextSelection(insertionPoint: text.endIndex)
+                    // Regaining focus selects the whole field. Once AppKit
+                    // has done that, put the caret back at the end so the
+                    // next key adds to the query instead of replacing it.
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(30))
+                        selection = TextSelection(insertionPoint: text.endIndex)
+                    }
                 }
         }
     }
