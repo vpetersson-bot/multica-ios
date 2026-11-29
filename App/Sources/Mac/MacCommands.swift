@@ -65,6 +65,7 @@
             }
             .environment(\.multicaServer, model.server)
             .frame(minWidth: 760, idealWidth: 860, minHeight: 540, idealHeight: 640)
+            .formStyle(.grouped)
         }
     }
 
@@ -127,12 +128,14 @@
                 HStack(spacing: 8) {
                     Avatar(name: session.user.name, path: session.user.avatarURL, size: 24)
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(session.user.name).font(.callout)
-                        Text(session.workspace.name).font(.caption).foregroundStyle(.secondary)
+                        Text(session.user.name).font(.callout).lineLimit(1)
+                        Text(session.workspace.name).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                     }
-                    Spacer()
-                    Button("Sign Out…") { confirmSignOut = true }
-                        .controlSize(.small)
+                    Spacer(minLength: 4)
+                    Button("Sign Out", systemImage: "rectangle.portrait.and.arrow.right") { confirmSignOut = true }
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.borderless)
+                        .help("Sign Out…")
                 }
                 .padding(.horizontal, 12)
                 .padding(.bottom, 10)
@@ -163,6 +166,7 @@
             .environment(\.multicaServer, model.server)
             .preferredColorScheme(appearance.colorScheme)
             .frame(minWidth: 480, minHeight: 480)
+            .formStyle(.grouped)
         }
     }
 #endif
