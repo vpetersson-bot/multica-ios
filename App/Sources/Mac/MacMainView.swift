@@ -87,7 +87,9 @@
                 sidebar
                     .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 320)
             } detail: {
-                detail
+                // A fresh detail per section: swapping one navigation stack
+                // that has pushed screens for another in place can crash.
+                detail.id(actions.section)
             }
             .sheet(isPresented: $actions.showNewIssue) {
                 NewIssueView(defaultAssignee: ActorRef(type: .member, id: session.user.id)) { _ in }

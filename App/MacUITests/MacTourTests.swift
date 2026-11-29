@@ -52,12 +52,6 @@ final class MacTourTests: XCTestCase {
         XCTAssertTrue(waitFor(app, "of 7 issues done", timeout: 10))
         snapshot(window, named: "mac-06-project")
 
-        select(app, "Chat")
-        XCTAssertTrue(waitFor(app, "Plan the iPad layout", timeout: 10))
-        find(app, "Plan the iPad layout").click()
-        XCTAssertTrue(waitFor(app, "How should the iPad layout work?", timeout: 10))
-        snapshot(window, named: "mac-07-chat")
-
         select(app, "Team")
         XCTAssertTrue(waitFor(app, "Coding Agent", timeout: 10))
         snapshot(window, named: "mac-08-team")
@@ -65,6 +59,12 @@ final class MacTourTests: XCTestCase {
         select(app, "Autopilots")
         XCTAssertTrue(waitFor(app, "Nightly triage", timeout: 10))
         snapshot(window, named: "mac-09-autopilots")
+
+        select(app, "Chat")
+        XCTAssertTrue(waitFor(app, "Plan the iPad layout", timeout: 10))
+        find(app, "Plan the iPad layout").click()
+        XCTAssertTrue(waitFor(app, "How should the iPad layout work?", timeout: 10))
+        snapshot(window, named: "mac-07-chat")
 
         // File › New Issue (⌘N) opens the new-issue sheet.
         app.typeKey("n", modifierFlags: .command)
@@ -82,7 +82,8 @@ final class MacTourTests: XCTestCase {
     @MainActor
     private func select(_ app: XCUIApplication, _ title: String) {
         let sidebar = app.outlines.firstMatch
-        let text = sidebar.staticTexts.matching(NSPredicate(format: "value == %@", title)).firstMatch
+        // BEGINSWITH: a row with a badge can read "Chat, 1".
+        let text = sidebar.staticTexts.matching(NSPredicate(format: "value BEGINSWITH %@", title)).firstMatch
         if text.waitForExistence(timeout: 5) {
             text.click()
         } else {

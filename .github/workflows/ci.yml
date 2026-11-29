@@ -152,6 +152,12 @@ jobs:
             -project App/Multica.xcodeproj -scheme MulticaMac -derivedDataPath build \
             -destination 'platform=macOS' -only-testing:MulticaMacUITests \
             -resultBundlePath results/MacUITour.xcresult -quiet
+      - name: Collect crash reports
+        if: failure()
+        run: |
+          mkdir -p results/crashes
+          cp ~/Library/Logs/DiagnosticReports/Multica* results/crashes/ 2>/dev/null || true
+          ls results/crashes
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v7
