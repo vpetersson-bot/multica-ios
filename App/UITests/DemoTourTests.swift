@@ -255,8 +255,9 @@ final class DemoTourTests: XCTestCase {
             // back until the Team screen is showing, then carry on with the tour.
             let teamRoot = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "All Agents"))
             var backs = 0
-            while backs < 3 && waitForHittable(teamRoot, timeout: 1) == nil {
-                goBack(app)
+            let back = app.navigationBars.buttons["BackButton"]
+            while backs < 3 && waitForHittable(teamRoot, timeout: 1) == nil && back.exists {
+                back.tap()
                 backs += 1
             }
             return
