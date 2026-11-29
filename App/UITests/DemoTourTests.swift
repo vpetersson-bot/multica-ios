@@ -316,22 +316,22 @@ final class DemoTourTests: XCTestCase {
     /// invitations, workflows and statuses, and labels.
     @MainActor
     private func tourSettings(_ app: XCUIApplication) {
-        scrollTo(app, "API Tokens").tap()
+        openSettingsPage(app, "API Tokens")
         XCTAssertTrue(find(app, "Laptop CLI").waitForExistence(timeout: 10))
         snapshot(app, named: "10a-settings-tokens")
         goBack(app)
 
-        scrollTo(app, "Members").tap()
+        openSettingsPage(app, "Members")
         XCTAssertTrue(find(app, "alex@example.com").waitForExistence(timeout: 10))
         snapshot(app, named: "10b-settings-members")
         goBack(app)
 
-        scrollTo(app, "Workflows").tap()
+        openSettingsPage(app, "Workflows")
         XCTAssertTrue(find(app, "Design review").waitForExistence(timeout: 10))
         snapshot(app, named: "10c-settings-workflows")
         goBack(app)
 
-        scrollTo(app, "Labels").tap()
+        openSettingsPage(app, "Labels")
         XCTAssertTrue(find(app, "bug").waitForExistence(timeout: 10))
         snapshot(app, named: "10d-settings-labels")
         goBack(app)
@@ -347,6 +347,35 @@ final class DemoTourTests: XCTestCase {
             if button.waitForExistence(timeout: 2) { return button }
         }
         return root.buttons[names[0]].firstMatch
+    }
+
+    /// Scroll within the settings sheet, including upwards when returning
+    /// from a page leaves a row above the visible part of the form.
+    @MainActor
+    private func openSettingsPage(_ app: XCUIApplication, _ title: String) {
+        let bar = app.navigationBars["Settings"]
+        let form = app.collectionViews["settings.pages"]
+        guard bar.waitForExistence(timeout: 5), form.waitForExistence(timeout: 5) else {
+            return XCTFail("The settings form is not visible")
+        }
+        let rows = form.buttons.matching(NSPredicate(format: "label == %@", title))
+        for _ in 0..<10 {
+            let row = firstHittable(rows) ?? rows.firstMatch
+            let top = max(form.frame.minY, bar.frame.maxY) + 8
+            let bottom = form.frame.maxY - 8
+            if row.exists, row.isHittable, row.frame.minY > top, row.frame.maxY < bottom {
+                row.tap()
+                XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5))
+                return
+            }
+            if row.exists, row.frame.minY < top {
+                form.swipeDown()
+            } else {
+                form.swipeUp()
+            }
+        }
+        snapshot(app, named: "settings-page-not-visible")
+        XCTFail("Settings row never became visible: \(title)")
     }
 
     /// Taps the navigation bar's back button. Matches UIKit's identifier first,
@@ -365,36 +394,30 @@ final class DemoTourTests: XCTestCase {
     /// Work → global search: type a query, see the hit, close the sheet.
     @MainActor
     private func visitGlobalSearch(_ app: XCUIApplication) {
-        // iPad shows a second Search button (the list's own). Try global search's
-        // identified button first, then each on-screen Search button.
-        let searchField = app.searchFields.matching(
-            NSPredicate(format: "placeholderValue CONTAINS 'Issues' OR identifier == 'global-search.field'")
-        ).firstMatch
-        let searchButtons = app.buttons.matching(
-            NSPredicate(format: "identifier == 'work.global-search' OR label == 'Search'"))
-        for index in 0..<min(searchButtons.count, 4) where !searchField.exists {
-            let candidate = searchButtons.element(boundBy: index)
-            guard candidate.isHittable else { continue }
-            candidate.tap()
-            if searchField.waitForExistence(timeout: 3) { break }
+        // The board's filter and keyboard also expose Search controls on iPad.
+        // Only tap the global toolbar button, and wait for its sheet before typing.
+        let searchFields = app.searchFields.matching(
+            NSPredicate(format: "placeholderValue == 'Issues and projects'"))
+        let searchField = searchFields.firstMatch
+        let searchButtons = app.buttons.matching(identifier: "work.global-search")
+        for _ in 0..<3 {
+            if searchField.exists { break }
+            guard let opener = waitForHittable(searchButtons, timeout: 5) else { break }
+            // Use the identified button's centre; SwiftUI's toolbar hit point can
+            // otherwise land in the adjacent split-view search control on iPad.
+            opener.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            if searchField.waitForExistence(timeout: 5) { break }
         }
         snapshot(app, named: "04e0-search-open")
-        let search = {
-            guard searchField.waitForExistence(timeout: 5) else {
-                return XCTFail("Global search didn't open")
-            }
-            searchField.tap()
-            searchField.typeText("Realtime")
-            XCTAssertTrue(self.find(app, "Realtime reconnect drops events").waitForExistence(timeout: 10))
-            self.snapshot(app, named: "04e-search")
+        guard let field = waitForHittable(searchFields, timeout: 5) else {
+            return XCTFail("Global search didn't open")
         }
-        // Known issue on the 11-inch iPad Pro: global search doesn't open from the
-        // Work toolbar under XCUITest; tracked separately. Scoped and non-strict.
-        if UIDevice.current.userInterfaceIdiom == .pad {
-            XCTExpectFailure("Global search on iPad", options: .nonStrict(), failingBlock: search)
-        } else {
-            search()
-        }
+        field.tap()
+        field.typeText("Realtime")
+        let hits = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS %@", "Realtime reconnect drops events"))
+        XCTAssertNotNil(waitForHittable(hits, timeout: 10))
+        snapshot(app, named: "04e-search")
         // The first tap on ✕ can only resign the search field, so retry until
         // the sheet is gone. iPhone shows ✕ (Close); iPad keeps the Done button.
         var closeAttempts = 0
