@@ -41,13 +41,13 @@ final class DemoTourTests: XCTestCase {
         find(app, "Urgent bugs").tap()
         XCTAssertTrue(find(app, "Realtime reconnect drops events").waitForExistence(timeout: 10))
         snapshot(app, named: "04c-saved-view-board")
-        app.buttons["Filter"].firstMatch.tap()
+        button(app, "Filter").tap()
         XCTAssertTrue(app.navigationBars["Filters"].waitForExistence(timeout: 5))
         snapshot(app, named: "04d-filters")
         app.navigationBars["Filters"].buttons["Done"].tap()
         goBackIfStacked(app)
 
-        app.buttons["Search"].firstMatch.tap()
+        button(app, "Search").tap()
         let searchField = app.searchFields.matching(NSPredicate(format: "placeholderValue == %@", "Issues and projects")).firstMatch
         XCTAssertTrue(searchField.waitForExistence(timeout: 5))
         searchField.tap()
@@ -83,8 +83,8 @@ final class DemoTourTests: XCTestCase {
         snapshot(app, named: "09-autopilots")
         visitAutopilot(app)
 
-        app.buttons["Account"].firstMatch.tap()
-        app.buttons["Settings"].firstMatch.tap()
+        button(app, "Account").tap()
+        button(app, "Settings").tap()
         XCTAssertTrue(find(app, "dana@example.com").waitForExistence(timeout: 10))
         snapshot(app, named: "10-settings")
         tourSettings(app)
@@ -229,7 +229,7 @@ final class DemoTourTests: XCTestCase {
         find(app, "iOS release checklist").tap()
         XCTAssertTrue(find(app, "Before TestFlight").waitForExistence(timeout: 10))
         snapshot(app, named: "08j-doc")
-        app.buttons["Edit"].firstMatch.tap()
+        button(app, "Edit").tap()
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "doc-editor").firstMatch.waitForExistence(timeout: 10))
         snapshot(app, named: "08k-doc-edit")
         app.navigationBars.buttons["Cancel"].firstMatch.tap()
@@ -268,7 +268,7 @@ final class DemoTourTests: XCTestCase {
         XCTAssertTrue(find(app, "Inbox swipe actions feel sluggish").waitForExistence(timeout: 10))
         snapshot(app, named: "05c-project-issues")
 
-        app.buttons["project-edit"].firstMatch.tap()
+        button(app, "project-edit").tap()
         XCTAssertTrue(app.navigationBars["Edit Project"].waitForExistence(timeout: 10))
         snapshot(app, named: "05d-project-edit")
         app.navigationBars["Edit Project"].buttons["Cancel"].tap()
@@ -337,11 +337,14 @@ final class DemoTourTests: XCTestCase {
     /// expose rows that are rendered, which matters on small iPhones.
     @MainActor
     private func scrollTo(_ app: XCUIApplication, _ text: String) -> XCUIElement {
-        let element = find(app, text)
+        // Hittable isn't enough: the comment composer floats over the bottom of
+        // issue detail, so keep scrolling until the element is clear of it.
+        var element = find(app, text, wait: 0)
         var attempts = 0
-        while !element.isHittable && attempts < 6 {
+        while attempts < 8 && !(element.isHittable && element.frame.maxY < app.windows.firstMatch.frame.height * 0.75) {
             app.swipeUp()
             attempts += 1
+            element = find(app, text, wait: 0)
         }
         return element
     }
@@ -349,9 +352,28 @@ final class DemoTourTests: XCTestCase {
     /// Matches any element whose label contains `text`; rows combine their
     /// children into one accessibility element, so exact text lookups miss.
     @MainActor
-    private func find(_ app: XCUIApplication, _ text: String) -> XCUIElement {
+    private func find(_ app: XCUIApplication, _ text: String, wait: TimeInterval = 3) -> XCUIElement {
         let matches = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text))
-        return firstHittable(matches) ?? matches.firstMatch
+        return waitForHittable(matches, timeout: wait) ?? matches.firstMatch
+    }
+
+    /// The first on-screen button with this label, skipping hidden copies.
+    @MainActor
+    private func button(_ app: XCUIApplication, _ label: String) -> XCUIElement {
+        let matches = app.buttons.matching(NSPredicate(format: "label == %@ OR identifier == %@", label, label))
+        return waitForHittable(matches, timeout: 5) ?? matches.firstMatch
+    }
+
+    /// Polls until a match is on screen: views appear a moment after the
+    /// navigation that shows them, and hidden copies exist from the start.
+    @MainActor
+    private func waitForHittable(_ query: XCUIElementQuery, timeout: TimeInterval) -> XCUIElement? {
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            if let element = firstHittable(query) { return element }
+            if timeout > 0 { Thread.sleep(forTimeInterval: 0.25) }
+        } while Date() < deadline
+        return nil
     }
 
     /// iOS 26 keeps hidden copies of some views (the iPad tab bar, inactive

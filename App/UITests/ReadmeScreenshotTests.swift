@@ -76,8 +76,8 @@ final class ReadmeScreenshotTests: XCTestCase {
         snapshot(app, named: "\(prefix)-7-autopilot")
         goBackIfStacked(app)
 
-        app.buttons["Account"].firstMatch.tap()
-        app.buttons["Settings"].firstMatch.tap()
+        button(app, "Account").tap()
+        button(app, "Settings").tap()
         XCTAssertTrue(find(app, "dana@example.com").waitForExistence(timeout: 10))
         snapshot(app, named: "\(prefix)-8-settings")
     }
@@ -95,13 +95,16 @@ final class ReadmeScreenshotTests: XCTestCase {
     @MainActor
     @discardableResult
     private func scrollTo(_ app: XCUIApplication, _ text: String) -> XCUIElement {
-        let element = find(app, text)
+        // Hittable isn't enough: the comment composer floats over the bottom of
+        // issue detail, so keep scrolling until the element is clear of it.
+        var element = find(app, text, wait: 0)
         var attempts = 0
-        while !element.isHittable && attempts < 6 {
+        while attempts < 8 && !(element.isHittable && element.frame.maxY < app.windows.firstMatch.frame.height * 0.75) {
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.75))
             let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.3))
             start.press(forDuration: 0.05, thenDragTo: end)
             attempts += 1
+            element = find(app, text, wait: 0)
         }
         return element
     }
@@ -109,9 +112,28 @@ final class ReadmeScreenshotTests: XCTestCase {
     /// Matches any element whose label contains `text`; rows combine their
     /// children into one accessibility element, so exact text lookups miss.
     @MainActor
-    private func find(_ app: XCUIApplication, _ text: String) -> XCUIElement {
+    private func find(_ app: XCUIApplication, _ text: String, wait: TimeInterval = 3) -> XCUIElement {
         let matches = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text))
-        return firstHittable(matches) ?? matches.firstMatch
+        return waitForHittable(matches, timeout: wait) ?? matches.firstMatch
+    }
+
+    /// The first on-screen button with this label, skipping hidden copies.
+    @MainActor
+    private func button(_ app: XCUIApplication, _ label: String) -> XCUIElement {
+        let matches = app.buttons.matching(NSPredicate(format: "label == %@ OR identifier == %@", label, label))
+        return waitForHittable(matches, timeout: 5) ?? matches.firstMatch
+    }
+
+    /// Polls until a match is on screen: views appear a moment after the
+    /// navigation that shows them, and hidden copies exist from the start.
+    @MainActor
+    private func waitForHittable(_ query: XCUIElementQuery, timeout: TimeInterval) -> XCUIElement? {
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            if let element = firstHittable(query) { return element }
+            if timeout > 0 { Thread.sleep(forTimeInterval: 0.25) }
+        } while Date() < deadline
+        return nil
     }
 
     /// iOS 26 keeps hidden copies of some views (the iPad tab bar, inactive
