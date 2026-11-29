@@ -41,6 +41,8 @@ struct GlobalSearchView: View {
             }
             .onAppear { focused = true }
         }
+        // Search is a sheet, so it presents the image viewer itself.
+        .imagePreviewHost()
     }
 
     @ViewBuilder private var recents: some View {

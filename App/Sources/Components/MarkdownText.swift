@@ -6,10 +6,11 @@ import SwiftUI
 /// Blocks (headings, lists, task lists, quotes, code, rules) come from
 /// `MarkdownParser`; inline syntax inside each block (emphasis, links, inline
 /// code) is styled by `AttributedString`. Bare URLs become links, as on the web.
-/// Issue mentions (`mention://issue/…`) open the issue; other mentions render
-/// as emphasized text.
+/// Images open in the full-screen viewer (`RemoteImageView`). Issue mentions
+/// (`mention://issue/…`) open the issue; other mentions render as emphasized text.
 struct MarkdownText: View {
     let source: String
+    @Environment(\.multicaServer) private var server
     @State private var mentionedIssue: MentionedIssue?
 
     var body: some View {
@@ -85,6 +86,8 @@ struct MarkdownText: View {
             .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         case .rule:
             Divider()
+        case .image(let alt, let url):
+            RemoteImageView(source: ImageSource(reference: url, server: server), title: alt)
         }
     }
 

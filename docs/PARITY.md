@@ -47,6 +47,7 @@
 | Labels (add/remove), sub-issues, stages, blockers editing | ✅ |
 | Comment edit/delete/resolve, add reactions, mention picker | ✅ |
 | Attachments upload (camera, photos, files) | ✅ |
+| Images in comments, chat and Markdown open in a full-screen viewer | ✅ |
 | Delete issue, subscribe/unsubscribe, issue reactions | ✅ |
 | Agent run transcripts and live task progress, cancel a run | ✅ |
 | All-issues view, saved views, filters, sort, board layout, per-column paging (server-evaluated, as on the web) | ✅ |

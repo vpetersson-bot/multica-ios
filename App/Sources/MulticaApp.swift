@@ -206,6 +206,7 @@ struct MainTabView: View {
             selection = tab
             router.requestedTab = nil
         }
+        .imagePreviewHost()
     }
 }
 

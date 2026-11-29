@@ -52,6 +52,7 @@ Status: ✅ built · 🟡 partial · ⬜ to do
 | Comments: edit, delete, resolve, reactions | `.contextMenu` on comment; emoji reaction bar | ✅ |
 | Mentions (@member, @agent) | Inline suggestion list above the keyboard while typing `@` | ✅ |
 | Attachments | `PhotosPicker`, camera, document picker; Quick Look preview | ✅ |
+| Images (attachments, `![]()` in Markdown) | Inline thumbnail loaded with the session's credentials; tap opens Quick Look full screen (zoom, Share, Markup, swipe between the images on screen) | ✅ |
 | Execution log / agent runs and transcripts | "Runs" section (active runs with Stop, latest finished, all runs list); transcript screen with tool calls as collapsible rows, live updates | ✅ |
 | Wakeups | Row in issue detail; create sheet | ⬜ |
 | Deliverables preview | Quick Look | ⬜ |
