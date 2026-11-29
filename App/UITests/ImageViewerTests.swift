@@ -48,14 +48,50 @@ final class ImageViewerTests: XCTestCase {
             NSPredicate(
                 format: "identifier == %@ OR label ==[c] 'Done' OR label ==[c] 'Close'",
                 "QLOverlayDoneButtonAccessibilityIdentifier"))
-        if let close = firstHittable(dismiss) {
-            close.tap()
-        } else {
-            viewer.swipeDown()
+        let issueActions = app.buttons.matching(identifier: "issue.actions")
+        var dismissed = false
+        for _ in 0..<3 {
+            if let close = firstHittable(dismiss) {
+                close.tap()
+            } else if viewer.exists, viewer.isHittable {
+                // A tap may reveal the overlay, but the gesture fallback does
+                // not depend on the controls being exposed to accessibility.
+                viewer.images.firstMatch.tap()
+                if let close = waitForHittable(dismiss, timeout: 1) { close.tap() }
+            }
+            if waitForDismissal(viewer, issueActions: issueActions, timeout: 1) {
+                dismissed = true
+                break
+            }
+            if viewer.exists, viewer.isHittable {
+                // Start inside the rendered image, rather than swiping the
+                // full-screen container's letterbox or a nested scroll view.
+                let canvas = viewer.otherElements["com.apple.paper.imageCanvasElementView"]
+                let surface = canvas.exists ? canvas : viewer.images.firstMatch
+                let start = surface.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+                let end = viewer.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.92))
+                start.press(forDuration: 0.05, thenDragTo: end)
+            }
+            if waitForDismissal(viewer, issueActions: issueActions, timeout: 2) {
+                dismissed = true
+                break
+            }
         }
-        let dismissed = viewer.waitForNonExistence(timeout: 10)
         if !dismissed { snapshot(app, named: "17-image-viewer-dismiss-failed") }
         XCTAssertTrue(dismissed, "Quick Look did not dismiss")
         XCTAssertTrue(app.navigationBars["ACME-3"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    private func waitForDismissal(_ viewer: XCUIElement, issueActions: XCUIElementQuery, timeout: TimeInterval) -> Bool {
+        // Quick Look may retain hidden elements after dismissal. Require the
+        // underlying screen to be interactive as well, so a hidden toolbar
+        // or a temporarily non-hittable overlay cannot produce a false pass.
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            if (!viewer.exists || !viewer.isHittable), firstHittable(issueActions) != nil { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        } while Date() < deadline
+        return false
     }
 }
