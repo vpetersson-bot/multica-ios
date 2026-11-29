@@ -101,7 +101,7 @@ struct ConditionTreeSections: View {
 
     private func row(for condition: FilterCondition) -> some View {
         NavigationLink {
-            ConditionEditor(condition: conditionBinding(condition.id, fallback: condition), catalog: catalog)
+            SavedViewConditionEditor(condition: conditionBinding(condition.id, fallback: condition), catalog: catalog)
         } label: {
             ConditionSummaryRow(condition: condition, catalog: catalog)
         }
@@ -185,7 +185,7 @@ private struct ConditionSummaryRow: View {
 // MARK: - Condition editor
 
 /// One condition: its field, operator and values.
-struct ConditionEditor: View {
+private struct SavedViewConditionEditor: View {
     @Binding var condition: FilterCondition
     let catalog: ConditionCatalog
     /// Set for the simple property filter: no field change, no "is not".
@@ -681,7 +681,7 @@ struct PropertyFilterRows: View {
             Section("Properties") {
                 ForEach(catalog.properties) { property in
                     NavigationLink {
-                        ConditionEditor(condition: binding(property.id), catalog: catalog, simplePropertyMode: true)
+                        SavedViewConditionEditor(condition: binding(property.id), catalog: catalog, simplePropertyMode: true)
                     } label: {
                         LabeledContent {
                             Text(summary(property.id)).lineLimit(1)
