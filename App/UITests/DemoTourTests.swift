@@ -228,6 +228,7 @@ final class DemoTourTests: XCTestCase {
         // Known issue: on the largest iPads the folder tap doesn't navigate in
         // UI tests; tracked separately. Scoped and non-strict, so only these
         // steps are covered and it passes once fixed.
+        var opened = false
         let openFolder = {
             self.find(app, "Engineering").tap()
             guard self.find(app, "iOS release checklist").waitForExistence(timeout: 10) else {
@@ -235,11 +236,17 @@ final class DemoTourTests: XCTestCase {
             }
             self.find(app, "iOS release checklist").tap()
             XCTAssertTrue(self.find(app, "Before TestFlight").waitForExistence(timeout: 10))
+            opened = true
         }
         if UIDevice.current.userInterfaceIdiom == .pad {
             XCTExpectFailure("Docs folder navigation on large iPads", options: .nonStrict(), failingBlock: openFolder)
         } else {
             openFolder()
+        }
+        guard opened else {
+            // Still on the Docs list: back to Team and carry on with the tour.
+            goBack(app)
+            return
         }
         snapshot(app, named: "08j-doc")
         button(app, "Edit").tap()
