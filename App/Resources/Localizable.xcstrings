@@ -1661,6 +1661,16 @@
         }
       }
     },
+    "Choose a Setting" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择设置"
+          }
+        }
+      }
+    },
     "Choose each time" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4911,6 +4921,16 @@
         }
       }
     },
+    "New Window" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新建窗口"
+          }
+        }
+      }
+    },
     "New Workflow" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5037,6 +5057,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "还没有指令。"
+          }
+        }
+      }
+    },
+    "No Issue" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有事项"
           }
         }
       }
@@ -5401,6 +5431,16 @@
         }
       }
     },
+    "Not Signed In" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未登录"
+          }
+        }
+      }
+    },
     "Not started" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5577,6 +5617,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开聊天"
+          }
+        }
+      }
+    },
+    "Open in New Window" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在新窗口中打开"
           }
         }
       }
@@ -6197,6 +6247,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最近动态"
+          }
+        }
+      }
+    },
+    "Refresh" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刷新"
           }
         }
       }
@@ -6991,6 +7051,16 @@
         }
       }
     },
+    "Search…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索…"
+          }
+        }
+      }
+    },
     "Seats" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7171,6 +7241,16 @@
         }
       }
     },
+    "Settings…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置…"
+          }
+        }
+      }
+    },
     "Share invite link" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7281,6 +7361,16 @@
         }
       }
     },
+    "Sign in to a workspace to change its settings." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录工作区后才能更改其设置。"
+          }
+        }
+      }
+    },
     "Sign Out" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7297,6 +7387,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "要退出 Multica 登录吗？"
+          }
+        }
+      }
+    },
+    "Sign Out…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "退出登录…"
           }
         }
       }
