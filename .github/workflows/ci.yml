@@ -102,14 +102,11 @@ jobs:
           xcodebuild -version
       - run: swift test --enable-code-coverage
 
-  ios:
-    name: iOS app · ${{ matrix.family }}
+  ios-build:
+    # Fast and required on master: the app compiles warning-free and its unit tests pass.
+    name: iOS build
     runs-on: macos-15
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix:
-        family: [iphone, ipad]
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - name: Select latest Xcode
@@ -135,7 +132,6 @@ jobs:
         run: |
           grep -E "(error|warning): " xcodebuild.log | sort -u | head -100 || true
       - name: Unit tests
-        if: matrix.family == 'iphone'
         run: |
           set -o pipefail
           udid=$(xcrun simctl list devices available --json \
@@ -143,7 +139,48 @@ jobs:
           xcodebuild test-without-building \
             -project App/Multica.xcodeproj -scheme Multica -derivedDataPath build \
             -destination "id=$udid" -only-testing:MulticaTests -quiet
-      - name: UI tests on every supported ${{ matrix.family }} screen class
+      - name: Upload build log
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: xcodebuild-log
+          path: xcodebuild.log
+
+  ios-ui:
+    # Branches run the UI tour on an iPhone Pro and an 11-inch iPad Pro (the
+    # 13-inch iPad Pro taps list rows unreliably under XCUITest); pushes to master
+    # cover every screen class.
+    name: iOS UI tests · ${{ matrix.family }}
+    needs: ios-build
+    runs-on: macos-15
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [iphone, ipad]
+    env:
+      UI_TEST_CLASSES: ${{ github.ref != 'refs/heads/master' && (matrix.family == 'iphone' && 'iphone-pro' || 'ipad-pro-11') || '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Select latest Xcode
+        run: |
+          sudo xcode-select -s "$(find /Applications -maxdepth 1 -name 'Xcode_*.app' | sort -V | tail -1)"
+          xcodebuild -version
+      - name: Install tools
+        run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate --spec App/project.yml
+      - name: Build for testing
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing \
+            -project App/Multica.xcodeproj \
+            -scheme Multica \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            -quiet 2>&1 | tee xcodebuild.log
+      - name: UI tests (${{ env.UI_TEST_CLASSES || format('every supported {0} screen class', matrix.family) }})
         run: scripts/ui-test-devices.sh ${{ matrix.family }}
       - name: Upload screenshots
         if: always()

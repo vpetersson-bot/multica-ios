@@ -71,10 +71,15 @@
                        {"status_key":"cancelled","handler":{"type":"none"},"instructions":""}]}],"total":2}
             """#
 
+        /// The one property catalog for demo mode: Settings lists it and issue
+        /// detail edits it (the Platform values on ACME-3 refer to it).
         static let properties = #"""
             {"properties":[
-             {"id":"pr1","workspace_id":"ws-1","name":"Effort","type":"select","config":{"options":[{"id":"o1","name":"Small","color":"#22c55e"},{"id":"o2","name":"Large","color":"#ef4444"}]},"position":1,"archived":false,"usage_count":4},
-             {"id":"pr2","workspace_id":"ws-1","name":"Customer","type":"text","config":{},"position":2,"archived":false,"usage_count":1}],"total":2}
+             {"id":"prop-platform","workspace_id":"ws-1","name":"Platform","type":"select","config":{"options":[{"id":"opt-ios","name":"iOS","color":"#3b82f6"},{"id":"opt-ipad","name":"iPadOS","color":"#8b5cf6"}]},"position":1,"archived":false,"usage_count":3},
+             {"id":"prop-estimate","workspace_id":"ws-1","name":"Estimate","type":"number","config":{},"position":2,"archived":false,"usage_count":2},
+             {"id":"prop-design","workspace_id":"ws-1","name":"Design reviewed","type":"checkbox","config":{},"position":3,"archived":false,"usage_count":1},
+             {"id":"pr1","workspace_id":"ws-1","name":"Effort","type":"select","config":{"options":[{"id":"o1","name":"Small","color":"#22c55e"},{"id":"o2","name":"Large","color":"#ef4444"}]},"position":4,"archived":false,"usage_count":4},
+             {"id":"pr2","workspace_id":"ws-1","name":"Customer","type":"text","config":{},"position":5,"archived":false,"usage_count":1}],"total":5}
             """#
 
         static let quickActions = #"""

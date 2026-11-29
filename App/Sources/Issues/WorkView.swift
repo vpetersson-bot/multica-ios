@@ -201,6 +201,7 @@ private struct WorkSplitView: View {
             ToolbarItem(placement: .topBarLeading) { AccountButton() }
             ToolbarItemGroup(placement: .primaryAction) {
                 Button("Search", systemImage: "magnifyingglass") { showSearch = true }
+                    .accessibilityIdentifier("work.global-search")
                     .keyboardShortcut("k", modifiers: .command)
                 Button("New Issue", systemImage: "square.and.pencil") { showNewIssue = true }
             }

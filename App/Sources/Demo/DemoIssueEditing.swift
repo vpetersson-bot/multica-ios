@@ -6,7 +6,6 @@
     enum DemoIssueEditing {
         static func response(method: String, path: String) -> String? {
             switch (method, path) {
-            case ("GET", "/api/properties"): return properties
             case ("GET", "/api/issues/search"): return #"{"issues":[\#(DemoData.issues[3]),\#(DemoData.issues[6])]}"#
             default: break
             }
@@ -21,13 +20,6 @@
             default: return nil
             }
         }
-
-        static let properties = #"""
-            {"properties":[
-             {"id":"prop-platform","name":"Platform","type":"select","config":{"options":[{"id":"opt-ios","name":"iOS","color":"#3b82f6"},{"id":"opt-ipad","name":"iPadOS","color":"#8b5cf6"}]},"position":1,"archived":false},
-             {"id":"prop-estimate","name":"Estimate","type":"number","config":{},"position":2,"archived":false},
-             {"id":"prop-design","name":"Design reviewed","type":"checkbox","config":{},"position":3,"archived":false}],"total":3}
-            """#
 
         static let children = #"""
             {"issues":[

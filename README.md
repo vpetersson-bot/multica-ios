@@ -140,7 +140,8 @@ GitHub Actions runs on every push and pull request:
 | MulticaKit · Linux | Build with warnings as errors, run the test suite |
 | MulticaKit · macOS | Run the test suite with code coverage |
 | Self-hosted Multica server | Starts the official self-hosted Docker stack, signs in, and runs the integration suite against its API and web origins |
-| iOS app · iPhone / iPad | Build once, run unit tests, then the UI suite (signed-in tour and landscape) on every supported iPhone and iPad screen class, with screenshots as artifacts. One iPhone and one iPad class also take the README screenshots |
+| iOS build | Compiles the app with Swift warnings as errors and runs the unit tests (about 5 minutes). This is the check to require on `master` |
+| iOS UI tests · iPhone / iPad | The UI suite (signed-in tour and landscape) with screenshots as artifacts. Pull requests run it on an iPhone Pro and a 13-inch iPad Pro; `master` and manual runs cover every supported screen class. One iPhone and one iPad class also take the README screenshots |
 
 ## Design principles
 

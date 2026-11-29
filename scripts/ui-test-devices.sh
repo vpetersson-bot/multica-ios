@@ -8,7 +8,8 @@
 # The README screenshots (ReadmeScreenshotTests) are only taken on the classes
 # in README_CLASSES; scripts/update-screenshots.sh picks them up from there.
 # Exits non-zero if any device fails; classes the runner can't provide are
-# reported and skipped. Pass "iphone" or "ipad" to run only that family.
+# reported and skipped. Pass "iphone" or "ipad" to run only that family, and
+# set UI_TEST_CLASSES (comma-separated labels) to run only those classes.
 set -uo pipefail
 mkdir -p results screenshots
 
@@ -46,6 +47,9 @@ summary="| Class | Device | Result |\n| --- | --- | --- |\n"
 for entry in "${CLASSES[@]}"; do
   label=${entry%%|*}
   pattern=${entry#*|}
+  if [[ -n "${UI_TEST_CLASSES:-}" && ",${UI_TEST_CLASSES}," != *",$label,"* ]]; then
+    continue
+  fi
   if [[ -n "$family" && "$label" != "$family"* ]]; then
     continue
   fi
@@ -64,6 +68,9 @@ for entry in "${CLASSES[@]}"; do
   fi
   echo "::group::$label — $name ($udid)"
   xcrun simctl boot "$udid" >/dev/null 2>&1 || true
+  # Wait until the simulator has finished booting: launching the app earlier
+  # fails with "Timed out while acquiring background assertion" on big iPads.
+  xcrun simctl bootstatus "$udid" -b >/dev/null 2>&1 || true
   # A fixed, tidy status bar so screenshots don't change with the clock.
   xcrun simctl bootstatus "$udid" >/dev/null 2>&1 || true
   xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiBars 3 \
