@@ -2271,6 +2271,16 @@
         }
       }
     },
+    "Couldn't load. Double-tap to try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法加载。轻点两下重试。"
+          }
+        }
+      }
+    },
     "Create" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3817,6 +3827,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "忽略大小写"
+          }
+        }
+      }
+    },
+    "Image" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "图片"
           }
         }
       }
@@ -6197,6 +6217,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "通过标识符打开任务，例如 ACME-12。"
+          }
+        }
+      }
+    },
+    "Opens the image" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开图片"
           }
         }
       }
