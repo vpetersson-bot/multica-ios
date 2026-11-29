@@ -317,6 +317,12 @@ final class DemoTourTests: XCTestCase {
     /// close glyph (labelled "Close") on iOS 26.
     @MainActor
     private func dismissSheet(_ app: XCUIApplication, titled title: String) {
+        // A keyboard left up (from typing a search) covers the lower half of
+        // the screen underneath, so put it away first.
+        if app.keyboards.firstMatch.exists {
+            app.typeText("\n")
+            _ = app.keyboards.firstMatch.waitForNonExistence(timeout: 3)
+        }
         let done = app.navigationBars[title].buttons["Done"]
         if done.exists {
             done.tap()
@@ -325,6 +331,7 @@ final class DemoTourTests: XCTestCase {
         }
         // The sheet animates away; until it's gone the screen under it isn't hittable.
         _ = app.navigationBars[title].waitForNonExistence(timeout: 5)
+        _ = app.keyboards.firstMatch.waitForNonExistence(timeout: 3)
     }
 
     /// Work is a split view: on iPhone the detail column is pushed and has a
