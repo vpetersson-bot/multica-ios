@@ -14,14 +14,16 @@ final class ImageViewerTests: XCTestCase {
 
         let issue = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS %@", "Design the issue detail screen"))
-        XCTAssertTrue(issue.firstMatch.waitForExistence(timeout: 15))
-        firstHittable(issue)?.tap()
+        guard let row = waitForHittable(issue, timeout: 15) else {
+            return XCTFail("The demo issue never came on screen")
+        }
+        row.tap()
         XCTAssertTrue(app.navigationBars["ACME-3"].waitForExistence(timeout: 10))
 
         // The comment's attachment, labelled with its file name.
         let image = app.buttons.matching(NSPredicate(format: "identifier == 'image-preview' AND label == 'detail-layout.png'"))
         var attempts = 0
-        while firstHittable(image) == nil && attempts < 10 {
+        while waitForHittable(image, timeout: 1) == nil && attempts < 10 {
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.75))
             start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.35)))
             attempts += 1
@@ -32,20 +34,25 @@ final class ImageViewerTests: XCTestCase {
         snapshot(app, named: "15-comment-image")
         target.tap()
 
-        // Quick Look titles the preview with the file name and offers Done.
-        let viewer = app.navigationBars.matching(
-            NSPredicate(format: "identifier CONTAINS 'detail-layout' OR label CONTAINS 'detail-layout'"))
-        let done = app.buttons["Done"]
-        let opened = viewer.firstMatch.waitForExistence(timeout: 15) || done.waitForExistence(timeout: 5)
+        // iOS 26 can show the image with its title and toolbar hidden. The
+        // Quick Look container still exists in that state (as seen in CI's tree).
+        let viewer = app.otherElements["QLPreviewControllerView"]
+        let opened = viewer.waitForExistence(timeout: 15)
         snapshot(app, named: "16-image-viewer")
-        XCTAssertTrue(opened, "Quick Look did not open")
-        if done.exists { done.tap() }
-        XCTAssertTrue(app.navigationBars["ACME-3"].waitForExistence(timeout: 10))
-    }
+        guard opened else { return XCTFail("Quick Look did not open") }
+        XCTAssertTrue(viewer.images.firstMatch.waitForExistence(timeout: 10), "Quick Look did not display the image")
 
-    /// iPad keeps hidden, zero-size copies of some controls ahead of the visible ones.
-    @MainActor
-    private func firstHittable(_ query: XCUIElementQuery) -> XCUIElement? {
-        query.allElementsBoundByIndex.first { $0.isHittable }
+        let dismiss = viewer.buttons.matching(NSPredicate(format: "label == 'Done' OR label == 'Close'"))
+        if firstHittable(dismiss) == nil {
+            // A tap reveals the native controls when Quick Look hides them.
+            viewer.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
+        guard let close = waitForHittable(dismiss, timeout: 5) else {
+            snapshot(app, named: "17-image-viewer-controls")
+            return XCTFail("Quick Look's close button never became available")
+        }
+        close.tap()
+        XCTAssertTrue(viewer.waitForNonExistence(timeout: 10), "Quick Look did not dismiss")
+        XCTAssertTrue(app.navigationBars["ACME-3"].waitForExistence(timeout: 10))
     }
 }
