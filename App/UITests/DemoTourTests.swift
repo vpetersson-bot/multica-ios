@@ -251,8 +251,14 @@ final class DemoTourTests: XCTestCase {
             openFolder()
         }
         guard opened else {
-            // Still on the Docs list: back to Team and carry on with the tour.
-            goBack(app)
+            // Somewhere in Docs (the list, or the folder if it opened late): go
+            // back until the Team screen is showing, then carry on with the tour.
+            let teamRoot = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "All Agents"))
+            var backs = 0
+            while backs < 3 && waitForHittable(teamRoot, timeout: 1) == nil {
+                goBack(app)
+                backs += 1
+            }
             return
         }
         snapshot(app, named: "08j-doc")
