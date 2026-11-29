@@ -24,8 +24,8 @@ public struct AutopilotTrigger: Codable, Hashable, Sendable, Identifiable {
     /// resolves `webhookPath` against the server address.
     public var webhookURL: String?
     public var label: String?
-    /// Number of event filters on a webhook trigger; zero accepts every event.
-    public var eventFilterCount: Int
+    /// Which events a webhook trigger accepts; empty accepts every event.
+    public var eventFilters: [WebhookEventFilter]
     public var lastFiredAt: Date?
     public var createdAt: Date
     public var updatedAt: Date
@@ -33,7 +33,7 @@ public struct AutopilotTrigger: Codable, Hashable, Sendable, Identifiable {
     public init(
         id: String, autopilotID: String, kind: AutopilotTriggerKind, enabled: Bool = true, cronExpression: String? = nil,
         timezone: String? = nil, nextRunAt: Date? = nil, webhookPath: String? = nil, webhookURL: String? = nil,
-        label: String? = nil, eventFilterCount: Int = 0, lastFiredAt: Date? = nil, createdAt: Date = .distantPast,
+        label: String? = nil, eventFilters: [WebhookEventFilter] = [], lastFiredAt: Date? = nil, createdAt: Date = .distantPast,
         updatedAt: Date = .distantPast
     ) {
         self.id = id
@@ -46,11 +46,14 @@ public struct AutopilotTrigger: Codable, Hashable, Sendable, Identifiable {
         self.webhookPath = webhookPath
         self.webhookURL = webhookURL
         self.label = label
-        self.eventFilterCount = eventFilterCount
+        self.eventFilters = eventFilters
         self.lastFiredAt = lastFiredAt
         self.createdAt = createdAt
         self.updatedAt = updatedAt
     }
+
+    /// Number of event filters; zero accepts every event.
+    public var eventFilterCount: Int { eventFilters.count }
 
     /// The structured schedule, when this is a schedule trigger.
     public var schedule: AutopilotSchedule? {
@@ -94,7 +97,7 @@ public struct AutopilotTrigger: Codable, Hashable, Sendable, Identifiable {
             ?? token.map { "/api/webhooks/autopilots/\($0)" }
         webhookURL = try c.decodeIfPresent(String.self, forKey: .webhookURL)
         label = try c.decodeIfPresent(String.self, forKey: .label)
-        eventFilterCount = (try? c.decodeIfPresent([JSONValue].self, forKey: .eventFilters))??.count ?? 0
+        eventFilters = (try? c.decodeIfPresent([WebhookEventFilter].self, forKey: .eventFilters)) ?? []
         lastFiredAt = try c.decodeIfPresent(Date.self, forKey: .lastFiredAt)
         createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? .distantPast
         updatedAt = try c.decodeIfPresent(Date.self, forKey: .updatedAt) ?? .distantPast
@@ -112,6 +115,7 @@ public struct AutopilotTrigger: Codable, Hashable, Sendable, Identifiable {
         try c.encodeIfPresent(webhookPath, forKey: .webhookPath)
         try c.encodeIfPresent(webhookURL, forKey: .webhookURL)
         try c.encodeIfPresent(label, forKey: .label)
+        if !eventFilters.isEmpty { try c.encode(eventFilters, forKey: .eventFilters) }
         try c.encodeIfPresent(lastFiredAt, forKey: .lastFiredAt)
         try c.encode(createdAt, forKey: .createdAt)
         try c.encode(updatedAt, forKey: .updatedAt)
@@ -211,22 +215,27 @@ public struct AutopilotRun: Codable, Hashable, Sendable, Identifiable {
     }
 }
 
-/// `GET /api/autopilots/{id}`: the autopilot with its triggers.
+/// `GET /api/autopilots/{id}`: the autopilot with its triggers and the
+/// members granted access to it.
 public struct AutopilotDetail: Decodable, Sendable {
     public var autopilot: Autopilot
     public var triggers: [AutopilotTrigger]
+    /// Nil on servers that predate access grants.
+    public var collaborators: [AutopilotCollaborator]?
 
-    public init(autopilot: Autopilot, triggers: [AutopilotTrigger]) {
+    public init(autopilot: Autopilot, triggers: [AutopilotTrigger], collaborators: [AutopilotCollaborator]? = nil) {
         self.autopilot = autopilot
         self.triggers = triggers
+        self.collaborators = collaborators
     }
 
-    enum CodingKeys: String, CodingKey { case autopilot, triggers }
+    enum CodingKeys: String, CodingKey { case autopilot, triggers, collaborators }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         autopilot = try c.decode(Autopilot.self, forKey: .autopilot)
         triggers = (try? c.decodeIfPresent([AutopilotTrigger].self, forKey: .triggers)) ?? []
+        collaborators = try? c.decodeIfPresent([AutopilotCollaborator].self, forKey: .collaborators)
     }
 }
 

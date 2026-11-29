@@ -260,7 +260,8 @@ final class DemoTourTests: XCTestCase {
         goBack(app)
     }
 
-    /// Auto → autopilot detail with triggers and runs, then the trigger editor.
+    /// Auto → autopilot detail with triggers and runs, the trigger editor,
+    /// a webhook's filters and deliveries, and the access list.
     @MainActor
     private func visitAutopilot(_ app: XCUIApplication) {
         find(app, "Nightly triage").tap()
@@ -274,6 +275,19 @@ final class DemoTourTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["New Trigger"].waitForExistence(timeout: 10))
         snapshot(app, named: "09d-trigger-editor")
         app.navigationBars["New Trigger"].buttons["Cancel"].tap()
+
+        // The webhook's event filters, a delivery with its payload, and access.
+        find(app, "Bug form").tap()
+        XCTAssertTrue(app.navigationBars["Edit Trigger"].waitForExistence(timeout: 10))
+        snapshot(app, named: "09e-webhook-filters")
+        app.navigationBars["Edit Trigger"].buttons["Cancel"].tap()
+        scrollTo(app, "Dispatched").tap()
+        // The request body sits below the fold on smaller screens.
+        XCTAssertTrue(find(app, "Request Body").waitForExistence(timeout: 5) || scrollTo(app, "Request Body").exists)
+        snapshot(app, named: "09f-webhook-delivery")
+        goBack(app)
+        _ = scrollTo(app, "Can edit and run")
+        snapshot(app, named: "09g-autopilot-access")
         goBack(app)
     }
 

@@ -13,6 +13,9 @@ public struct ServerInfo: Codable, Hashable, Sendable {
     public var attachmentPublicURL: String?
     /// Frontend feature flags, e.g. `docs_v1`.
     public var featureFlags: [String: Bool] = [:]
+    /// Whether webhook event filters may carry payload conditions. Older
+    /// servers dropped them silently, so writes stay off unless declared.
+    public var webhookPayloadConditionsSupported = false
 
     public init(
         allowSignup: Bool = true, workspaceCreationDisabled: Bool = false, googleClientID: String? = nil,
@@ -39,6 +42,7 @@ public struct ServerInfo: Codable, Hashable, Sendable {
         case serverVersion = "server_version"
         case attachmentPublicURL = "attachment_public_url"
         case featureFlags = "feature_flags"
+        case webhookPayloadConditionsSupported = "webhook_payload_conditions_supported"
     }
 
     public init(from decoder: any Decoder) throws {
@@ -50,5 +54,7 @@ public struct ServerInfo: Codable, Hashable, Sendable {
         serverVersion = try? c.decodeIfPresent(String.self, forKey: .serverVersion)
         attachmentPublicURL = try? c.decodeIfPresent(String.self, forKey: .attachmentPublicURL)
         featureFlags = ((try? c.decodeIfPresent([String: Bool].self, forKey: .featureFlags)) ?? nil) ?? [:]
+        webhookPayloadConditionsSupported =
+            ((try? c.decodeIfPresent(Bool.self, forKey: .webhookPayloadConditionsSupported)) ?? nil) ?? false
     }
 }

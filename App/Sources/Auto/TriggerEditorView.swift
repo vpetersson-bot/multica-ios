@@ -3,9 +3,10 @@ import SwiftUI
 import UIKit
 
 /// Adds a trigger, or edits one: a structured schedule editor with the
-/// server's next run times, or a webhook's label.
+/// server's next run times, or a webhook's event filters and label.
 struct TriggerEditorView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppModel.self) private var model
     let trigger: AutopilotTrigger?
     let store: AutopilotDetailStore
 
@@ -15,6 +16,9 @@ struct TriggerEditorView: View {
     @State private var preview: [Date]?
     @State private var previewLoading = false
     @State private var isSaving = false
+    @State private var rules: [WebhookEventFilterDraft] = []
+    @State private var showFilterErrors = false
+    @State private var hydrated = false
 
     private var isNew: Bool { trigger == nil }
 
@@ -41,6 +45,11 @@ struct TriggerEditorView: View {
                 Section {
                     TextField("Label (optional)", text: $label)
                 }
+                if kind == .webhook {
+                    WebhookFilterEditor(
+                        rules: $rules, showErrors: showFilterErrors,
+                        conditionsSupported: model.serverInfo?.webhookPayloadConditionsSupported == true)
+                }
             }
             .navigationTitle(isNew ? "New Trigger" : "Edit Trigger")
             .navigationBarTitleDisplayMode(.inline)
@@ -54,10 +63,14 @@ struct TriggerEditorView: View {
                 }
             }
             .task {
+                // Runs again when a pushed picker or condition pops; keep the edits.
+                guard !hydrated else { return }
+                hydrated = true
                 if let trigger {
                     kind = trigger.kind
                     label = trigger.label ?? ""
                     if let existing = trigger.schedule { schedule = existing }
+                    rules = WebhookEventFilterDraft.drafts(from: trigger.eventFilters)
                 }
             }
             .task(id: schedule) {
@@ -99,13 +112,26 @@ struct TriggerEditorView: View {
         isSaving = true
         defer { isSaving = false }
         let trimmed = label.trimmingCharacters(in: .whitespacesAndNewlines)
+        var filters: [WebhookEventFilter] = []
+        if kind == .webhook {
+            // An incomplete rule stops the save and is marked, never dropped.
+            guard let resolved = WebhookEventFilterDraft.resolve(rules) else {
+                showFilterErrors = true
+                return
+            }
+            filters = resolved
+        }
         let ok: Bool
         if let trigger {
-            ok = await store.updateTrigger(trigger, schedule: kind == .schedule ? schedule : nil, label: trimmed)
+            // Filters go only when they changed: a filter edit is a substantive
+            // change on the server, a rename is not.
+            ok = await store.updateTrigger(
+                trigger, schedule: kind == .schedule ? schedule : nil, label: trimmed,
+                eventFilters: kind == .webhook && filters != trigger.eventFilters ? filters : nil)
         } else if kind == .schedule {
             ok = await store.addSchedule(schedule, label: trimmed)
         } else {
-            ok = await store.addWebhook(label: trimmed)
+            ok = await store.addWebhook(label: trimmed, eventFilters: filters)
         }
         if ok { dismiss() }
     }

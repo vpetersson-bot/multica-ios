@@ -222,6 +222,36 @@
     "%@…" : {
       "shouldTranslate" : false
     },
+    "%lld attempts" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 次尝试"
+          }
+        }
+      }
+    },
+    "%lld conditions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个条件"
+          }
+        }
+      }
+    },
+    "(ignore case)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "（忽略大小写）"
+          }
+        }
+      }
+    },
     "/Users/you/src/project" : {
       "localizations" : {
         "zh-Hans" : {
@@ -234,6 +264,16 @@
     },
     "0%%" : {
       "shouldTranslate" : false
+    },
+    "1 condition" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 个条件"
+          }
+        }
+      }
     },
     "123456" : {
       "shouldTranslate" : false
@@ -297,6 +337,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "属性的类型无法更改。"
+          }
+        }
+      }
+    },
+    "A run starts for events that match any rule. Leave actions empty to match every action." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与任一规则匹配的事件都会启动运行。操作留空则匹配所有操作。"
           }
         }
       }
@@ -421,6 +471,26 @@
         }
       }
     },
+    "Actions (optional)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "操作（可选）"
+          }
+        }
+      }
+    },
+    "Actions, e.g. opened, closed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "操作，例如 opened、closed"
+          }
+        }
+      }
+    },
     "Active" : {
       "localizations" : {
         "zh-Hans" : {
@@ -437,6 +507,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "动态"
+          }
+        }
+      }
+    },
+    "Actual value" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实际值"
           }
         }
       }
@@ -501,6 +581,16 @@
         }
       }
     },
+    "Add Condition" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加条件"
+          }
+        }
+      }
+    },
     "Add Existing Issue" : {
       "localizations" : {
         "zh-Hans" : {
@@ -557,6 +647,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "添加资源"
+          }
+        }
+      }
+    },
+    "Add Rule" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加规则"
           }
         }
       }
@@ -657,6 +757,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "添加工作区"
+          }
+        }
+      }
+    },
+    "Added as subscribers to every issue this autopilot creates." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会被添加为此自动驾驶创建的每个事项的订阅者。"
           }
         }
       }
@@ -867,6 +977,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "所有智能体"
+          }
+        }
+      }
+    },
+    "All Deliveries" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有投递"
           }
         }
       }
@@ -1267,6 +1387,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "附件"
+          }
+        }
+      }
+    },
+    "Attempts" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尝试次数"
           }
         }
       }
@@ -1821,6 +1951,16 @@
         }
       }
     },
+    "Condition" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "条件"
+          }
+        }
+      }
+    },
     "Configuration" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2351,6 +2491,16 @@
         }
       }
     },
+    "Dedupe source" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "去重来源"
+          }
+        }
+      }
+    },
     "Default" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2601,6 +2751,36 @@
         }
       }
     },
+    "Deliveries" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "投递"
+          }
+        }
+      }
+    },
+    "Delivery" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "投递"
+          }
+        }
+      }
+    },
+    "Delivery Not Found" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未找到投递"
+          }
+        }
+      }
+    },
     "Deploy runbook" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2647,6 +2827,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "描述"
+          }
+        }
+      }
+    },
+    "Details" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "详情"
           }
         }
       }
@@ -2757,6 +2947,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "关闭"
+          }
+        }
+      }
+    },
+    "Dispatch attempts" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分派尝试"
           }
         }
       }
@@ -2951,6 +3151,16 @@
         }
       }
     },
+    "Edit Subscribers" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑订阅者"
+          }
+        }
+      }
+    },
     "Edit View…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2997,6 +3207,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "环境变量"
+          }
+        }
+      }
+    },
+    "Error" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "错误"
+          }
+        }
+      }
+    },
+    "Event" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "事件"
+          }
+        }
+      }
+    },
+    "Event Filters" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "事件筛选"
           }
         }
       }
@@ -3051,6 +3291,16 @@
         }
       }
     },
+    "Every event starts a run. Add a rule to run only for some events, such as pull_request opened." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每个事件都会启动运行。添加规则可只对部分事件运行，例如 pull_request opened。"
+          }
+        }
+      }
+    },
     "Every hour at %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3081,12 +3331,32 @@
         }
       }
     },
+    "Everyone already has access." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有人都已有访问权限。"
+          }
+        }
+      }
+    },
     "Everyone in the workspace can see this project and its issues." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "工作区中的所有人都可以查看此项目及其任务。"
+          }
+        }
+      }
+    },
+    "Everyone who can see this autopilot can view its runs. The people listed can also edit it, run it and manage its triggers and webhooks. Only the creator and workspace admins can change who is added." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有能看到此自动驾驶的人都可以查看其运行记录。列出的人员还可以编辑、运行它，并管理其触发器和 Webhook。只有创建者和工作区管理员可以更改添加的人员。"
           }
         }
       }
@@ -3517,6 +3787,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "标识符"
+          }
+        }
+      }
+    },
+    "Ignore Case" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "忽略大小写"
           }
         }
       }
@@ -4217,6 +4497,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "近 30 天"
+          }
+        }
+      }
+    },
+    "Last attempt" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上次尝试"
           }
         }
       }
@@ -5011,6 +5301,16 @@
         }
       }
     },
+    "Next dispatch" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下次分派"
+          }
+        }
+      }
+    },
     "Next run" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5097,6 +5397,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没有对话"
+          }
+        }
+      }
+    },
+    "No Deliveries" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有投递"
+          }
+        }
+      }
+    },
+    "No deliveries yet. Send a POST request to the webhook URL to see it here." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无投递。向 Webhook URL 发送 POST 请求即可在此查看。"
           }
         }
       }
@@ -5197,6 +5517,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没有 MCP 服务器"
+          }
+        }
+      }
+    },
+    "No Members to Add" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有可添加的成员"
           }
         }
       }
@@ -5387,6 +5717,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无阶段"
+          }
+        }
+      }
+    },
+    "No subscribers" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有订阅者"
           }
         }
       }
@@ -5811,6 +6151,16 @@
         }
       }
     },
+    "Operator" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运算符"
+          }
+        }
+      }
+    },
     "Option" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5897,6 +6247,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "粘贴工作区管理员分享给你的邀请链接，或邀请邮件中的链接。"
+          }
+        }
+      }
+    },
+    "Payload field" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "负载字段"
+          }
+        }
+      }
+    },
+    "Payload Field" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "负载字段"
           }
         }
       }
@@ -6301,6 +6671,16 @@
         }
       }
     },
+    "Received" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已接收"
+          }
+        }
+      }
+    },
     "Recent" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6347,6 +6727,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "移除 %@？"
+          }
+        }
+      }
+    },
+    "Remove Access" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除访问权限"
           }
         }
       }
@@ -6407,6 +6797,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "移除仓库"
+          }
+        }
+      }
+    },
+    "Remove Rule" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除规则"
           }
         }
       }
@@ -6531,6 +6931,26 @@
         }
       }
     },
+    "Replay" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重放"
+          }
+        }
+      }
+    },
+    "Replay Delivery" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重放投递"
+          }
+        }
+      }
+    },
     "Replies stay in the thread." : {
       "localizations" : {
         "zh-Hans" : {
@@ -6607,6 +7027,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "资源"
+          }
+        }
+      }
+    },
+    "Response" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "响应"
           }
         }
       }
@@ -6931,6 +7361,16 @@
         }
       }
     },
+    "Runs only when the payload matches every condition. Swipe a condition to delete it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅当负载满足所有条件时运行。滑动条件可将其删除。"
+          }
+        }
+      }
+    },
     "Runtime" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7241,6 +7681,26 @@
         }
       }
     },
+    "Separate field names with dots. Numbers pick a list item and * matches any item, as in labels.*.name." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用点分隔字段名。数字选择列表中的某一项，* 匹配任意项，例如 labels.*.name。"
+          }
+        }
+      }
+    },
+    "Separate values with commas. Quote a value that holds a comma." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用逗号分隔各值。包含逗号的值请加引号。"
+          }
+        }
+      }
+    },
     "Server" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7371,6 +7831,16 @@
         }
       }
     },
+    "Showing the first 64 KB. Copy or share to get all of it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅显示前 64 KB。复制或共享以获取全部内容。"
+          }
+        }
+      }
+    },
     "Shows the issues assigned to you." : {
       "localizations" : {
         "zh-Hans" : {
@@ -7437,6 +7907,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "登录未返回会话，请重试。"
+          }
+        }
+      }
+    },
+    "Signature" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "签名"
           }
         }
       }
@@ -7827,6 +8307,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "订阅"
+          }
+        }
+      }
+    },
+    "Subscribe Me" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "订阅"
+          }
+        }
+      }
+    },
+    "Subscribers" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "订阅者"
+          }
+        }
+      }
+    },
+    "Subscribers are added to issues this autopilot creates. In this mode it runs without creating an issue." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "订阅者会被添加到此自动驾驶创建的事项中。在此模式下，它运行时不会创建事项。"
           }
         }
       }
@@ -8231,6 +8741,16 @@
         }
       }
     },
+    "The value was cut short. See the request body for all of it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该值已被截断。请查看请求正文获取完整内容。"
+          }
+        }
+      }
+    },
     "Then" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8571,6 +9091,16 @@
         }
       }
     },
+    "true, false and numbers match those types. Quote them to match text, as in \"42\"." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "true、false 和数字会匹配相应类型。若要匹配文本请加引号，例如 \"42\"。"
+          }
+        }
+      }
+    },
     "Try Again" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8742,6 +9272,16 @@
       }
     },
     "Unsubscribe" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消订阅"
+          }
+        }
+      }
+    },
+    "Unsubscribe Me" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -9051,6 +9591,16 @@
         }
       }
     },
+    "Webhook Deliveries" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webhook 投递"
+          }
+        }
+      }
+    },
     "Webhook URL" : {
       "localizations" : {
         "zh-Hans" : {
@@ -9207,6 +9757,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "谁可以使用"
+          }
+        }
+      }
+    },
+    "Why It Was Ignored" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "被忽略的原因"
           }
         }
       }

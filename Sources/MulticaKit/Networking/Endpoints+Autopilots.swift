@@ -38,13 +38,30 @@ extension APIClient {
         var cron_expression: String?
         var timezone: String?
         var label: String?
+        /// Webhooks only; left out to accept every event.
+        var event_filters: [WebhookEventFilter]?
     }
 
+    /// `event_filters`: nil leaves them, `[]` clears them, a list replaces them.
     private struct TriggerUpdateBody: Encodable, Sendable {
         var enabled: Bool?
         var cron_expression: String?
         var timezone: String?
         var label: String?
+        var event_filters: [WebhookEventFilter]?
+    }
+
+    private struct SubscribersBody: Encodable, Sendable {
+        var subscribers: [AutopilotSubscriberInput]
+    }
+
+    private struct AutopilotSubscriberInput: Encodable, Sendable {
+        var user_type = "member"
+        var user_id: String
+    }
+
+    private struct CollaboratorBody: Encodable, Sendable {
+        var user_id: String
     }
 
     private struct CronPreviewResponse: Decodable, Sendable {
@@ -94,20 +111,70 @@ extension APIClient {
     }
 
     public func createAutopilotTrigger(
-        autopilotID: String, kind: AutopilotTriggerKind, schedule: AutopilotSchedule? = nil, label: String? = nil
+        autopilotID: String, kind: AutopilotTriggerKind, schedule: AutopilotSchedule? = nil, label: String? = nil,
+        eventFilters: [WebhookEventFilter] = []
     ) async throws -> AutopilotTrigger {
         let body = TriggerCreateBody(
-            kind: kind, cron_expression: schedule?.cronExpression, timezone: schedule?.timezone, label: label.nonEmpty)
+            kind: kind, cron_expression: schedule?.cronExpression, timezone: schedule?.timezone, label: label.nonEmpty,
+            event_filters: eventFilters.isEmpty ? nil : eventFilters)
         return try await post("/api/autopilots/\(autopilotID)/triggers", body: body)
     }
 
-    /// Changes a schedule (`schedule`), the label, or switches the trigger on or off.
+    /// Changes a schedule (`schedule`), the label, a webhook's event filters
+    /// (sent whole; empty accepts every event), or switches the trigger on or off.
     public func updateAutopilotTrigger(
-        autopilotID: String, triggerID: String, enabled: Bool? = nil, schedule: AutopilotSchedule? = nil, label: String? = nil
+        autopilotID: String, triggerID: String, enabled: Bool? = nil, schedule: AutopilotSchedule? = nil, label: String? = nil,
+        eventFilters: [WebhookEventFilter]? = nil
     ) async throws -> AutopilotTrigger {
         let body = TriggerUpdateBody(
-            enabled: enabled, cron_expression: schedule?.cronExpression, timezone: schedule?.timezone, label: label)
+            enabled: enabled, cron_expression: schedule?.cronExpression, timezone: schedule?.timezone, label: label,
+            event_filters: eventFilters)
         return try await patch("/api/autopilots/\(autopilotID)/triggers/\(triggerID)", body: body)
+    }
+
+    // MARK: Subscribers and access
+
+    /// Replaces the members auto-subscribed to the issues it files. The
+    /// server takes the whole list on every write.
+    public func setAutopilotSubscribers(id: String, userIDs: [String]) async throws -> Autopilot {
+        try await patch(
+            "/api/autopilots/\(id)", body: SubscribersBody(subscribers: userIDs.map { AutopilotSubscriberInput(user_id: $0) }))
+    }
+
+    /// Lets a member edit and run the autopilot. Answers the updated list.
+    public func grantAutopilotAccess(id: String, userID: String) async throws -> [AutopilotCollaborator] {
+        let list: AutopilotCollaboratorList = try await post(
+            "/api/autopilots/\(id)/collaborators", body: CollaboratorBody(user_id: userID))
+        return list.collaborators
+    }
+
+    public func revokeAutopilotAccess(id: String, userID: String) async throws -> [AutopilotCollaborator] {
+        let request = try makeRequest(method: "DELETE", path: "/api/autopilots/\(id)/collaborators/\(userID)", query: [], body: nil)
+        let list: AutopilotCollaboratorList = try await execute(request)
+        return list.collaborators
+    }
+
+    // MARK: Webhook deliveries
+
+    /// Recent deliveries, newest first, without bodies or headers.
+    public func autopilotDeliveries(id: String, limit: Int = 50, offset: Int = 0) async throws -> WebhookDeliveryList {
+        var query = [URLQueryItem(name: "limit", value: String(limit))]
+        if offset > 0 { query.append(URLQueryItem(name: "offset", value: String(offset))) }
+        return try await get("/api/autopilots/\(id)/deliveries", query: query)
+    }
+
+    /// One delivery with its raw body, headers and response body.
+    public func autopilotDelivery(autopilotID: String, deliveryID: String) async throws -> WebhookDelivery {
+        try await get("/api/autopilots/\(autopilotID)/deliveries/\(deliveryID)")
+    }
+
+    /// Queues the delivery's body again as a new delivery. Each tap sends a
+    /// fresh idempotency key, so a retried request doesn't queue twice.
+    public func replayAutopilotDelivery(autopilotID: String, deliveryID: String) async throws -> WebhookDelivery {
+        var request = try makeRequest(
+            method: "POST", path: "/api/autopilots/\(autopilotID)/deliveries/\(deliveryID)/replay", query: [], body: nil)
+        request.setValue(UUID().uuidString.lowercased(), forHTTPHeaderField: "Idempotency-Key")
+        return try await execute(request)
     }
 
     public func deleteAutopilotTrigger(autopilotID: String, triggerID: String) async throws {
