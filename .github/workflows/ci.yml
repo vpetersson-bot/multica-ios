@@ -145,6 +145,7 @@ jobs:
             -project App/Multica.xcodeproj -scheme MulticaMac -derivedDataPath build \
             -destination 'platform=macOS' -only-testing:MulticaTests -quiet
       - name: UI tour
+        timeout-minutes: 20
         run: |
           set -o pipefail
           TEST_RUNNER_SCREENSHOT_DIR="$PWD/screenshots-macos" xcodebuild test-without-building \
