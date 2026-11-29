@@ -104,6 +104,7 @@ struct ChatComposer: View {
                 .symbolRenderingMode(.hierarchical)
                 .frame(height: 34)
         }
+        .inlineMenuStyle()
         .accessibilityLabel("Attach")
     }
 
@@ -237,6 +238,7 @@ private struct QueuedFollowUps: View {
                     } label: {
                         Image(systemName: "ellipsis.circle")
                     }
+                    .inlineMenuStyle()
                     .accessibilityLabel("Queued message actions")
                 }
                 .font(.subheadline)

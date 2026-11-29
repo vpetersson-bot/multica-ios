@@ -148,6 +148,7 @@ extension View {
         @Binding var text: String
         let prompt: Text?
         @FocusState private var focused: Bool
+        @State private var lastEdit = Date.distantPast
 
         func body(content: Content) -> some View {
             content
@@ -172,6 +173,14 @@ extension View {
                     .padding(.vertical, 8)
                 }
                 .onAppear { focused = true }
+                .onChange(of: text) { lastEdit = .now }
+                // Typing swaps the content (recents for results), and a list
+                // that appears takes keyboard focus on the Mac. Take it back
+                // if that happens right after an edit, so typing carries on;
+                // clicking or tabbing away later still works.
+                .onChange(of: focused) { _, isFocused in
+                    if !isFocused, Date.now.timeIntervalSince(lastEdit) < 1 { focused = true }
+                }
         }
     }
 #endif
