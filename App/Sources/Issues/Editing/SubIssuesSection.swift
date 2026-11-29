@@ -83,6 +83,7 @@ struct SubIssuesSection: View {
                     Label("Add Sub-issue", systemImage: "plus")
                         .labelStyle(.iconOnly)
                 }
+                .inlineMenuStyle()
                 .accessibilityIdentifier("issue.subissues.menu")
             }
         }
@@ -169,6 +170,7 @@ struct StageMenu<MenuLabel: View>: View {
         } label: {
             label()
         }
+        .inlineMenuStyle()
     }
 }
 

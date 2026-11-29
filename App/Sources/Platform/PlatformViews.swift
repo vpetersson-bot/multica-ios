@@ -80,6 +80,20 @@ extension View {
         #endif
     }
 
+    /// A menu drawn as its own label, like on iOS. A Mac menu is a pop-up
+    /// button with a chevron by default, which stretches inline menus such
+    /// as the paperclip or the reaction picker.
+    func inlineMenuStyle() -> some View {
+        #if os(iOS)
+            self
+        #else
+            menuStyle(.button)
+                .buttonStyle(.plain)
+                .menuIndicator(.hidden)
+                .fixedSize()
+        #endif
+    }
+
     /// Keeps a menu open after a choice, for multi-select menus on iOS. Mac
     /// menus always close; their checkmarks still show the selection.
     func keepsMenuOpen() -> some View {

@@ -42,6 +42,7 @@ struct AttachmentMenu: View {
                 Label(label, systemImage: "paperclip")
             }
         }
+        .inlineMenuStyle()
         .disabled(isLoading)
         .photosPicker(isPresented: $showPhotos, selection: $photoItem, matching: .any(of: [.images, .videos, .screenshots]))
         .onChange(of: photoItem) { _, item in

@@ -277,6 +277,7 @@ struct ReactionsRow: View {
                             .padding(.vertical, 4)
                             .background(.fill.tertiary, in: Capsule())
                     }
+                    .inlineMenuStyle()
                     .accessibilityLabel("Add Reaction")
                 }
             }
