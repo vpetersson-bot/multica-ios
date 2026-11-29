@@ -42,17 +42,20 @@ final class ImageViewerTests: XCTestCase {
         guard opened else { return XCTFail("Quick Look did not open") }
         XCTAssertTrue(viewer.images.firstMatch.waitForExistence(timeout: 10), "Quick Look did not display the image")
 
-        let dismiss = viewer.buttons.matching(NSPredicate(format: "label == 'Done' OR label == 'Close'"))
-        if firstHittable(dismiss) == nil {
-            // A tap reveals the native controls when Quick Look hides them.
-            viewer.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        // iOS 26 labels its overlay button "close". The controls may also be
+        // hidden entirely, so dismissal must work without revealing a toolbar.
+        let dismiss = viewer.buttons.matching(
+            NSPredicate(
+                format: "identifier == %@ OR label ==[c] 'Done' OR label ==[c] 'Close'",
+                "QLOverlayDoneButtonAccessibilityIdentifier"))
+        if let close = firstHittable(dismiss) {
+            close.tap()
+        } else {
+            viewer.swipeDown()
         }
-        guard let close = waitForHittable(dismiss, timeout: 5) else {
-            snapshot(app, named: "17-image-viewer-controls")
-            return XCTFail("Quick Look's close button never became available")
-        }
-        close.tap()
-        XCTAssertTrue(viewer.waitForNonExistence(timeout: 10), "Quick Look did not dismiss")
+        let dismissed = viewer.waitForNonExistence(timeout: 10)
+        if !dismissed { snapshot(app, named: "17-image-viewer-dismiss-failed") }
+        XCTAssertTrue(dismissed, "Quick Look did not dismiss")
         XCTAssertTrue(app.navigationBars["ACME-3"].waitForExistence(timeout: 10))
     }
 }
