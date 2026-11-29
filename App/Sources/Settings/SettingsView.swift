@@ -106,8 +106,18 @@ struct SettingsView: View {
         }
     }
 
-    @ViewBuilder
     private func destination(_ page: SettingsPage) -> some View {
+        SettingsPageView(page: page)
+    }
+}
+
+/// The screen for one settings page, shared by the iOS settings list and
+/// the Mac Settings window.
+struct SettingsPageView: View {
+    @Environment(WorkspaceSession.self) private var session
+    let page: SettingsPage
+
+    var body: some View {
         let canEdit = SettingsPage.canEdit(page, role: session.role)
         switch page {
         case .profile: ProfileSettingsView()

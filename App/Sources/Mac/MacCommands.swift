@@ -53,12 +53,10 @@
         var body: some View {
             Group {
                 if case .ready(let session) = model.phase {
-                    NavigationStack {
-                        SettingsView()
-                    }
-                    .environment(session)
-                    .environment(session.directory)
-                    .id(session.workspace.id)
+                    MacSettingsView()
+                        .environment(session)
+                        .environment(session.directory)
+                        .id(session.workspace.id)
                 } else {
                     ContentUnavailableView(
                         "Not Signed In", systemImage: "gearshape",
@@ -66,7 +64,79 @@
                 }
             }
             .environment(\.multicaServer, model.server)
-            .frame(minWidth: 640, idealWidth: 720, minHeight: 520, idealHeight: 640)
+            .frame(minWidth: 760, idealWidth: 860, minHeight: 540, idealHeight: 640)
+        }
+    }
+
+    /// Settings the Mac way: the pages in a sidebar, grouped as on iOS, with
+    /// the account, server and Sign Out at the foot of the sidebar.
+    private struct MacSettingsView: View {
+        @Environment(AppModel.self) private var model
+        @Environment(WorkspaceSession.self) private var session
+        @State private var selection: SettingsPage? = .profile
+        @State private var features = ServerFeatures()
+        @State private var confirmSignOut = false
+
+        private var pages: [SettingsPage] {
+            SettingsPage.visible(for: session.role).filter { page in
+                switch page {
+                case .plugins: features.pluginsEnabled
+                case .billing: features.billingEnabled
+                default: true
+                }
+            }
+        }
+
+        var body: some View {
+            NavigationSplitView {
+                List(selection: $selection) {
+                    ForEach(SettingsPage.Group.allCases, id: \.self) { group in
+                        let rows = pages.filter { $0.group == group }
+                        if !rows.isEmpty {
+                            Section {
+                                ForEach(rows) { page in
+                                    Label(page.title, systemImage: page.systemImage).tag(page)
+                                }
+                            } header: {
+                                Text(group.title)
+                            }
+                        }
+                    }
+                }
+                .navigationSplitViewColumnWidth(min: 190, ideal: 210, max: 260)
+                .safeAreaInset(edge: .bottom, spacing: 0) { account }
+            } detail: {
+                NavigationStack {
+                    if let selection {
+                        SettingsPageView(page: selection)
+                    } else {
+                        ContentUnavailableView("Choose a Setting", systemImage: "gearshape")
+                    }
+                }
+                .id(selection)
+            }
+            .task { features = (try? await session.api.serverFeatures()) ?? features }
+            .confirmationDialog("Sign out of Multica?", isPresented: $confirmSignOut, titleVisibility: .visible) {
+                Button("Sign Out", role: .destructive) { Task { await model.signOut() } }
+            }
+        }
+
+        private var account: some View {
+            VStack(alignment: .leading, spacing: 6) {
+                Divider()
+                HStack(spacing: 8) {
+                    Avatar(name: session.user.name, path: session.user.avatarURL, size: 24)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(session.user.name).font(.callout)
+                        Text(session.workspace.name).font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button("Sign Out…") { confirmSignOut = true }
+                        .controlSize(.small)
+                }
+                .padding(.horizontal, 12)
+                .padding(.bottom, 10)
+            }
         }
     }
 
