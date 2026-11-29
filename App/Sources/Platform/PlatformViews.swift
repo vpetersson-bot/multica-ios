@@ -186,8 +186,11 @@ extension View {
                     // has done that, put the caret back at the end so the
                     // next key adds to the query instead of replacing it.
                     Task { @MainActor in
-                        try? await Task.sleep(for: .milliseconds(30))
-                        selection = TextSelection(insertionPoint: text.endIndex)
+                        // When the select-all lands varies, so set it twice.
+                        for delay in [30, 120] {
+                            try? await Task.sleep(for: .milliseconds(delay))
+                            selection = TextSelection(insertionPoint: text.endIndex)
+                        }
                     }
                 }
         }
