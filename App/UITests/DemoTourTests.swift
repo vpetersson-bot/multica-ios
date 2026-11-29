@@ -282,7 +282,8 @@ final class DemoTourTests: XCTestCase {
         snapshot(app, named: "09e-webhook-filters")
         app.navigationBars["Edit Trigger"].buttons["Cancel"].tap()
         scrollTo(app, "Dispatched").tap()
-        XCTAssertTrue(find(app, "Request Body").waitForExistence(timeout: 10))
+        // The request body sits below the fold on smaller screens.
+        XCTAssertTrue(find(app, "Request Body").waitForExistence(timeout: 5) || scrollTo(app, "Request Body").exists)
         snapshot(app, named: "09f-webhook-delivery")
         goBack(app)
         _ = scrollTo(app, "Can edit and run")
