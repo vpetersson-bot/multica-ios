@@ -54,11 +54,13 @@ final class DemoTourTests: XCTestCase {
         searchField.typeText("Realtime")
         XCTAssertTrue(find(app, "Realtime reconnect drops events").waitForExistence(timeout: 10))
         snapshot(app, named: "04e-search")
-        app.navigationBars["Search"].buttons["Done"].tap()
+        dismissSheet(app, titled: "Search")
 
         scrollTo(app, "Mobile launch").tap()
-        XCTAssertTrue(find(app, "of 7 issues done").waitForExistence(timeout: 10))
+        XCTAssertTrue(find(app, "Ship the native iOS client").waitForExistence(timeout: 10))
         snapshot(app, named: "05-project")
+        // Progress sits below the fold, where SwiftUI only builds it once scrolled to.
+        XCTAssertTrue(scrollTo(app, "of 7 issues done").exists)
         tourProject(app)
         goBackIfStacked(app)
 
@@ -311,6 +313,18 @@ final class DemoTourTests: XCTestCase {
         if candidates.count > 0 { candidates.element(boundBy: 0).tap() }
     }
 
+    /// Closes a sheet by its dismiss button: "Done" before iOS 26, the
+    /// close glyph (labelled "Close") on iOS 26.
+    @MainActor
+    private func dismissSheet(_ app: XCUIApplication, titled title: String) {
+        let done = app.navigationBars[title].buttons["Done"]
+        if done.exists {
+            done.tap()
+        } else {
+            app.navigationBars[title].buttons["Close"].firstMatch.tap()
+        }
+    }
+
     /// Work is a split view: on iPhone the detail column is pushed and has a
     /// back button; on iPad the sidebar stays on screen and there is nothing to pop.
     @MainActor
@@ -336,7 +350,19 @@ final class DemoTourTests: XCTestCase {
     /// children into one accessibility element, so exact text lookups miss.
     @MainActor
     private func find(_ app: XCUIApplication, _ text: String) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+        let matches = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text))
+        return firstHittable(matches) ?? matches.firstMatch
+    }
+
+    /// iOS 26 keeps hidden copies of some views (the iPad tab bar, inactive
+    /// tabs) in the accessibility tree with empty frames; prefer the one on screen.
+    @MainActor
+    private func firstHittable(_ query: XCUIElementQuery) -> XCUIElement? {
+        let count = query.count
+        for index in 0..<min(count, 12) where query.element(boundBy: index).isHittable {
+            return query.element(boundBy: index)
+        }
+        return nil
     }
 
     @MainActor
@@ -349,7 +375,8 @@ final class DemoTourTests: XCTestCase {
         } else if sidebarItem.exists {
             sidebarItem.tap()
         } else {
-            app.buttons[name].firstMatch.tap()
+            let buttons = app.buttons.matching(NSPredicate(format: "label == %@", name))
+            (firstHittable(buttons) ?? buttons.firstMatch).tap()
         }
     }
 }

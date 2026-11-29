@@ -59,6 +59,18 @@ final class IssueEditingTourTests: XCTestCase {
 
     @MainActor
     private func find(_ app: XCUIApplication, _ text: String) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+        let matches = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text))
+        return firstHittable(matches) ?? matches.firstMatch
+    }
+
+    /// iOS 26 keeps hidden copies of some views (the iPad tab bar, inactive
+    /// tabs) in the accessibility tree with empty frames; prefer the one on screen.
+    @MainActor
+    private func firstHittable(_ query: XCUIElementQuery) -> XCUIElement? {
+        let count = query.count
+        for index in 0..<min(count, 12) where query.element(boundBy: index).isHittable {
+            return query.element(boundBy: index)
+        }
+        return nil
     }
 }

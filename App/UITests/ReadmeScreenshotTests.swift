@@ -56,7 +56,7 @@ final class ReadmeScreenshotTests: XCTestCase {
         goBackIfStacked(app)
 
         scrollTo(app, "Mobile launch").tap()
-        XCTAssertTrue(find(app, "of 7 issues done").waitForExistence(timeout: 10))
+        XCTAssertTrue(find(app, "Ship the native iOS client").waitForExistence(timeout: 10))
         snapshot(app, named: "\(prefix)-4-project")
         goBackIfStacked(app)
 
@@ -72,7 +72,7 @@ final class ReadmeScreenshotTests: XCTestCase {
 
         tapTab(app, "Auto")
         find(app, "Nightly triage").tap()
-        XCTAssertTrue(find(app, "Bug form").waitForExistence(timeout: 10))
+        XCTAssertTrue(find(app, "Go through new bug reports").waitForExistence(timeout: 10))
         snapshot(app, named: "\(prefix)-7-autopilot")
         goBackIfStacked(app)
 
@@ -110,7 +110,19 @@ final class ReadmeScreenshotTests: XCTestCase {
     /// children into one accessibility element, so exact text lookups miss.
     @MainActor
     private func find(_ app: XCUIApplication, _ text: String) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+        let matches = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text))
+        return firstHittable(matches) ?? matches.firstMatch
+    }
+
+    /// iOS 26 keeps hidden copies of some views (the iPad tab bar, inactive
+    /// tabs) in the accessibility tree with empty frames; prefer the one on screen.
+    @MainActor
+    private func firstHittable(_ query: XCUIElementQuery) -> XCUIElement? {
+        let count = query.count
+        for index in 0..<min(count, 12) where query.element(boundBy: index).isHittable {
+            return query.element(boundBy: index)
+        }
+        return nil
     }
 
     /// iPhone shows a tab bar; iPad shows the same tabs as sidebar cells.
@@ -123,7 +135,8 @@ final class ReadmeScreenshotTests: XCTestCase {
         } else if sidebarItem.exists {
             sidebarItem.tap()
         } else {
-            app.buttons[name].firstMatch.tap()
+            let buttons = app.buttons.matching(NSPredicate(format: "label == %@", name))
+            (firstHittable(buttons) ?? buttons.firstMatch).tap()
         }
     }
 }
