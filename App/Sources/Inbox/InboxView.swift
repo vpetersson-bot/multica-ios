@@ -245,7 +245,12 @@ struct AccountButton: View {
                 }
             }
         } label: {
-            Avatar(name: session.user.name, path: session.user.avatarURL, size: 30)
+            #if os(macOS)
+                // A Mac toolbar menu shows only a symbol or text as its label.
+                Image(systemName: "person.crop.circle")
+            #else
+                Avatar(name: session.user.name, path: session.user.avatarURL, size: 30)
+            #endif
         }
         .accessibilityLabel("Account")
         .sheet(isPresented: $showSettings) {

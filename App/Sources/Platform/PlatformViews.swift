@@ -118,15 +118,49 @@ extension View {
     }
 
     /// A search field that is always visible: in the navigation bar drawer on
-    /// iOS, in the window toolbar on macOS.
+    /// iOS; on macOS a field across the top that takes focus, since these
+    /// screens are sheets, which have no toolbar for a search field.
     func alwaysSearchable(text: Binding<String>, prompt: Text? = nil) -> some View {
         #if os(iOS)
             searchable(text: text, placement: .navigationBarDrawer(displayMode: .always), prompt: prompt)
         #else
-            searchable(text: text, placement: .toolbar, prompt: prompt)
+            modifier(InlineSearchField(text: text, prompt: prompt))
         #endif
     }
 }
+
+#if os(macOS)
+    private struct InlineSearchField: ViewModifier {
+        @Binding var text: String
+        let prompt: Text?
+        @FocusState private var focused: Bool
+
+        func body(content: Content) -> some View {
+            content
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                        TextField(text: $text, prompt: prompt) { Text("Search") }
+                            .textFieldStyle(.plain)
+                            .focused($focused)
+                            .accessibilityIdentifier("search-field")
+                        if !text.isEmpty {
+                            Button("Clear", systemImage: "xmark.circle.fill") { text = "" }
+                                .labelStyle(.iconOnly)
+                                .buttonStyle(.borderless)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 6)
+                    .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                }
+                .onAppear { focused = true }
+        }
+    }
+#endif
 
 extension View {
     /// Rows show their reorder and delete controls all the time on iOS. Mac

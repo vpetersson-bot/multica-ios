@@ -35,18 +35,18 @@ final class MacTourTests: XCTestCase {
         XCTAssertTrue(waitFor(app, "Realtime reconnect drops events", timeout: 10))
         snapshot(window, named: "mac-04-saved-view")
 
-        // Go › Search… (⌘K).
+        // Go › Search… (⌘K) opens the search sheet with its field focused.
         app.typeKey("k", modifierFlags: .command)
-        let searchField = app.searchFields.firstMatch
+        let searchField = app.sheets.firstMatch.textFields["search-field"]
         if searchField.waitForExistence(timeout: 5) {
-            searchField.click()
             searchField.typeText("Realtime")
             XCTAssertTrue(waitFor(app, "Realtime reconnect drops events", timeout: 10))
             snapshot(app.windows.firstMatch, named: "mac-05-search")
-            app.typeKey(.escape, modifierFlags: [])
         } else {
             XCTFail("⌘K didn't open search")
         }
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(app.sheets.firstMatch.waitForNonExistence(timeout: 5))
 
         select(app, "Mobile launch")
         XCTAssertTrue(waitFor(app, "of 7 issues done", timeout: 10))
