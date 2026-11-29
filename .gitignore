@@ -68,3 +68,6 @@ DerivedData/
 *.xcodeproj
 App/Info.plist
 .DS_Store
+App/Widgets/Info.plist
+App/*.entitlements
+App/Widgets/*.entitlements

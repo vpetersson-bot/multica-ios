@@ -1,8 +1,12 @@
+import AuthenticationServices
 import MulticaKit
 import SwiftUI
 
 struct SignInView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
+    /// The server in the field offers Google sign-in.
+    @State private var googleAvailable = false
     @State private var email = ""
     @State private var code = ""
     /// The last server signed in to, so self-hosted users don't retype it.
@@ -108,6 +112,29 @@ struct SignInView: View {
                 }
                 .disabled(!email.contains("@"))
             }
+
+            if googleAvailable {
+                Section {
+                    Button(action: signInWithBrowser) {
+                        HStack {
+                            Spacer()
+                            Label("Continue with Google", systemImage: "person.crop.circle.badge.checkmark")
+                            Spacer()
+                        }
+                    }
+                } footer: {
+                    Text("Opens your server's sign-in page in a secure browser window.")
+                }
+            }
+        }
+        .task(id: serverText) {
+            // Learn whether this server offers Google, after typing settles.
+            googleAvailable = false
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !Task.isCancelled, let server = ServerConfiguration.parse(serverText),
+                let info = try? await model.checkServer(server), !Task.isCancelled
+            else { return }
+            googleAvailable = info.googleClientID != nil
         }
     }
 
@@ -163,6 +190,26 @@ struct SignInView: View {
             try await model.requestCode(email: email, server: server)
             step = .code
             focused = .code
+        }
+    }
+
+    /// Google (or the web's own sign-in) through the desktop hand-off page,
+    /// which returns `multica://auth/callback?token=…` to this session.
+    private func signInWithBrowser() {
+        guard let server = ServerConfiguration.parse(serverText) else {
+            errorMessage = String(localized: "Enter a valid server address.")
+            return
+        }
+        run {
+            let callback: URL
+            do {
+                callback = try await webAuthenticationSession.authenticate(
+                    using: WebSignIn.loginURL(on: server), callbackURLScheme: WebSignIn.callbackScheme,
+                    preferredBrowserSession: .shared)
+            } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {
+                return
+            }
+            try await model.signIn(token: try WebSignIn.token(from: callback), server: server)
         }
     }
 

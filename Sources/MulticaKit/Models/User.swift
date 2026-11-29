@@ -10,10 +10,13 @@ public struct User: Codable, Hashable, Sendable, Identifiable {
     public var profileDescription: String?
     public var createdAt: Date?
     public var updatedAt: Date?
+    /// When first-run onboarding was finished; nil until then (and on servers that predate it).
+    public var onboardedAt: Date?
 
     public init(
         id: String, name: String, email: String, avatarURL: String? = nil, language: String? = nil,
-        timezone: String? = nil, profileDescription: String? = nil, createdAt: Date? = nil, updatedAt: Date? = nil
+        timezone: String? = nil, profileDescription: String? = nil, createdAt: Date? = nil, updatedAt: Date? = nil,
+        onboardedAt: Date? = nil
     ) {
         self.id = id
         self.name = name
@@ -24,6 +27,7 @@ public struct User: Codable, Hashable, Sendable, Identifiable {
         self.profileDescription = profileDescription
         self.createdAt = createdAt
         self.updatedAt = updatedAt
+        self.onboardedAt = onboardedAt
     }
 
     enum CodingKeys: String, CodingKey {
@@ -32,6 +36,7 @@ public struct User: Codable, Hashable, Sendable, Identifiable {
         case profileDescription = "profile_description"
         case createdAt = "created_at"
         case updatedAt = "updated_at"
+        case onboardedAt = "onboarded_at"
     }
 }
 

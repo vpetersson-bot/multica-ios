@@ -129,6 +129,10 @@ Lint with the formatter that ships with the Swift toolchain:
 swift format lint --strict --recursive Package.swift Sources Tests App
 ```
 
+## Platform features
+
+Notifications, links, widgets, Shortcuts, localization and what each needs from the server are covered in [`docs/PLATFORM.md`](docs/PLATFORM.md). [`docs/RELEASING.md`](docs/RELEASING.md) covers TestFlight.
+
 ## Continuous integration
 
 GitHub Actions runs on every push and pull request:
@@ -136,6 +140,7 @@ GitHub Actions runs on every push and pull request:
 | Job | What it checks |
 | --- | --- |
 | Lint | `swift format` in strict mode |
+| Localization | Every UI string is in a String Catalog and translated (`scripts/localization.py check`) |
 | Official actions only | Fails if a workflow uses any action not published by GitHub (`actions/*`) |
 | MulticaKit · Linux | Build with warnings as errors, run the test suite |
 | MulticaKit · macOS | Run the test suite with code coverage |

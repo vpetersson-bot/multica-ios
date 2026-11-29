@@ -37,8 +37,20 @@ struct NotificationSettingsView: View {
         return Form {
             Section {
                 deviceRow
+                Picker(
+                    "Agent status alerts",
+                    selection: Binding(get: { session.agentAlerts.scope }, set: { session.agentAlerts.scope = $0 })
+                ) {
+                    Text("My agents").tag(AgentAlertScope.mine)
+                    Text("All agents").tag(AgentAlertScope.all)
+                    Text("Off").tag(AgentAlertScope.off)
+                }
             } header: {
                 Text("This Device")
+            } footer: {
+                Text(
+                    "Multica can't push to iPhone yet, so this device checks for new inbox items and agents going offline while it's running and in the background. Background checks happen when iOS allows, so alerts can be late."
+                )
             }
 
             Section("Direct") {
