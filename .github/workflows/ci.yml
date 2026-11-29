@@ -147,8 +147,8 @@ jobs:
           path: xcodebuild.log
 
   ios-ui:
-    # Pull requests run the UI tour on one iPhone and one iPad (the README
-    # screenshot devices); master and manual runs cover every screen class.
+    # Branches run the UI tour on one iPhone and one iPad (the README
+    # screenshot devices); pushes to master cover every screen class.
     name: iOS UI tests · ${{ matrix.family }}
     needs: ios-build
     runs-on: macos-15
@@ -158,7 +158,7 @@ jobs:
       matrix:
         family: [iphone, ipad]
     env:
-      UI_TEST_CLASSES: ${{ github.event_name == 'pull_request' && (matrix.family == 'iphone' && 'iphone-pro' || 'ipad-pro-13') || '' }}
+      UI_TEST_CLASSES: ${{ github.ref != 'refs/heads/master' && (matrix.family == 'iphone' && 'iphone-pro' || 'ipad-pro-13') || '' }}
     steps:
       - uses: actions/checkout@v7
       - name: Select latest Xcode
