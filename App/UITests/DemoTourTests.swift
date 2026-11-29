@@ -57,8 +57,10 @@ final class DemoTourTests: XCTestCase {
         // The first tap on ✕ can only resign the search field, so retry until
         // the sheet is gone.
         var closeAttempts = 0
+        let closers = app.buttons.matching(NSPredicate(format: "label == 'Close' OR label == 'Done'"))
         while searchField.exists && closeAttempts < 3 {
-            button(app, "Close").tap()
+            // iPhone shows ✕ (Close); iPad keeps the Done button.
+            (waitForHittable(closers, timeout: 3) ?? closers.firstMatch).tap()
             _ = searchField.waitForNonExistence(timeout: 3)
             closeAttempts += 1
         }
