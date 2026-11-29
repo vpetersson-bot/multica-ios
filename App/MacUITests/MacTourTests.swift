@@ -88,8 +88,8 @@ final class MacTourTests: XCTestCase {
     @MainActor
     private func select(_ app: XCUIApplication, _ title: String) {
         let sidebar = app.outlines.firstMatch
-        // BEGINSWITH: a row with a badge can read "Chat, 1".
-        let text = sidebar.staticTexts.matching(NSPredicate(format: "value BEGINSWITH %@", title)).firstMatch
+        // A row with a badge has its title as the label and the count as the value.
+        let text = sidebar.staticTexts.matching(NSPredicate(format: "value == %@ OR label == %@", title, title)).firstMatch
         if text.waitForExistence(timeout: 5) {
             text.click()
         } else {

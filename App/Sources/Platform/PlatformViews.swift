@@ -149,13 +149,14 @@ extension View {
         let prompt: Text?
         @FocusState private var focused: Bool
         @State private var lastEdit = Date.distantPast
+        @State private var selection: TextSelection?
 
         func body(content: Content) -> some View {
             content
                 .safeAreaInset(edge: .top, spacing: 0) {
                     HStack(spacing: 6) {
                         Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                        TextField(text: $text, prompt: prompt) { Text("Search") }
+                        TextField("Search", text: $text, selection: $selection, prompt: prompt)
                             .textFieldStyle(.plain)
                             .focused($focused)
                             .accessibilityIdentifier("search-field")
@@ -179,7 +180,11 @@ extension View {
                 // if that happens right after an edit, so typing carries on;
                 // clicking or tabbing away later still works.
                 .onChange(of: focused) { _, isFocused in
-                    if !isFocused, Date.now.timeIntervalSince(lastEdit) < 1 { focused = true }
+                    guard !isFocused, Date.now.timeIntervalSince(lastEdit) < 1 else { return }
+                    focused = true
+                    // Regaining focus selects the whole field; put the caret
+                    // back at the end so the next key adds to the query.
+                    selection = TextSelection(insertionPoint: text.endIndex)
                 }
         }
     }
