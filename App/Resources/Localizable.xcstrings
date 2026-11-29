@@ -44,6 +44,16 @@
         }
       }
     },
+    "%@ didn't get it" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 未收到"
+          }
+        }
+      }
+    },
     "%@ doesn't look like a Multica server. Check the address, including any port." : {
       "localizations" : {
         "zh-Hans" : {
@@ -3451,6 +3461,16 @@
         }
       }
     },
+    "Image on the clipboard" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剪贴板中有图片"
+          }
+        }
+      }
+    },
     "Import" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3957,6 +3977,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "以%@身份加入"
+          }
+        }
+      }
+    },
+    "Jump to Latest" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳到最新"
+          }
+        }
+      }
+    },
+    "Jump to Top" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳到顶部"
           }
         }
       }
@@ -6087,6 +6127,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已读取"
+          }
+        }
+      }
+    },
+    "Read by %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已读"
           }
         }
       }
@@ -8737,6 +8787,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "语音输入"
+          }
+        }
+      }
+    },
+    "Waiting for %@ to read it" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等待 %@ 阅读"
           }
         }
       }
