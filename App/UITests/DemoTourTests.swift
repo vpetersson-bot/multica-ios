@@ -47,8 +47,18 @@ final class DemoTourTests: XCTestCase {
         dismissSheet(app, titled: "Filters")
         goBackIfStacked(app)
 
-        button(app, "Search").tap()
+        // iPad shows a second Search button (the list's own). Try global search's
+        // identified button first, then each on-screen Search button, until the
+        // global search field appears.
         let searchField = app.searchFields.matching(NSPredicate(format: "placeholderValue == %@", "Issues and projects")).firstMatch
+        let searchButtons = app.buttons.matching(
+            NSPredicate(format: "identifier == 'work.global-search' OR label == 'Search'"))
+        for index in 0..<min(searchButtons.count, 4) where !searchField.exists {
+            let candidate = searchButtons.element(boundBy: index)
+            guard candidate.isHittable else { continue }
+            candidate.tap()
+            if searchField.waitForExistence(timeout: 3) { break }
+        }
         XCTAssertTrue(searchField.waitForExistence(timeout: 5))
         searchField.tap()
         searchField.typeText("Realtime")
