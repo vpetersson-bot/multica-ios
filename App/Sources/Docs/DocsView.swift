@@ -1,10 +1,6 @@
 import MulticaKit
 import SwiftUI
 
-struct DocFolderRoute: Hashable {
-    let id: String
-}
-
 struct DocRoute: Hashable {
     let id: String
 }
@@ -18,13 +14,10 @@ struct DocsView: View {
     var body: some View {
         Group {
             if let store {
+                // Docs is pushed from Team with a view-based link, and value-based
+                // destinations declared inside such a view aren't visible to the
+                // stack, so folders and docs push their views directly.
                 DocsFolderView(folderID: nil, store: store)
-                    .navigationDestination(for: DocFolderRoute.self) { route in
-                        DocsFolderView(folderID: route.id, store: store)
-                    }
-                    .navigationDestination(for: DocRoute.self) { route in
-                        DocView(docID: route.id, tree: store)
-                    }
             } else {
                 ProgressView()
             }
@@ -135,7 +128,9 @@ struct DocsFolderView: View {
         let docs = store.docs(in: folderID)
         return List {
             ForEach(folders) { folder in
-                NavigationLink(value: DocFolderRoute(id: folder.id)) {
+                NavigationLink {
+                    DocsFolderView(folderID: folder.id, store: store)
+                } label: {
                     Label(folder.title, systemImage: "folder")
                 }
                 .swipeActions(edge: .trailing) { folderActions(folder) }
@@ -147,9 +142,13 @@ struct DocsFolderView: View {
                 }
             }
             ForEach(docs) { doc in
-                NavigationLink(value: DocRoute(id: doc.id)) { DocRow(doc: doc) }
-                    .swipeActions(edge: .trailing) { docActions(doc) }
-                    .contextMenu { docActions(doc) }
+                NavigationLink {
+                    DocView(docID: doc.id, tree: store)
+                } label: {
+                    DocRow(doc: doc)
+                }
+                .swipeActions(edge: .trailing) { docActions(doc) }
+                .contextMenu { docActions(doc) }
             }
         }
         .overlay {
@@ -170,7 +169,9 @@ struct DocsFolderView: View {
 
     private var searchResults: some View {
         List(hits) { hit in
-            NavigationLink(value: DocRoute(id: hit.id)) {
+            NavigationLink {
+                DocView(docID: hit.id, tree: store)
+            } label: {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(hit.summary.title.isEmpty ? String(localized: "Untitled") : hit.summary.title)
                     if let snippet = hit.snippet, !snippet.isEmpty {

@@ -205,7 +205,9 @@ final class DemoTourTests: XCTestCase {
 
         teamLink(app, "Runtimes").tap()
         find(app, "Claude (studio.local)").tap()
-        XCTAssertTrue(find(app, "Local Skills").waitForExistence(timeout: 10))
+        XCTAssertTrue(find(app, "Claude").waitForExistence(timeout: 10))
+        // The local skills section sits below the fold.
+        XCTAssertTrue(scrollTo(app, "Local Skills").exists)
         snapshot(app, named: "08g-runtime")
         goBack(app)
         goBack(app)
@@ -279,7 +281,9 @@ final class DemoTourTests: XCTestCase {
     @MainActor
     private func visitAutopilot(_ app: XCUIApplication) {
         find(app, "Nightly triage").tap()
-        XCTAssertTrue(find(app, "Bug form").waitForExistence(timeout: 10))
+        XCTAssertTrue(find(app, "Go through new bug reports").waitForExistence(timeout: 10))
+        // Triggers sit below the fold.
+        XCTAssertTrue(scrollTo(app, "Bug form").exists)
         snapshot(app, named: "09b-autopilot")
         let addTrigger = scrollTo(app, "Add Trigger")
         snapshot(app, named: "09c-autopilot-runs")
