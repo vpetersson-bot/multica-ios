@@ -1,33 +1,37 @@
-import BackgroundTasks
 import MulticaKit
 import SwiftUI
 import WidgetKit
 
-/// Background app refresh: while the app is suspended, iOS wakes it now and
-/// then (at its own discretion, typically every 15 minutes to a few hours).
-/// Each wake checks the inbox and agents, posts notifications for anything
-/// new, and refreshes the widgets.
-enum BackgroundSync {
-    static let identifier = (Bundle.main.bundleIdentifier ?? "multica") + ".refresh"
+#if os(iOS)
+    import BackgroundTasks
 
-    static func schedule() {
-        let request = BGAppRefreshTaskRequest(identifier: identifier)
-        request.earliestBeginDate = Date(timeIntervalSinceNow: 15 * 60)
-        try? BGTaskScheduler.shared.submit(request)
+    /// Background app refresh: while the app is suspended, iOS wakes it now and
+    /// then (at its own discretion, typically every 15 minutes to a few hours).
+    /// Each wake checks the inbox and agents, posts notifications for anything
+    /// new, and refreshes the widgets.
+    enum BackgroundSync {
+        static let identifier = (Bundle.main.bundleIdentifier ?? "multica") + ".refresh"
+
+        static func schedule() {
+            let request = BGAppRefreshTaskRequest(identifier: identifier)
+            request.earliestBeginDate = Date(timeIntervalSinceNow: 15 * 60)
+            try? BGTaskScheduler.shared.submit(request)
+        }
+
+        @MainActor
+        static func run() async {
+            schedule()
+            guard let model = AppRouter.shared.model else { return }
+            if case .launching = model.phase { await model.restore() }
+            guard let session = model.activeSession else { return }
+            await session.inbox.refresh()
+            LocalNotifications.shared.announceInbox(of: session)
+            if let agents = try? await session.api.agents() { session.agentAlerts.apply(agents: agents) }
+            await WidgetSync.shared.update(session, force: true)
+        }
     }
 
-    @MainActor
-    static func run() async {
-        schedule()
-        guard let model = AppRouter.shared.model else { return }
-        if case .launching = model.phase { await model.restore() }
-        guard let session = model.activeSession else { return }
-        await session.inbox.refresh()
-        LocalNotifications.shared.announceInbox(of: session)
-        if let agents = try? await session.api.agents() { session.agentAlerts.apply(agents: agents) }
-        await WidgetSync.shared.update(session, force: true)
-    }
-}
+#endif
 
 /// Keeps the widgets' snapshot current from the running app.
 @MainActor

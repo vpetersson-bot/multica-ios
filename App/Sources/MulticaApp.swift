@@ -60,11 +60,15 @@ struct MulticaApp: App {
                     }
             }
         }
-        .backgroundTask(.appRefresh(BackgroundSync.identifier)) {
-            await BackgroundSync.run()
-        }
+        #if os(iOS)
+            .backgroundTask(.appRefresh(BackgroundSync.identifier)) {
+                await BackgroundSync.run()
+            }
+        #endif
         .onChange(of: scenePhase) { _, phase in
-            if phase == .background { BackgroundSync.schedule() }
+            #if os(iOS)
+                if phase == .background { BackgroundSync.schedule() }
+            #endif
             guard case .ready(let session) = model.phase else { return }
             Task {
                 switch phase {

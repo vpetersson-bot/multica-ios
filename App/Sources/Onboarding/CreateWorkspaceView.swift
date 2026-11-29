@@ -57,7 +57,7 @@ struct CreateWorkspaceForm: View {
                             applySlug($0.lowercased())
                         })
                 )
-                .textInputAutocapitalization(.never)
+                .textCapitalization(.never)
                 .autocorrectionDisabled()
             }
             .font(.body.monospaced())
@@ -83,7 +83,7 @@ struct CreateWorkspaceForm: View {
             ) {
                 Text(verbatim: WorkspaceSlug.defaultIssuePrefix(for: slug).isEmpty ? "ACME" : WorkspaceSlug.defaultIssuePrefix(for: slug))
             }
-            .textInputAutocapitalization(.characters)
+            .textCapitalization(.characters)
             .autocorrectionDisabled()
             .font(.body.monospaced())
         } header: {
@@ -141,7 +141,7 @@ struct CreateWorkspaceView: View {
                 CreateWorkspaceForm { dismiss() }
             }
             .navigationTitle("New Workspace")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

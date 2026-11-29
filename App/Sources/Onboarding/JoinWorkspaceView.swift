@@ -70,7 +70,7 @@ struct JoinWorkspaceView: View {
                 }
             }
             .navigationTitle("Join Workspace")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
@@ -86,9 +86,9 @@ struct JoinWorkspaceView: View {
     private var entrySection: some View {
         Section {
             TextField("Invite link or code", text: $input)
-                .textInputAutocapitalization(.never)
+                .textCapitalization(.never)
                 .autocorrectionDisabled()
-                .keyboardType(.URL)
+                .entryKeyboard(.url)
                 .submitLabel(.continue)
                 .onSubmit(continueWithInput)
             Button("Continue", action: continueWithInput)
