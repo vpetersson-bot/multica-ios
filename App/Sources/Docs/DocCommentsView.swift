@@ -1,6 +1,5 @@
 import MulticaKit
 import SwiftUI
-import UIKit
 
 /// A doc's discussions. Open and resolved ones sit on separate tabs; each
 /// opens to its replies. A new discussion starts on a passage of the doc,
@@ -23,7 +22,7 @@ struct DocCommentsView: View {
                 list
             }
             .navigationTitle("Comments")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .navigationDestination(for: String.self) { id in
                 DocThreadView(store: store, threadID: id, isMissing: missing.contains(id))
             }
@@ -162,7 +161,7 @@ struct DocThreadView: View {
             }
         }
         .navigationTitle("Discussion")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .confirmationDialog(
             confirmDelete?.parentID == nil ? "Delete this discussion?" : "Delete this comment?",
             isPresented: Binding(get: { confirmDelete != nil }, set: { if !$0 { confirmDelete = nil } }),
@@ -188,7 +187,7 @@ struct DocThreadView: View {
                 ForEach([thread.root] + thread.replies) { comment in
                     DocCommentRow(comment: comment)
                         .contextMenu {
-                            Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = comment.content }
+                            Button("Copy", systemImage: "doc.on.doc") { Clipboard.copy(comment.content) }
                             if store.canDelete(comment) {
                                 Button("Delete", systemImage: "trash", role: .destructive) { confirmDelete = comment }
                             }
@@ -301,7 +300,7 @@ struct DocNewDiscussionView: View {
                     picker
                 }
             }
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             }
