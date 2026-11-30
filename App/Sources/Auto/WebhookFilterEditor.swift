@@ -16,14 +16,14 @@ struct WebhookFilterEditor: View {
             Section {
                 TextField("Event", text: $rule.event, prompt: Text(verbatim: "pull_request"))
                     .font(.body.monospaced())
-                    .textInputAutocapitalization(.never)
+                    .textCapitalization(.never)
                     .autocorrectionDisabled()
                     .accessibilityLabel("Event")
                 if showErrors, rule.eventError != nil {
                     FieldError(text: String(localized: "Enter an event name."))
                 }
                 TextField("Actions (optional)", text: $rule.actions, prompt: Text("Actions, e.g. opened, closed"))
-                    .textInputAutocapitalization(.never)
+                    .textCapitalization(.never)
                     .autocorrectionDisabled()
                     .accessibilityLabel("Actions")
                 ForEach($rule.conditions) { $condition in
@@ -122,7 +122,7 @@ private struct ConditionEditor: View {
             Section {
                 TextField("Payload field", text: $condition.path, prompt: Text(verbatim: "pull_request.base.ref"))
                     .font(.body.monospaced())
-                    .textInputAutocapitalization(.never)
+                    .textCapitalization(.never)
                     .autocorrectionDisabled()
                 if showErrors || !condition.path.isEmpty, let error = condition.pathError {
                     FieldError(text: error.message)
@@ -144,7 +144,7 @@ private struct ConditionEditor: View {
                         prompt: Text(verbatim: condition.op == .isOneOf ? "main, release" : "main")
                     )
                     .font(.body.monospaced())
-                    .textInputAutocapitalization(.never)
+                    .textCapitalization(.never)
                     .autocorrectionDisabled()
                     if showErrors, let error = condition.valueError {
                         FieldError(text: error.message)
@@ -160,7 +160,7 @@ private struct ConditionEditor: View {
             }
         }
         .navigationTitle("Condition")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
     }
 }
 

@@ -32,7 +32,7 @@ struct ProjectWorkflowView: View {
             }
         }
         .navigationTitle("Workflow")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .task { if !store.isLoaded { await store.refresh() } }
         .sheet(item: Binding(get: { store.pending }, set: { store.pending = $0 })) { pending in
             WorkflowSwitchConfirmation(store: store, project: project, pending: pending)
@@ -227,7 +227,7 @@ private struct WorkflowSwitchConfirmation: View {
                 }
             }
             .navigationTitle("Switch to “\(current.workflow.name)”?")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     // Clearing the pending switch closes this sheet.
