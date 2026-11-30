@@ -1,7 +1,12 @@
 import MulticaKit
 import QuickLook
 import SwiftUI
-import UIKit
+
+#if os(iOS)
+    import UIKit
+#elseif os(macOS)
+    import AppKit
+#endif
 
 /// Loads the images on screen through the signed-in API client, keeps them as
 /// temporary files, and opens them in Quick Look: full screen, pinch to zoom,
@@ -111,7 +116,7 @@ struct RemoteImageView: View {
     var maxHeight: CGFloat = 240
 
     @Environment(ImagePreviewer.self) private var previewer: ImagePreviewer?
-    @State private var image: UIImage?
+    @State private var image: Image?
     @State private var failed = false
     @State private var isOpening = false
 
@@ -137,7 +142,7 @@ struct RemoteImageView: View {
     @ViewBuilder
     private var content: some View {
         if let image {
-            Image(uiImage: image)
+            image
                 .resizable()
                 .scaledToFit()
                 .frame(maxHeight: maxHeight, alignment: .leading)
@@ -164,12 +169,20 @@ struct RemoteImageView: View {
         guard let source, let previewer else { return }
         failed = false
         guard let url = await previewer.file(for: source, name: title),
-            let data = try? Data(contentsOf: url), let loaded = UIImage(data: data)
+            let data = try? Data(contentsOf: url), let loaded = Self.decode(data)
         else {
             failed = true
             return
         }
         image = loaded
+    }
+
+    private static func decode(_ data: Data) -> Image? {
+        #if os(iOS)
+            UIImage(data: data).map { Image(uiImage: $0) }
+        #elseif os(macOS)
+            NSImage(data: data).map { Image(nsImage: $0) }
+        #endif
     }
 
     private func tapped() async {
