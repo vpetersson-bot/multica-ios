@@ -292,14 +292,8 @@ struct AttachmentView: View {
 
     var body: some View {
         let url = server.resolve(attachment.downloadURL ?? attachment.url)
-        if attachment.isImage, let url {
-            AsyncImage(url: url) { image in
-                image.resizable().scaledToFit()
-            } placeholder: {
-                RoundedRectangle(cornerRadius: 8).fill(.fill.tertiary).frame(height: 120)
-            }
-            .frame(maxHeight: 240)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
+        if attachment.isImage {
+            RemoteImageView(source: ImageSource(attachment: attachment, server: server), title: attachment.filename)
         } else if let url {
             Link(destination: url) {
                 Label(attachment.filename, systemImage: "paperclip")

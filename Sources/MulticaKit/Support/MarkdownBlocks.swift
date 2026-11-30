@@ -12,6 +12,8 @@ public enum MarkdownBlock: Hashable, Sendable {
     case quote(String)
     case code(language: String?, text: String)
     case rule
+    /// `![alt](url)`, lifted out of its paragraph so it can render as a picture.
+    case image(alt: String, url: String)
 
     public enum ListMarker: Hashable, Sendable {
         case bullet
@@ -81,6 +83,16 @@ public enum MarkdownParser {
             } else if let item = listItem(rawLine) {
                 flushParagraph()
                 blocks.append(item)
+            } else if let pieces = imagePieces(trimmed) {
+                for piece in pieces {
+                    switch piece {
+                    case .text(let text):
+                        paragraph.append(text)
+                    case .image(let alt, let url):
+                        flushParagraph()
+                        blocks.append(.image(alt: alt, url: url))
+                    }
+                }
             } else {
                 paragraph.append(trimmed)
             }
@@ -89,6 +101,38 @@ public enum MarkdownParser {
         flushParagraph()
         flushQuote()
         return blocks
+    }
+
+    private enum InlinePiece {
+        case text(String)
+        case image(alt: String, url: String)
+    }
+
+    /// Splits a line into text and images; nil when the line has no image.
+    private static func imagePieces(_ line: String) -> [InlinePiece]? {
+        // `![alt](url)`, `![alt](<url>)` or `![alt](url "title")`.
+        guard line.contains("!["),
+            let pattern = try? NSRegularExpression(pattern: #"!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)"#)
+        else { return nil }
+        let whole = NSRange(line.startIndex..., in: line)
+        let matches = pattern.matches(in: line, range: whole)
+        guard !matches.isEmpty else { return nil }
+        var pieces: [InlinePiece] = []
+        var cursor = line.startIndex
+        func addText(_ text: Substring) {
+            let trimmed = text.trimmingCharacters(in: .whitespaces)
+            if !trimmed.isEmpty { pieces.append(.text(trimmed)) }
+        }
+        for match in matches {
+            guard let range = Range(match.range, in: line), let alt = Range(match.range(at: 1), in: line),
+                let url = Range(match.range(at: 2), in: line)
+            else { continue }
+            addText(line[cursor..<range.lowerBound])
+            pieces.append(.image(alt: String(line[alt]), url: String(line[url])))
+            cursor = range.upperBound
+        }
+        addText(line[cursor...])
+        return pieces
     }
 
     private static func heading(_ line: String) -> MarkdownBlock? {

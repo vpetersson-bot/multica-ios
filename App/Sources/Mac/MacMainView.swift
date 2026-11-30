@@ -52,6 +52,7 @@
                 }
             }
             .frame(minWidth: 860, minHeight: 560)
+            .imagePreviewHost()
             // The iOS forms read best as grouped sections, like System Settings.
             .formStyle(.grouped)
             .focusedSceneValue(\.macWindowActions, actions)

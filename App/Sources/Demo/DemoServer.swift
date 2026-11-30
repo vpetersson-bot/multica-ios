@@ -12,6 +12,9 @@
         func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
             let method = request.httpMethod ?? "GET"
             let path = request.url?.path ?? ""
+            if let media = DemoMedia.data(method: method, path: path) {
+                return (media, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+            }
             let body =
                 DemoProjectAccess.response(method: method, path: path, body: request.httpBody)
                 ?? DemoWork.response(method: method, path: path, body: request.httpBody)
@@ -133,8 +136,8 @@
 
         static let timeline = #"""
             [{"type":"activity","id":"a1","actor_type":"member","actor_id":"u1","created_at":"2026-11-20T09:00:00Z","action":"created","details":{}},
-             {"type":"comment","id":"c1","actor_type":"agent","actor_id":"ag1","created_at":"2026-11-27T10:00:00Z","content":"I drafted the layout with **property chips** and a pinned composer. Screenshots attached in the PR.","parent_id":null,"comment_type":"comment","reactions":[{"id":"r1","actor_type":"member","actor_id":"u1","emoji":"🎉"}],"attachments":[]},
-             {"type":"comment","id":"c2","actor_type":"member","actor_id":"u1","created_at":"2026-11-27T10:20:00Z","content":"Looks great. Can we also cover dark mode?","parent_id":"c1","comment_type":"comment","reactions":[],"attachments":[]},
+             {"type":"comment","id":"c1","actor_type":"agent","actor_id":"ag1","created_at":"2026-11-27T10:00:00Z","content":"I drafted the layout with **property chips** and a pinned composer. Screenshots attached in the PR.","parent_id":null,"comment_type":"comment","reactions":[{"id":"r1","actor_type":"member","actor_id":"u1","emoji":"🎉"}],"attachments":[{"id":"at1","filename":"detail-layout.png","url":"/api/attachments/at1/download","content_type":"image/png","size_bytes":48213}]},
+             {"type":"comment","id":"c2","actor_type":"member","actor_id":"u1","created_at":"2026-11-27T10:20:00Z","content":"Looks great. Can we also cover dark mode?\n\n![Dark mode sketch](/mockups/dark-mode.png)","parent_id":"c1","comment_type":"comment","reactions":[],"attachments":[]},
              {"type":"activity","id":"a2","actor_type":"agent","actor_id":"ag1","created_at":"2026-11-27T11:00:00Z","action":"status_changed","details":{"from":"in_progress","to":"in_review"}}]
             """#
 

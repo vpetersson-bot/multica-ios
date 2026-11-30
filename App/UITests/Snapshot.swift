@@ -19,4 +19,27 @@ extension XCTestCase {
             try? app.debugDescription.write(to: tree, atomically: true, encoding: .utf8)
         }
     }
+
+    /// Polls until a match is on screen: views appear a moment after the
+    /// navigation that shows them, and hidden copies exist from the start.
+    @MainActor
+    func waitForHittable(_ query: XCUIElementQuery, timeout: TimeInterval) -> XCUIElement? {
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            if let element = firstHittable(query) { return element }
+            if timeout > 0 { Thread.sleep(forTimeInterval: 0.25) }
+        } while Date() < deadline
+        return nil
+    }
+
+    /// iOS 26 keeps hidden copies of some views (the iPad tab bar, inactive
+    /// tabs) in the accessibility tree with empty frames; prefer the one on screen.
+    @MainActor
+    func firstHittable(_ query: XCUIElementQuery) -> XCUIElement? {
+        let count = query.count
+        for index in 0..<min(count, 12) where query.element(boundBy: index).isHittable {
+            return query.element(boundBy: index)
+        }
+        return nil
+    }
 }

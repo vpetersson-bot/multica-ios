@@ -156,6 +156,7 @@
                         IssueDetailView(issueID: route.id)
                             .navigationDestination(for: IssueRoute.self) { IssueDetailView(issueID: $0.id) }
                     }
+                    .imagePreviewHost()
                     .environment(session)
                     .environment(session.directory)
                     .id(session.workspace.id)
