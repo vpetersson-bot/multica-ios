@@ -121,6 +121,71 @@ final class MacTourTests: XCTestCase {
         snapshot(app.windows.firstMatch, named: "mac-11-settings")
     }
 
+    @MainActor
+    func testNavigationAcrossSectionsAndDeepLinks() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-demo"]
+        app.launch()
+        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 15))
+        XCTAssertTrue(waitFor(app, "Inbox swipe actions feel sluggish", timeout: 15))
+        find(app, "Inbox swipe actions feel sluggish").click()
+        XCTAssertTrue(waitFor(app, "ACME-2"))
+
+        select(app, "All Issues")
+        XCTAssertTrue(waitFor(app, "Realtime reconnect drops events"))
+        find(app, "Realtime reconnect drops events").click()
+        XCTAssertTrue(waitFor(app, "ACME-4"))
+
+        select(app, "Chat")
+        XCTAssertTrue(waitFor(app, "Plan the iPad layout"))
+        find(app, "Plan the iPad layout").click()
+        XCTAssertTrue(waitFor(app, "How should the iPad layout work?"))
+
+        select(app, "Team")
+        XCTAssertTrue(waitFor(app, "Coding Agent"))
+        find(app, "Coding Agent").click()
+        XCTAssertTrue(app.buttons["agent-edit"].waitForExistence(timeout: 10))
+
+        select(app, "Autopilots")
+        XCTAssertTrue(waitFor(app, "Nightly triage"))
+        find(app, "Nightly triage").click()
+        XCTAssertTrue(waitFor(app, "Go through new bug reports"))
+        // This pushes IssueRoute after AutopilotRoute in the SAME stack.
+        let run = app.descendants(matching: .any).matching(identifier: "autopilot-run-run1").firstMatch
+        for _ in 0..<6 {
+            if run.exists, run.isHittable { break }
+            app.windows.firstMatch.scroll(byDeltaX: 0, deltaY: -450)
+        }
+        XCTAssertTrue(run.exists && run.isHittable, "Autopilot run never became visible")
+        run.click()
+        XCTAssertTrue(waitFor(app, "ACME-4"))
+
+        // No sleeps between switches: exercise different route types and
+        // quick returns to a section whose old stack had pushed a screen.
+        let sections = [
+            "Inbox", "Chat", "All Issues", "My Work", "Working", "Subscribed",
+            "Urgent bugs", "Design the issue detail screen", "Mobile launch",
+            "Onboarding revamp", "All Projects", "Team", "Autopilots",
+        ]
+        for _ in 0..<2 {
+            for section in sections {
+                select(app, section)
+                XCTAssertEqual(app.state, .runningForeground, "Crashed switching to \(section)")
+            }
+        }
+        snapshot(app.windows.firstMatch, named: "mac-13-section-navigation")
+
+        select(app, "Chat")
+        XCTAssertTrue(waitFor(app, "Plan the iPad layout"))
+        find(app, "Plan the iPad layout").click()
+        XCTAssertTrue(waitFor(app, "How should the iPad layout work?"))
+        app.open(URL(string: "multica://issue/i3")!)
+        XCTAssertTrue(waitFor(app, "ACME-3", timeout: 15), "Cross-section deep link did not open its issue")
+        XCTAssertEqual(app.state, .runningForeground)
+        snapshot(app.windows.firstMatch, named: "mac-14-cross-section-link")
+    }
+
     /// Clicks a sidebar row by its title.
     @MainActor
     private func select(_ app: XCUIApplication, _ title: String) {

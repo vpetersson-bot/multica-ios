@@ -4,7 +4,8 @@ import SwiftUI
 struct ChatListView: View {
     @Environment(WorkspaceSession.self) private var session
     @Environment(WorkspaceDirectory.self) private var directory
-    @State private var path: [ChatSession] = []
+    // A conversation can also push a run transcript, beyond the chat route.
+    @State private var path = NavigationPath()
     @State private var showAgentPicker = false
     @State private var errorMessage: String?
     @State private var renaming: ChatSession?

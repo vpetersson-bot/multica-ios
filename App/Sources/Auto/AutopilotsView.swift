@@ -8,7 +8,8 @@ struct AutopilotRoute: Hashable {
 struct AutopilotsView: View {
     @Environment(WorkspaceSession.self) private var session
     @State private var store: AutopilotsStore?
-    @State private var path: [AutopilotRoute] = []
+    // Run history pushes IssueRoute after AutopilotRoute in this same stack.
+    @State private var path = NavigationPath()
     @State private var showNew = false
 
     var body: some View {
