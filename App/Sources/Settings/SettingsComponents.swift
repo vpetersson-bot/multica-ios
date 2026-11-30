@@ -169,7 +169,7 @@ struct CopyButton: View {
 
     var body: some View {
         Button {
-            UIPasteboard.general.string = text
+            Clipboard.copy(text)
             copied = true
             Task {
                 try? await Task.sleep(for: .seconds(1.5))

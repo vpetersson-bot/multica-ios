@@ -1,6 +1,5 @@
 import MulticaKit
 import SwiftUI
-import UIKit
 
 /// One autopilot: status, prompt, triggers, webhook deliveries, run
 /// history, subscribers and access, with Run Now, Edit and Delete for
@@ -27,7 +26,7 @@ struct AutopilotDetailView: View {
             }
         }
         .navigationTitle(store?.autopilot.value?.title ?? String(localized: "Autopilot"))
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .task {
             if store == nil {
                 let initial = list.state.value?.first { $0.id == autopilotID }
@@ -258,7 +257,7 @@ struct TriggerRow: View {
         }
         .contextMenu {
             if let webhookURL {
-                Button("Copy URL", systemImage: "doc.on.doc") { UIPasteboard.general.url = webhookURL }
+                Button("Copy URL", systemImage: "doc.on.doc") { Clipboard.copy(webhookURL) }
                 ShareLink(item: webhookURL)
             }
             if store.canWrite {

@@ -209,8 +209,8 @@ struct WorkspaceGeneralView: View {
 
     private func upload(_ item: PhotosPickerItem) async {
         defer { logo = nil }
-        guard let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data),
-            let jpeg = image.squareThumbnail(side: 512).jpegData(compressionQuality: 0.85)
+        guard let data = try? await item.loadTransferable(type: Data.self),
+            let jpeg = ImageData.squareJPEG(data, side: 512)
         else {
             errorMessage = String(localized: "Choose an image.")
             return
@@ -248,7 +248,7 @@ private struct IssuePrefixSheet: View {
             Form {
                 Section {
                     TextField("Prefix", text: $text)
-                        .textInputAutocapitalization(.characters)
+                        .textCapitalization(.characters)
                         .autocorrectionDisabled()
                         .font(.body.monospaced())
                         .onChange(of: text) { _, value in
@@ -262,7 +262,7 @@ private struct IssuePrefixSheet: View {
                 }
             }
             .navigationTitle("Issue Prefix")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -297,7 +297,7 @@ private struct DeleteWorkspaceSheet: View {
                 Section {
                     Text("This permanently deletes \(workspace.name) with every issue, project, agent, skill and run in it.")
                     TextField(workspace.name, text: $typed)
-                        .textInputAutocapitalization(.never)
+                        .textCapitalization(.never)
                         .autocorrectionDisabled()
                         .submitLabel(.done)
                         .onSubmit { if typed == workspace.name { delete() } }
@@ -310,7 +310,7 @@ private struct DeleteWorkspaceSheet: View {
                 }
             }
             .navigationTitle("Delete Workspace")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(isDeleting) }
             }

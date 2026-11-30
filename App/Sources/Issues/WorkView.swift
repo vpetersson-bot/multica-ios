@@ -203,7 +203,7 @@ private struct WorkSplitView: View {
         }
         .navigationTitle("Work")
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) { AccountButton() }
+            ToolbarItem(placement: .leadingBar) { AccountButton() }
             ToolbarItemGroup(placement: .primaryAction) {
                 Button("Search", systemImage: "magnifyingglass") { showSearch = true }
                     .accessibilityIdentifier("work.global-search")
@@ -367,7 +367,7 @@ struct IssueListView<Header: View>: View {
                     }
                 }
             }
-            .listStyle(.insetGrouped)
+            .groupedListStyle()
             .overlay {
                 if sections.isEmpty {
                     ContentUnavailableView(

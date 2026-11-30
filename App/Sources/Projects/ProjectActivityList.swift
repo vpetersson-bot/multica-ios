@@ -27,7 +27,7 @@ struct ProjectActivityList: View {
                 }
             }
         }
-        .listStyle(.insetGrouped)
+        .groupedListStyle()
         .overlay {
             if !store.activityLoaded {
                 ProgressView()

@@ -1091,6 +1091,16 @@
         }
       }
     },
+    "App Language in System Settings" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统设置中的应用语言"
+          }
+        }
+      }
+    },
     "Appearance" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6121,6 +6131,16 @@
         }
       }
     },
+    "Open System Settings" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开系统设置"
+          }
+        }
+      }
+    },
     "Opens an issue by its identifier, such as ACME-12." : {
       "localizations" : {
         "zh-Hans" : {
@@ -6377,6 +6397,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "前缀"
+          }
+        }
+      }
+    },
+    "Press the Dictation key, or Fn twice, to dictate into any text field, including comments and chat." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按听写键或连按两次 Fn，即可在任何文本框（包括评论和聊天）中听写。"
           }
         }
       }
@@ -9121,12 +9151,32 @@
         }
       }
     },
+    "Turn dictation on or off, and choose its languages, in System Settings › Keyboard." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在“系统设置 › 键盘”中开启或关闭听写，并选择其语言。"
+          }
+        }
+      }
+    },
     "Turn On in iOS Settings" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "在 iOS 设置中开启"
+          }
+        }
+      }
+    },
+    "Turn On in System Settings" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在系统设置中开启"
           }
         }
       }
@@ -9417,6 +9467,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "用于电子邮件和网页版。本 App 跟随你在 iOS 设置中为其指定的语言。"
+          }
+        }
+      }
+    },
+    "Used for emails and the web app. This app follows the language you set for it in System Settings." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用于电子邮件和网页版。本应用使用你在系统设置中为它设定的语言。"
           }
         }
       }

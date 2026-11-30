@@ -1,6 +1,5 @@
 import MulticaKit
 import SwiftUI
-import UIKit
 
 /// Adds a trigger, or edits one: a structured schedule editor with the
 /// server's next run times, or a webhook's event filters and label.
@@ -52,7 +51,7 @@ struct TriggerEditorView: View {
                 }
             }
             .navigationTitle(isNew ? "New Trigger" : "Edit Trigger")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
@@ -170,7 +169,7 @@ struct ScheduleEditor: View {
             case .custom:
                 TextField("Cron expression", text: $schedule.customCron, prompt: Text(verbatim: "0 9 * * 1-5"))
                     .font(.body.monospaced())
-                    .textInputAutocapitalization(.never)
+                    .textCapitalization(.never)
                     .autocorrectionDisabled()
             }
             NavigationLink {
@@ -239,7 +238,7 @@ struct WeekdayPicker: View {
                     Text(Calendar.current.veryShortWeekdaySymbols[day])
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity, minHeight: 36)
-                        .background(selected ? Color.accentColor : Color(uiColor: .tertiarySystemFill), in: .circle)
+                        .background(selected ? Color.accentColor : Color.tertiarySystemFill, in: .circle)
                         .foregroundStyle(selected ? Color.white : Color.primary)
                 }
                 .buttonStyle(.plain)
@@ -285,6 +284,6 @@ struct ScheduleTimeZonePicker: View {
         }
         .searchable(text: $search)
         .navigationTitle("Time Zone")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
     }
 }

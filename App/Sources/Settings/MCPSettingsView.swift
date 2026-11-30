@@ -162,7 +162,7 @@ private struct MCPEditorSheet: View {
                 Section {
                     TextField("name", text: $name)
                         .font(.body.monospaced())
-                        .textInputAutocapitalization(.never)
+                        .textCapitalization(.never)
                         .autocorrectionDisabled()
                 } header: {
                     Text("Name")
@@ -186,7 +186,7 @@ private struct MCPEditorSheet: View {
                             TextField("Arguments", text: $arguments, axis: .vertical).font(.body.monospaced())
                             TextField("KEY=value, one per line", text: $env, axis: .vertical).font(.body.monospaced()).lineLimit(2...6)
                         case .http:
-                            TextField("https://mcp.example.com/mcp", text: $url).font(.body.monospaced()).keyboardType(.URL)
+                            TextField("https://mcp.example.com/mcp", text: $url).font(.body.monospaced()).entryKeyboard(.url)
                             TextField("Header: value, one per line", text: $headers, axis: .vertical).font(.body.monospaced())
                                 .lineLimit(2...6)
                         }
@@ -195,12 +195,12 @@ private struct MCPEditorSheet: View {
                     } footer: {
                         Text("Secrets you enter here are stored on the server and never shown again.")
                     }
-                    .textInputAutocapitalization(.never)
+                    .textCapitalization(.never)
                     .autocorrectionDisabled()
                 }
             }
             .navigationTitle(original == nil ? "Add MCP Server" : "Edit MCP Server")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {

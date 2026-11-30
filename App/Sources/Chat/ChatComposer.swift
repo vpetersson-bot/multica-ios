@@ -1,7 +1,6 @@
 import MulticaKit
 import PhotosUI
 import SwiftUI
-import UIKit
 import UniformTypeIdentifiers
 
 /// The chat composer. While the agent works, Stop replaces Send; once there
@@ -158,7 +157,7 @@ struct ChatComposer: View {
         if type.conforms(to: .png) || type.conforms(to: .gif) {
             let ext = type.preferredFilenameExtension ?? "png"
             await attach(data, filename: "Photo.\(ext)", contentType: type.preferredMIMEType ?? "image/png")
-        } else if let jpeg = UIImage(data: data)?.jpegData(compressionQuality: 0.85) {
+        } else if let jpeg = ImageData.jpeg(data) {
             await attach(jpeg, filename: "Photo.jpg", contentType: "image/jpeg")
         } else {
             await attach(

@@ -12,7 +12,9 @@ struct WorkflowsSettingsView: View {
     @State private var editingStatus: StatusEditorTarget?
     @State private var archiving: IssueStatusDefinition?
     @State private var showArchived = false
-    @State private var editMode: EditMode = .inactive
+    #if os(iOS)
+        @State private var editMode: EditMode = .inactive
+    #endif
 
     var body: some View {
         Group {
@@ -34,11 +36,16 @@ struct WorkflowsSettingsView: View {
                     Label("Add", systemImage: "plus")
                 }
             }
-            if session.isAdmin {
-                ToolbarItem(placement: .topBarTrailing) { EditButton() }
-            }
+            #if os(iOS)
+                // Mac lists reorder by dragging, without an edit mode.
+                if session.isAdmin {
+                    ToolbarItem(placement: .trailingBar) { EditButton() }
+                }
+            #endif
         }
-        .environment(\.editMode, $editMode)
+        #if os(iOS)
+            .environment(\.editMode, $editMode)
+        #endif
         .task {
             let api = session.api
             if workflows == nil { workflows = SettingsListStore(order: IssueWorkflow.ordered) { try await api.issueWorkflows() } }
@@ -267,7 +274,7 @@ private struct StatusEditorSheet: View {
                 Section("Colour") { ColorSwatchPicker(hex: $color) }
             }
             .navigationTitle(original == nil ? "New Status" : "Edit Status")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -329,7 +336,7 @@ private struct NewWorkflowSheet: View {
                 }
             }
             .navigationTitle("New Workflow")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {

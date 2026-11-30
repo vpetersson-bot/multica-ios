@@ -115,7 +115,7 @@ struct UsageView: View {
                 }
             }
         }
-        .listStyle(.insetGrouped)
+        .groupedListStyle()
         .refreshable { await store.refresh() }
     }
 

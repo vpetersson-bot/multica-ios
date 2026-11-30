@@ -1,6 +1,5 @@
 import MulticaKit
 import SwiftUI
-import UIKit
 
 struct TimelineSection: View {
     @Environment(WorkspaceSession.self) private var session
@@ -94,7 +93,7 @@ struct TimelineSection: View {
                         }
                     }
                 }
-                Button("Copy Text", systemImage: "doc.on.doc") { UIPasteboard.general.string = entry.content }
+                Button("Copy Text", systemImage: "doc.on.doc") { Clipboard.copy(entry.content ?? "") }
                 if permissions.canEdit {
                     Button("Edit", systemImage: "pencil") { editing = entry }
                 }
@@ -329,7 +328,7 @@ struct EditCommentSheet: View {
                     .padding()
             }
             .navigationTitle("Edit Comment")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {

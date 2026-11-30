@@ -1,7 +1,6 @@
 import Charts
 import MulticaKit
 import SwiftUI
-import UIKit
 
 /// The Overview tab: the project, its properties, progress with the weekly
 /// trend and forecast, where the work sits, resources and recent activity.
@@ -71,7 +70,7 @@ struct ProjectOverview: View {
                 }
             }
         }
-        .listStyle(.insetGrouped)
+        .groupedListStyle()
         .sheet(isPresented: $addingResource) {
             AddResourceView(store: store, attachedURLs: Set(store.resources.compactMap(\.resourceRef.url)))
         }
@@ -227,10 +226,10 @@ struct ProjectOverview: View {
                 }
                 .contextMenu {
                     if let url = resource.resourceRef.url {
-                        Button("Copy URL", systemImage: "doc.on.doc") { UIPasteboard.general.string = url }
+                        Button("Copy URL", systemImage: "doc.on.doc") { Clipboard.copy(url) }
                     }
                     if let path = resource.resourceRef.localPath {
-                        Button("Copy Path", systemImage: "doc.on.doc") { UIPasteboard.general.string = path }
+                        Button("Copy Path", systemImage: "doc.on.doc") { Clipboard.copy(path) }
                     }
                     if permissions.canEdit {
                         Button("Remove", systemImage: "trash", role: .destructive) { removing = resource }
@@ -308,7 +307,7 @@ struct ProjectProgressView: View {
         HStack(spacing: 12) {
             LegendItem(color: .blue, title: "Done", count: progress.completed)
             LegendItem(color: .orange, title: "In progress", count: progress.started)
-            LegendItem(color: Color(uiColor: .systemFill), title: "Not started", count: progress.unstarted)
+            LegendItem(color: .systemFill, title: "Not started", count: progress.unstarted)
         }
         .font(.caption)
         .foregroundStyle(.secondary)

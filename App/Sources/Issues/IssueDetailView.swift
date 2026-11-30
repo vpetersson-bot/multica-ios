@@ -1,6 +1,5 @@
 import MulticaKit
 import SwiftUI
-import UIKit
 
 struct IssueDetailView: View {
     @Environment(WorkspaceSession.self) private var session
@@ -39,7 +38,7 @@ struct IssueDetailView: View {
                 ProgressView()
             }
         }
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .task {
             if store == nil {
                 store = IssueDetailStore(api: session.api, issueID: issueID, currentUserID: session.user.id, onIssueChanged: onChange)
@@ -338,7 +337,7 @@ struct IssueDetailView: View {
             }
             Section {
                 ShareLink(item: issue.identifier + " " + issue.title)
-                Button("Copy Identifier", systemImage: "number") { UIPasteboard.general.string = issue.identifier }
+                Button("Copy Identifier", systemImage: "number") { Clipboard.copy(issue.identifier) }
             }
             if canEdit {
                 Section {
@@ -580,7 +579,7 @@ struct DueDateSheet: View {
                 .datePickerStyle(.graphical)
                 .padding()
                 .navigationTitle("Due Date")
-                .navigationBarTitleDisplayMode(.inline)
+                .inlineNavigationTitle()
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                     ToolbarItem(placement: .confirmationAction) {
@@ -588,7 +587,7 @@ struct DueDateSheet: View {
                             onSave(date); dismiss()
                         }
                     }
-                    ToolbarItem(placement: .bottomBar) {
+                    ToolbarItem(placement: .bottomToolbar) {
                         Button("Remove Due Date", role: .destructive) {
                             onSave(nil); dismiss()
                         }

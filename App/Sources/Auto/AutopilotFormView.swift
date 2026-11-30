@@ -67,7 +67,7 @@ struct AutopilotFormView: View {
                 }
             }
             .navigationTitle(isCreate ? "New Autopilot" : "Edit Autopilot")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

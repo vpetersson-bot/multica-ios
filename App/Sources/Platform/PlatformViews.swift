@@ -1,0 +1,173 @@
+import SwiftUI
+
+#if os(iOS)
+    import UIKit
+#endif
+
+// Small seams over SwiftUI API that exists on iOS only. Each one keeps the iOS
+// behaviour exactly and picks the closest Mac convention, which is usually
+// nothing at all: Mac windows have no inline/large title modes, no software
+// keyboard and no autocapitalisation.
+
+/// How a text field capitalises what is typed (iOS only).
+enum TextCapitalization {
+    case never, characters, words, sentences
+}
+
+/// Which software keyboard a text field brings up (iOS only).
+enum EntryKeyboard {
+    case standard, email, url, number, decimal
+}
+
+/// What a text field holds, for AutoFill.
+enum EntryContent {
+    case email, url, oneTimeCode, name
+}
+
+extension View {
+    /// A compact navigation title on iOS. Mac windows have one title style.
+    func inlineNavigationTitle() -> some View {
+        #if os(iOS)
+            navigationBarTitleDisplayMode(.inline)
+        #else
+            self
+        #endif
+    }
+
+    func textCapitalization(_ style: TextCapitalization) -> some View {
+        #if os(iOS)
+            let value: TextInputAutocapitalization =
+                switch style {
+                case .never: .never
+                case .characters: .characters
+                case .words: .words
+                case .sentences: .sentences
+                }
+            return textInputAutocapitalization(value)
+        #else
+            self
+        #endif
+    }
+
+    func entryKeyboard(_ keyboard: EntryKeyboard) -> some View {
+        #if os(iOS)
+            let type: UIKeyboardType =
+                switch keyboard {
+                case .standard: .default
+                case .email: .emailAddress
+                case .url: .URL
+                case .number: .numberPad
+                case .decimal: .decimalPad
+                }
+            return keyboardType(type)
+        #else
+            self
+        #endif
+    }
+
+    func entryContent(_ content: EntryContent) -> some View {
+        #if os(iOS)
+            let type: UITextContentType =
+                switch content {
+                case .email: .emailAddress
+                case .url: .URL
+                case .oneTimeCode: .oneTimeCode
+                case .name: .name
+                }
+            return textContentType(type)
+        #else
+            textContentType(content == .oneTimeCode ? .oneTimeCode : nil)
+        #endif
+    }
+
+    /// Keeps a menu open after a choice, for multi-select menus on iOS. Mac
+    /// menus always close; their checkmarks still show the selection.
+    func keepsMenuOpen() -> some View {
+        #if os(iOS)
+            menuActionDismissBehavior(.disabled)
+        #else
+            self
+        #endif
+    }
+
+    /// Grouped rows in rounded sections: inset-grouped on iOS, inset on macOS.
+    func groupedListStyle() -> some View {
+        #if os(iOS)
+            listStyle(.insetGrouped)
+        #else
+            listStyle(.inset)
+        #endif
+    }
+
+    /// Hides the tab bar on iOS while a screen wants the whole height.
+    func hidesTabBar() -> some View {
+        #if os(iOS)
+            toolbar(.hidden, for: .tabBar)
+        #else
+            self
+        #endif
+    }
+
+    /// Hides the navigation bar on iOS. A Mac window keeps its title bar.
+    func hidesNavigationBar() -> some View {
+        #if os(iOS)
+            toolbar(.hidden, for: .navigationBar)
+        #else
+            self
+        #endif
+    }
+
+    /// A search field that is always visible: in the navigation bar drawer on
+    /// iOS, in the window toolbar on macOS.
+    func alwaysSearchable(text: Binding<String>, prompt: Text? = nil) -> some View {
+        #if os(iOS)
+            searchable(text: text, placement: .navigationBarDrawer(displayMode: .always), prompt: prompt)
+        #else
+            searchable(text: text, placement: .toolbar, prompt: prompt)
+        #endif
+    }
+}
+
+extension View {
+    /// Rows show their reorder and delete controls all the time on iOS. Mac
+    /// lists always reorder by dragging, so there is nothing to switch on.
+    func alwaysEditing() -> some View {
+        #if os(iOS)
+            environment(\.editMode, .constant(.active))
+        #else
+            self
+        #endif
+    }
+}
+
+extension ToolbarItemPlacement {
+    /// The leading edge of the navigation bar on iOS; the window toolbar's
+    /// navigation area on macOS.
+    static var leadingBar: ToolbarItemPlacement {
+        #if os(iOS)
+            .topBarLeading
+        #else
+            .navigation
+        #endif
+    }
+
+    /// The trailing edge of the navigation bar on iOS; the primary action
+    /// area of the window toolbar on macOS.
+    static var trailingBar: ToolbarItemPlacement {
+        #if os(iOS)
+            .topBarTrailing
+        #else
+            .primaryAction
+        #endif
+    }
+
+    /// The bottom toolbar on iOS. Mac sheets have no bottom bar, so the item
+    /// joins the sheet's other buttons.
+    static var bottomToolbar: ToolbarItemPlacement {
+        #if os(iOS)
+            .bottomBar
+        #else
+            .destructiveAction
+        #endif
+    }
+}

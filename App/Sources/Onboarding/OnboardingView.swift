@@ -65,7 +65,7 @@ private struct AboutYouStep: View {
             }
         }
         .navigationTitle("About You")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Sign Out") { Task { await model.signOut() } }
@@ -76,7 +76,7 @@ private struct AboutYouStep: View {
                     onContinue()
                 }
             }
-            ToolbarItem(placement: .bottomBar) {
+            ToolbarItem(placement: .bottomToolbar) {
                 Button("Skip") { onContinue() }
             }
         }

@@ -50,7 +50,7 @@ struct SavedViewEditor: View {
                 }
             }
             .navigationTitle(isCreating ? "New View" : "Edit View")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

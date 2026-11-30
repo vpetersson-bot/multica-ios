@@ -24,7 +24,7 @@ struct SquadDetailView: View {
             }
         }
         .navigationTitle(store?.squad.value?.name ?? squad.name)
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .task {
             if store == nil { store = SquadDetailStore(api: session.api, squadID: squad.id, initial: squad) }
             await store?.refresh()
@@ -113,7 +113,7 @@ struct SquadDetailView: View {
                 }
             }
         }
-        .listStyle(.insetGrouped)
+        .groupedListStyle()
         .toolbar {
             if canManage {
                 ToolbarItem(placement: .primaryAction) {
@@ -219,7 +219,7 @@ struct SquadMemberPicker: View {
                 }
             }
             .navigationTitle("Add Member")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
     }
@@ -295,7 +295,7 @@ struct SquadFormView: View {
                 }
             }
             .navigationTitle(isEditing ? "Edit Squad" : "New Squad")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {

@@ -26,7 +26,7 @@ struct IssueFilterSheet: View {
                 IssueFilterForm(filters: $filters)
             }
             .navigationTitle("Filters")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Clear All", role: .destructive) { filters = IssueFilters() }

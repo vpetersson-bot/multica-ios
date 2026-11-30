@@ -51,7 +51,7 @@ struct ChatListView: View {
         }
         .navigationTitle("Chat")
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) { AccountButton() }
+            ToolbarItem(placement: .leadingBar) { AccountButton() }
             ToolbarItem(placement: .primaryAction) {
                 Button("New Chat", systemImage: "square.and.pencil") { showAgentPicker = true }
             }
@@ -202,7 +202,7 @@ struct AgentPickerView: View {
             }
             .searchable(text: $search)
             .navigationTitle("Chat With")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             }

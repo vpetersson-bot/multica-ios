@@ -1,6 +1,5 @@
 import MulticaKit
 import SwiftUI
-import UIKit
 
 struct ChatConversationView: View {
     @Environment(WorkspaceSession.self) private var session
@@ -23,8 +22,8 @@ struct ChatConversationView: View {
             }
         }
         .navigationTitle(current.title.isEmpty ? (directory.agent(id: chat.agentID)?.name ?? "") : current.title)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .tabBar)
+        .inlineNavigationTitle()
+        .hidesTabBar()
         .chatSessionActions(current, in: session.chats)
         .navigationDestination(item: $runTask) { RunTranscriptView(task: $0) }
         .task {
@@ -42,7 +41,7 @@ struct ChatConversationView: View {
                             MessageBubble(message: message, agentID: chat.agentID)
                                 .id(message.id)
                                 .contextMenu {
-                                    Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = message.content }
+                                    Button("Copy", systemImage: "doc.on.doc") { Clipboard.copy(message.content) }
                                     if let taskID = message.taskID, message.role == .assistant {
                                         Button("View Run", systemImage: "list.bullet.rectangle") {
                                             runTask = AgentTask(

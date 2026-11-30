@@ -145,7 +145,7 @@ private struct NewTokenSheet: View {
                 }
             }
             .navigationTitle("New Token")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -185,7 +185,7 @@ private struct TokenRevealSheet: View {
                 }
             }
             .navigationTitle(token.name)
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }.disabled(!stored)

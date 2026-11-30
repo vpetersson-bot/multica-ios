@@ -211,9 +211,9 @@ struct ReorderSubIssuesSheet: View {
                     Text("Sub-issues run stage by stage: a later stage starts once every earlier one is closed.")
                 }
             }
-            .environment(\.editMode, .constant(.active))
+            .alwaysEditing()
             .navigationTitle("Reorder Sub-issues")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
             }
@@ -281,7 +281,7 @@ struct NewSubIssueSheet: View {
                 }
             }
             .navigationTitle("New Sub-issue")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {

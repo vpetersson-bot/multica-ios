@@ -155,7 +155,7 @@ struct ProjectFormView: View {
                 }
             }
             .navigationTitle(original == nil ? "New Project" : "Edit Project")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -283,11 +283,11 @@ struct ProjectFormView: View {
             ForEach($repositories) { $draft in
                 VStack(alignment: .leading, spacing: 6) {
                     TextField("https://github.com/org/repo", text: $draft.url)
-                        .keyboardType(.URL)
-                        .textInputAutocapitalization(.never)
+                        .entryKeyboard(.url)
+                        .textCapitalization(.never)
                         .autocorrectionDisabled()
                     TextField("Starting branch (optional)", text: $draft.branch)
-                        .textInputAutocapitalization(.never)
+                        .textCapitalization(.never)
                         .autocorrectionDisabled()
                         .font(.subheadline)
                     if let problem = RepositoryProblem(url: draft.url, branch: draft.branch) {

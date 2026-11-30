@@ -14,6 +14,39 @@ struct MarkdownEditor: View {
     @FocusState private var focused: Bool
 
     var body: some View {
+        #if os(iOS)
+            editor
+                .toolbar {
+                    ToolbarItemGroup(placement: .keyboard) {
+                        if focused {
+                            formattingControls
+                            Spacer()
+                            Button("Done") { focused = false }
+                                .fontWeight(.semibold)
+                        }
+                    }
+                }
+        #else
+            // No software keyboard to sit above: the bar stays over the editor.
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 14) { formattingControls }
+                    .buttonStyle(.borderless)
+                editor
+            }
+        #endif
+    }
+
+    @ViewBuilder
+    private var formattingControls: some View {
+        MarkdownToolbar(apply: apply)
+        if let upload {
+            AttachmentMenu { file in
+                if let attachment = await upload(file) { insert(attachment.markdownEmbed) }
+            }
+        }
+    }
+
+    private var editor: some View {
         TextEditor(text: $text, selection: $selection)
             .focused($focused)
             .font(.body)
@@ -28,21 +61,6 @@ struct MarkdownEditor: View {
                         .padding(.horizontal, 13)
                         .padding(.vertical, 16)
                         .allowsHitTesting(false)
-                }
-            }
-            .toolbar {
-                ToolbarItemGroup(placement: .keyboard) {
-                    if focused {
-                        MarkdownToolbar(apply: apply)
-                        if let upload {
-                            AttachmentMenu { file in
-                                if let attachment = await upload(file) { insert(attachment.markdownEmbed) }
-                            }
-                        }
-                        Spacer()
-                        Button("Done") { focused = false }
-                            .fontWeight(.semibold)
-                    }
                 }
             }
     }

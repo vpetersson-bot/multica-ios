@@ -102,7 +102,7 @@ struct RuntimeDetailView: View {
             }
         }
         .navigationTitle(runtime.displayName)
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .task {
             if store == nil { store = RuntimeDetailStore(api: session.api, runtime: runtime) }
             await store?.refreshUsage()
@@ -154,7 +154,7 @@ struct RuntimeDetailView: View {
                 }
             }
         }
-        .listStyle(.insetGrouped)
+        .groupedListStyle()
         .confirmationDialog("Delete \(runtime.displayName)?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete Runtime", role: .destructive) { Task { if await list.delete(runtime) { dismiss() } } }
         }

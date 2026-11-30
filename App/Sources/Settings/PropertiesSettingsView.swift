@@ -246,7 +246,7 @@ private struct PropertyEditorSheet: View {
                 }
             }
             .navigationTitle(original == nil ? "New Property" : "Edit Property")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {

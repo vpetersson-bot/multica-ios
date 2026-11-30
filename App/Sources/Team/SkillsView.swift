@@ -123,7 +123,7 @@ struct SkillDetailView: View {
             }
         }
         .navigationTitle(store?.skill.value?.summary.name ?? summary.name)
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .task {
             if store == nil { store = SkillDetailStore(api: session.api, skillID: summary.id) }
             await store?.refresh()
@@ -164,7 +164,7 @@ struct SkillDetailView: View {
                                     .padding()
                             }
                             .navigationTitle(file.path)
-                            .navigationBarTitleDisplayMode(.inline)
+                            .inlineNavigationTitle()
                         } label: {
                             Label(file.path, systemImage: "doc.text")
                         }
@@ -177,7 +177,7 @@ struct SkillDetailView: View {
                 }
             }
         }
-        .listStyle(.insetGrouped)
+        .groupedListStyle()
         .toolbar {
             if canEdit {
                 ToolbarItem(placement: .primaryAction) {
@@ -239,7 +239,7 @@ struct SkillFormView: View {
                 }
             }
             .navigationTitle(skill == nil ? "New Skill" : "Edit Skill")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -285,15 +285,15 @@ struct SkillImportView: View {
             Form {
                 Section {
                     TextField("https://github.com/owner/repo/tree/main/skill", text: $url)
-                        .keyboardType(.URL)
-                        .textInputAutocapitalization(.never)
+                        .entryKeyboard(.url)
+                        .textCapitalization(.never)
                         .autocorrectionDisabled()
                 } footer: {
                     Text("A GitHub repository or folder with a SKILL.md, a ClawHub page, or a skills.sh page.")
                 }
             }
             .navigationTitle("Import Skill")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
