@@ -15,6 +15,7 @@
             let body =
                 DemoProjectAccess.response(method: method, path: path, body: request.httpBody)
                 ?? DemoWork.response(method: method, path: path, body: request.httpBody)
+                ?? DemoRuntimes.response(method: method, path: path, body: request.httpBody)
                 ?? DemoData.response(method: method, path: path) ?? "{}"
             let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
             return (Data(body.utf8), response)

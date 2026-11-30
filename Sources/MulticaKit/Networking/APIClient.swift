@@ -89,8 +89,16 @@ public actor APIClient {
     /// Sends a prepared request (e.g. a multipart upload) through the same
     /// error, 401 and decoding handling as every JSON call.
     func execute<Response: Decodable & Sendable>(_ request: URLRequest) async throws -> Response {
-        let method = request.httpMethod ?? "GET"
-        let path = request.url?.path ?? ""
+        let (responseData, response) = try await receive(request)
+        guard (200..<300).contains(response.statusCode) else {
+            throw APIError.http(status: response.statusCode, message: Self.errorMessage(from: responseData, status: response.statusCode))
+        }
+        return try decodeResponse(responseData, for: request)
+    }
+
+    /// Sends a request and returns any non-401 answer, error statuses included,
+    /// for callers that read a structured error body.
+    func receive(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         let responseData: Data
         let response: HTTPURLResponse
         do {
@@ -106,16 +114,17 @@ public actor APIClient {
         } catch {
             throw APIError.transport(error.localizedDescription)
         }
-
-        guard (200..<300).contains(response.statusCode) else {
-            if response.statusCode == 401 {
-                // Several in-flight requests can 401 together; the handler is idempotent.
-                await onUnauthorized?()
-                throw APIError.unauthorized
-            }
-            throw APIError.http(status: response.statusCode, message: Self.errorMessage(from: responseData, status: response.statusCode))
+        if response.statusCode == 401 {
+            // Several in-flight requests can 401 together; the handler is idempotent.
+            await onUnauthorized?()
+            throw APIError.unauthorized
         }
+        return (responseData, response)
+    }
 
+    func decodeResponse<Response: Decodable & Sendable>(_ responseData: Data, for request: URLRequest) throws -> Response {
+        let method = request.httpMethod ?? "GET"
+        let path = request.url?.path ?? ""
         if Response.self == EmptyResponse.self { return EmptyResponse() as! Response }
         if responseData.isEmpty, let empty = EmptyResponse() as? Response { return empty }
         do {

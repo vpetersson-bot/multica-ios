@@ -189,9 +189,16 @@ final class DemoTourTests: XCTestCase {
         teamLink(app, "Runtimes").tap()
         find(app, "Claude (studio.local)").tap()
         XCTAssertTrue(find(app, "Claude").waitForExistence(timeout: 10))
-        // The local skills section sits below the fold.
-        XCTAssertTrue(scrollTo(app, "Local Skills").exists)
+        // Sharing sits below the fold on smaller screens.
+        XCTAssertTrue(scrollTo(app, "Sharing").exists)
         snapshot(app, named: "08g-runtime")
+        goBack(app)
+        find(app, "Custom Runtimes").tap()
+        XCTAssertTrue(find(app, "Claude Sandbox").waitForExistence(timeout: 10))
+        find(app, "Claude Sandbox").tap()
+        XCTAssertTrue(find(app, "claude-sandbox").waitForExistence(timeout: 10))
+        snapshot(app, named: "08g2-custom-runtime")
+        goBack(app)
         goBack(app)
         goBack(app)
 
@@ -363,8 +370,8 @@ final class DemoTourTests: XCTestCase {
         return root.buttons[names[0]].firstMatch
     }
 
-    /// Scroll within the settings sheet, including upwards when returning
-    /// from a page leaves a row above the visible part of the form.
+    /// Scan both directions within the settings sheet. Offscreen lazy rows
+    /// can report zero frames, so their coordinates cannot choose a direction.
     @MainActor
     private func openSettingsPage(_ app: XCUIApplication, _ title: String) {
         let bar = app.navigationBars["Settings"]
@@ -373,19 +380,21 @@ final class DemoTourTests: XCTestCase {
             return XCTFail("The settings form is not visible")
         }
         let rows = form.buttons.matching(NSPredicate(format: "label == %@", title))
-        for _ in 0..<10 {
-            let row = firstHittable(rows) ?? rows.firstMatch
-            let top = max(form.frame.minY, bar.frame.maxY) + 8
-            let bottom = form.frame.maxY - 8
-            if row.exists, row.isHittable, row.frame.minY > top, row.frame.maxY < bottom {
-                row.tap()
-                XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5))
-                return
-            }
-            if row.exists, row.frame.minY < top {
-                form.swipeDown()
-            } else {
-                form.swipeUp()
+        for scrollingUp in [true, false] {
+            for _ in 0..<12 {
+                let row = firstHittable(rows) ?? rows.firstMatch
+                let top = max(form.frame.minY, bar.frame.maxY) + 8
+                let bottom = form.frame.maxY - 8
+                if row.exists, row.isHittable, row.frame.minY > top, row.frame.maxY < bottom {
+                    row.tap()
+                    XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5))
+                    return
+                }
+                // Keep both ends below the navigation bar and above the sheet
+                // edge, so a downward drag scrolls instead of dismissing it.
+                let start = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: scrollingUp ? 0.8 : 0.3))
+                let end = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: scrollingUp ? 0.3 : 0.8))
+                start.press(forDuration: 0.05, thenDragTo: end)
             }
         }
         snapshot(app, named: "settings-page-not-visible")

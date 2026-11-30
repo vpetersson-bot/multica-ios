@@ -7,35 +7,53 @@ struct RuntimesView: View {
     @Environment(WorkspaceSession.self) private var session
     @Environment(WorkspaceDirectory.self) private var directory
     @State private var store: RuntimesStore?
+    @State private var profiles: RuntimeProfilesStore?
 
     var body: some View {
         Group {
-            if let store {
-                content(store)
+            if let store, let profiles {
+                content(store, profiles: profiles)
             } else {
                 ProgressView()
             }
         }
         .navigationTitle("Runtimes")
         .task {
-            if store == nil { store = RuntimesStore(api: session.api) }
-            await store?.refresh()
+            let store = self.store ?? RuntimesStore(api: session.api)
+            let profiles = self.profiles ?? RuntimeProfilesStore(api: session.api, workspaceID: session.workspace.id)
+            self.store = store
+            self.profiles = profiles
+            async let runtimes: Void = store.refresh()
+            async let custom: Void = profiles.refresh()
+            _ = await (runtimes, custom)
         }
     }
 
-    private func content(_ store: RuntimesStore) -> some View {
+    private func content(_ store: RuntimesStore, profiles: RuntimeProfilesStore) -> some View {
         let permissions = session.teamPermissions(directory)
         return LoadingContent(state: store.state, retry: store.refresh) { _ in
             let runtimes = store.runtimes
             List {
+                Section {
+                    NavigationLink {
+                        RuntimeProfilesView(profiles: profiles, runtimes: store)
+                    } label: {
+                        LabeledContent {
+                            if let count = profiles.state.value?.count, count > 0 { Text("\(count)") }
+                        } label: {
+                            Label("Custom Runtimes", systemImage: "terminal")
+                        }
+                    }
+                }
                 ForEach(runtimes) { runtime in
                     NavigationLink {
-                        RuntimeDetailView(runtime: runtime, list: store)
+                        RuntimeDetailView(runtime: runtime, list: store, profiles: profiles)
                     } label: {
                         RuntimeRow(runtime: runtime)
                     }
                     .swipeActions {
-                        if permissions.canDelete(runtime) && !runtime.isOnline {
+                        // A custom runtime goes with its profile, deleted from its own screen.
+                        if permissions.canDelete(runtime) && !runtime.isOnline && !runtime.isCustom {
                             Button("Delete", systemImage: "trash", role: .destructive) { Task { _ = await store.delete(runtime) } }
                         }
                     }
@@ -49,8 +67,22 @@ struct RuntimesView: View {
                 }
             }
         }
-        .refreshable { await store.refresh() }
-        .onRealtimeEvent(session, perform: store.apply, onReconnect: store.refresh)
+        .refreshable {
+            async let runtimes: Void = store.refresh()
+            async let custom: Void = profiles.refresh()
+            _ = await (runtimes, custom)
+        }
+        .onRealtimeEvent(
+            session,
+            perform: { event in
+                await store.apply(event)
+                await profiles.apply(event)
+            },
+            onReconnect: {
+                await store.refresh()
+                await profiles.refresh()
+            }
+        )
         .errorAlert(Binding(get: { store.mutationError }, set: { if $0 == nil { store.clearError() } }))
     }
 }
@@ -69,12 +101,17 @@ struct RuntimeRow: View {
                 Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer()
+            let scope = RuntimeAccessScope(runtime)
+            Image(systemName: scope.systemImage)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .accessibilityLabel(Text(scope.title))
             RuntimeStatusDot(isOnline: runtime.isOnline)
         }
     }
 
     private var subtitle: String {
-        var parts = [runtime.provider.capitalized]
+        var parts = [runtime.isCustom ? String(localized: "Custom") : "", runtime.provider.capitalized]
         if let ownerID = runtime.ownerID, let owner = directory.member(userID: ownerID) { parts.append(owner.name) }
         if !runtime.isOnline, let seen = runtime.lastSeenAt { parts.append(String(localized: "seen \(seen.relative)")) }
         return parts.filter { !$0.isEmpty }.joined(separator: " · ")
@@ -90,26 +127,48 @@ struct RuntimeDetailView: View {
     @State private var store: RuntimeDetailStore?
     @State private var conflict: (skill: RuntimeLocalSkill, targetID: String)?
     @State private var confirmDelete = false
+    @State private var access: RuntimeAccessStore?
+    @State private var editingAccess = false
+    @State private var editingProfile = false
+    @State private var confirmDeleteProfile = false
+    @State private var profileError: String?
+    /// The runtime as it was opened; `current` follows the list's refreshes.
     let runtime: AgentRuntime
     let list: RuntimesStore
+    let profiles: RuntimeProfilesStore
+
+    private var current: AgentRuntime { list.runtime(id: runtime.id) ?? runtime }
 
     var body: some View {
         Group {
-            if let store {
-                content(store)
+            if let store, let access {
+                content(store, access: access)
             } else {
                 ProgressView()
             }
         }
-        .navigationTitle(runtime.displayName)
+        .navigationTitle(current.displayName)
         .inlineNavigationTitle()
         .task {
             if store == nil { store = RuntimeDetailStore(api: session.api, runtime: runtime) }
+            if access == nil {
+                access = RuntimeAccessStore(api: session.api, runtime: current) { [list] updated in list.replace(updated) }
+            }
             await store?.refreshUsage()
         }
+        .onChange(of: current) { _, updated in access?.sync(updated) }
+        .onRealtimeEvent(
+            session,
+            perform: { event in
+                await list.apply(event)
+                await profiles.apply(event)
+            })
     }
 
-    private func content(_ store: RuntimeDetailStore) -> some View {
+    private func content(_ store: RuntimeDetailStore, access: RuntimeAccessStore) -> some View {
+        let runtime = current
+        let permissions = session.teamPermissions(directory)
+        let profile = profiles.profile(id: runtime.profileID)
         let agents = directory.agents.filter { $0.runtimeID == runtime.id && !$0.isArchived }
         return List {
             Section {
@@ -126,12 +185,20 @@ struct RuntimeDetailView: View {
                 if let ownerID = runtime.ownerID, let owner = directory.member(userID: ownerID) {
                     LabeledContent("Owner", value: owner.name)
                 }
-                LabeledContent(
-                    "Access",
-                    value: runtime.visibility == "public"
-                        ? String(localized: "Anyone can bind agents") : String(localized: "Owner and shared members"))
                 if let limit = runtime.maxConcurrentTasks { LabeledContent("Concurrent runs", value: "\(limit)") }
                 if let seen = runtime.lastSeenAt { LabeledContent("Last seen", value: seen.relative) }
+            }
+            RuntimeAccessSection(editing: $editingAccess, store: access)
+            if let profile {
+                RuntimeProfileFields(profile: profile, machines: RuntimeMachine.machines(from: list.runtimes))
+                if permissions.canManageRuntimeProfiles {
+                    Section {
+                        Button("Edit Custom Runtime", systemImage: "pencil") { editingProfile = true }
+                        Button("Delete Custom Runtime", systemImage: "trash", role: .destructive) { confirmDeleteProfile = true }
+                    } footer: {
+                        Text("Changes apply to this custom runtime on every machine that registered it.")
+                    }
+                }
             }
             usage(store)
             if !agents.isEmpty {
@@ -146,7 +213,7 @@ struct RuntimeDetailView: View {
                 }
             }
             localSkills(store)
-            if session.teamPermissions(directory).canDelete(runtime) && !runtime.isOnline {
+            if permissions.canDelete(runtime) && !runtime.isOnline && !runtime.isCustom {
                 Section {
                     Button("Delete Runtime", systemImage: "trash", role: .destructive) { confirmDelete = true }
                 } footer: {
@@ -155,9 +222,33 @@ struct RuntimeDetailView: View {
             }
         }
         .groupedListStyle()
+        .runtimeAccessPresentations(access, editing: $editingAccess)
         .confirmationDialog("Delete \(runtime.displayName)?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete Runtime", role: .destructive) { Task { if await list.delete(runtime) { dismiss() } } }
         }
+        .sheet(isPresented: $editingProfile) {
+            if let profile {
+                RuntimeProfileFormView(store: profiles, editing: profile, machines: RuntimeMachine.machines(from: list.runtimes))
+            }
+        }
+        .confirmationDialog(
+            "Delete \(profile?.displayName ?? runtime.displayName)?", isPresented: $confirmDeleteProfile, titleVisibility: .visible
+        ) {
+            Button("Delete Custom Runtime", role: .destructive) {
+                guard let profile else { return }
+                Task {
+                    if await profiles.delete(profile) {
+                        list.removeRuntimes(ofProfile: profile.id)
+                        dismiss()
+                    } else {
+                        profileError = profiles.takeError()
+                    }
+                }
+            }
+        } message: {
+            Text("Its runtime is removed from every machine that registered it.")
+        }
+        .errorAlert($profileError)
         .alert(
             "A skill with this name exists",
             isPresented: Binding(get: { conflict != nil }, set: { if !$0 { conflict = nil } })

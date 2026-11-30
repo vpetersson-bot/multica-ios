@@ -15,6 +15,8 @@ public struct AgentRuntime: Codable, Hashable, Sendable, Identifiable {
     public var visibility: String
     /// Members who may bind agents while the runtime is private.
     public var sharedWith: [String]
+    /// The custom runtime profile this runtime is an instance of; nil for built-in runtimes.
+    public var profileID: String?
     public var maxConcurrentTasks: Int?
     public var lastSeenAt: Date?
     public var createdAt: Date?
@@ -23,7 +25,8 @@ public struct AgentRuntime: Codable, Hashable, Sendable, Identifiable {
     public init(
         id: String, daemonID: String? = nil, name: String, customName: String? = nil, runtimeMode: String = "local",
         provider: String = "", status: String = "online", deviceInfo: String = "", ownerID: String? = nil,
-        visibility: String = "private", sharedWith: [String] = [], maxConcurrentTasks: Int? = nil, lastSeenAt: Date? = nil,
+        visibility: String = "private", sharedWith: [String] = [], profileID: String? = nil, maxConcurrentTasks: Int? = nil,
+        lastSeenAt: Date? = nil,
         createdAt: Date? = nil,
         metadata: [String: JSONValue] = [:]
     ) {
@@ -38,6 +41,7 @@ public struct AgentRuntime: Codable, Hashable, Sendable, Identifiable {
         self.ownerID = ownerID
         self.visibility = visibility
         self.sharedWith = sharedWith
+        self.profileID = profileID
         self.maxConcurrentTasks = maxConcurrentTasks
         self.lastSeenAt = lastSeenAt
         self.createdAt = createdAt
@@ -46,6 +50,8 @@ public struct AgentRuntime: Codable, Hashable, Sendable, Identifiable {
 
     public var isOnline: Bool { status == "online" }
     public var isCloud: Bool { runtimeMode == "cloud" }
+    /// An instance of a custom runtime profile.
+    public var isCustom: Bool { profileID != nil }
 
     /// The user-set name, else the registered one.
     public var displayName: String {
@@ -69,6 +75,7 @@ public struct AgentRuntime: Codable, Hashable, Sendable, Identifiable {
         case deviceInfo = "device_info"
         case ownerID = "owner_id"
         case sharedWith = "shared_with"
+        case profileID = "profile_id"
         case maxConcurrentTasks = "max_concurrent_tasks"
         case lastSeenAt = "last_seen_at"
         case createdAt = "created_at"
@@ -88,6 +95,7 @@ public struct AgentRuntime: Codable, Hashable, Sendable, Identifiable {
         // Older servers omit it; the strictest reading is the safe default.
         visibility = try c.decodeIfPresent(String.self, forKey: .visibility) ?? "private"
         sharedWith = try c.decodeIfPresent([String].self, forKey: .sharedWith) ?? []
+        profileID = try c.decodeIfPresent(String.self, forKey: .profileID)
         maxConcurrentTasks = try c.decodeIfPresent(Int.self, forKey: .maxConcurrentTasks)
         lastSeenAt = try c.decodeIfPresent(Date.self, forKey: .lastSeenAt)
         createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt)
