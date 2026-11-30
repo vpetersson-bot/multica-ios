@@ -881,6 +881,16 @@
         }
       }
     },
+    "Agent Running" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能体运行中"
+          }
+        }
+      }
+    },
     "Agent Status" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1131,6 +1141,16 @@
         }
       }
     },
+    "Any" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "任意"
+          }
+        }
+      }
+    },
     "Any Condition" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1147,6 +1167,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "满足以下任一"
+          }
+        }
+      }
+    },
+    "Any Time" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "任意时间"
           }
         }
       }
@@ -1351,6 +1381,16 @@
         }
       }
     },
+    "Archived notifications can be moved back to your inbox anytime." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已归档的通知可以随时移回收件箱。"
+          }
+        }
+      }
+    },
     "Archived notifications stay in the inbox's archive. You can always archive by hand with a swipe." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1477,16 +1517,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "分配给智能体后，任务一创建就会开始运行。"
-          }
-        }
-      }
-    },
-    "Assignments, mentions and agent updates show up here." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "分配、提及和智能体动态会显示在这里。"
           }
         }
       }
@@ -1681,6 +1711,26 @@
         }
       }
     },
+    "Bring Back" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移回"
+          }
+        }
+      }
+    },
+    "Bring Back Now" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "立即移回"
+          }
+        }
+      }
+    },
     "Built-in" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1817,6 +1867,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "更换照片"
+          }
+        }
+      }
+    },
+    "Change Time" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改时间"
           }
         }
       }
@@ -2067,6 +2127,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "清除日期"
+          }
+        }
+      }
+    },
+    "Clear Filters" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除筛选"
           }
         }
       }
@@ -3161,6 +3231,16 @@
         }
       }
     },
+    "Design the issue detail screen" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设计事项详情页面"
+          }
+        }
+      }
+    },
     "Details" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3821,6 +3901,16 @@
         }
       }
     },
+    "Filter Inbox" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "筛选收件箱"
+          }
+        }
+      }
+    },
     "Filter Mode" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3897,6 +3987,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "跟随设备时区"
+          }
+        }
+      }
+    },
+    "From" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自"
           }
         }
       }
@@ -4201,6 +4301,16 @@
         }
       }
     },
+    "Idle" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空闲"
+          }
+        }
+      }
+    },
     "Ignore Case" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4357,6 +4467,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "收件箱"
+          }
+        }
+      }
+    },
+    "Inbox swipe actions feel sluggish" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收件箱的滑动操作反应迟缓"
+          }
+        }
+      }
+    },
+    "Inbox zero" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收件箱已清空"
           }
         }
       }
@@ -5171,6 +5301,16 @@
         }
       }
     },
+    "Mark as Read" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标记为已读"
+          }
+        }
+      }
+    },
     "Match" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5307,6 +5447,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "移动"
+          }
+        }
+      }
+    },
+    "Move Back to Inbox" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移回收件箱"
           }
         }
       }
@@ -5831,6 +5981,16 @@
         }
       }
     },
+    "No assignee" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无负责人"
+          }
+        }
+      }
+    },
     "No attachments" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6027,6 +6187,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此服务器上尚未设置消息渠道。"
+          }
+        }
+      }
+    },
+    "No notifications match your filters" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有符合筛选条件的通知"
           }
         }
       }
@@ -6361,12 +6531,32 @@
         }
       }
     },
+    "Nothing snoozed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有已推迟的事项"
+          }
+        }
+      }
+    },
     "Nothing to choose from." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "没有可选项。"
+          }
+        }
+      }
+    },
+    "Notification" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知"
           }
         }
       }
@@ -6861,6 +7051,26 @@
         }
       }
     },
+    "Pick a Date & Time" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择日期和时间"
+          }
+        }
+      }
+    },
+    "Pick a Date & Time…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择日期和时间…"
+          }
+        }
+      }
+    },
     "Picked Up By" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7257,6 +7467,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 已读"
+          }
+        }
+      }
+    },
+    "Realtime reconnect drops events" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实时连接重连时丢失事件"
           }
         }
       }
@@ -8481,6 +8701,16 @@
         }
       }
     },
+    "Ship sign-in with one-time codes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上线一次性验证码登录"
+          }
+        }
+      }
+    },
     "Ship the onboarding flow" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8697,6 +8927,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "跳过"
+          }
+        }
+      }
+    },
+    "Snooze" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "推迟"
+          }
+        }
+      }
+    },
+    "Snooze an issue from your inbox and it waits here until it's time to come back." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从收件箱推迟某个事项后，它会在这里等待，直到该返回的时间。"
+          }
+        }
+      }
+    },
+    "Snooze ended" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "推迟已结束"
+          }
+        }
+      }
+    },
+    "Snooze Until" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "推迟到"
           }
         }
       }
@@ -9007,6 +9277,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "停止这次运行？"
+          }
+        }
+      }
+    },
+    "Stripe webhook retries" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stripe Webhook 重试"
           }
         }
       }
@@ -10727,6 +11007,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "工作区承载团队的任务、项目和智能体。"
+          }
+        }
+      }
+    },
+    "Write onboarding copy" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "撰写引导文案"
           }
         }
       }

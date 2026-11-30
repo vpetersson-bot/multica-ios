@@ -1,11 +1,32 @@
 import MulticaKit
 import SwiftUI
 
+/// The inbox's three lists, as on the web: the live inbox, the issues
+/// snoozed out of it, and the archive.
+enum InboxTab: String, CaseIterable, Hashable {
+    case inbox, snoozed, archived
+
+    var title: String {
+        switch self {
+        case .inbox: String(localized: "Inbox")
+        case .snoozed: String(localized: "Snoozed")
+        case .archived: String(localized: "Archived")
+        }
+    }
+}
+
 struct InboxView: View {
     @Environment(WorkspaceSession.self) private var session
     @Environment(WorkspaceDirectory.self) private var directory
     @Environment(AppRouter.self) private var router
+    @State private var tab = InboxTab.inbox
+    @State private var archived: ArchivedInboxStore?
     @State private var actionError: String?
+    @State private var showFilters = false
+    /// A swipe's snooze choices, shown as a dialog.
+    @State private var snoozeChoices: SnoozeTarget?
+    /// The date and time picker.
+    @State private var picking: SnoozeTarget?
 
     private var inbox: InboxStore { session.inbox }
     private var alerts: AgentAlertsStore { session.agentAlerts }
@@ -23,8 +44,134 @@ struct InboxView: View {
     }
 
     private var content: some View {
+        Group {
+            switch tab {
+            case .inbox: inboxList
+            case .snoozed:
+                SnoozedInboxList(
+                    onOpen: { router.inboxPath.append(IssueRoute(id: $0)) },
+                    onChangeTime: { snoozeChoices = .snoozed($0) },
+                    onUnsnooze: unsnooze,
+                    onPick: { picking = .snoozed($0) },
+                    onSnooze: { entry, until in snooze(.snoozed(entry), until: until) }
+                )
+            case .archived:
+                if let archived {
+                    ArchivedInboxList(
+                        store: archived,
+                        onOpen: { item in
+                            if let issueID = item.issueID { router.inboxPath.append(IssueRoute(id: issueID)) }
+                        },
+                        onUnarchive: unarchive
+                    )
+                } else {
+                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            Picker("View", selection: $tab) {
+                ForEach(InboxTab.allCases, id: \.self) { tab in
+                    Text(tab == .snoozed && !inbox.snoozed.isEmpty ? "\(tab.title) (\(inbox.snoozed.count))" : tab.title)
+                        .tag(tab)
+                }
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal)
+            .padding(.bottom, 8)
+            .background(.bar)
+        }
+        .navigationTitle(tab.title)
+        .toolbar {
+            ToolbarItem(placement: .leadingBar) {
+                AccountButton()
+            }
+            if tab != .snoozed {
+                ToolbarItem(placement: .trailingBar) {
+                    filterButton
+                }
+            }
+            if tab == .inbox {
+                ToolbarItem(placement: .trailingBar) {
+                    optionsMenu
+                }
+            }
+        }
+        .navigationDestination(for: IssueRoute.self) { IssueDetailView(issueID: $0.id) }
+        .sheet(isPresented: $showFilters) { filterSheet }
+        .sheet(item: $picking) { target in
+            SnoozeDatePickerSheet { until in snooze(target, until: until) }
+        }
+        .confirmationDialog(
+            snoozeChoices?.isSnoozed == true ? "Change Snooze Time" : "Snooze Until",
+            isPresented: Binding(get: { snoozeChoices != nil }, set: { if !$0 { snoozeChoices = nil } }),
+            titleVisibility: .visible, presenting: snoozeChoices
+        ) { target in
+            ForEach(InboxSnooze.options(now: .now), id: \.preset) { option in
+                Button("\(option.preset.title) · \(InboxSnooze.text(for: option.until))") {
+                    snooze(target, until: option.preset.untilNow)
+                }
+            }
+            Button("Pick a Date & Time…") { picking = target }
+        } message: { _ in
+            Text(InboxSnooze.hint)
+        }
+        .task {
+            if archived == nil { archived = ArchivedInboxStore(api: session.api) }
+        }
+        // Nothing announces a snooze running out, so come back for it then.
+        .task(id: inbox.nextWake) { await inbox.waitForWake() }
+        .onRealtimeEvent(session) { event in
+            await archived?.apply(event)
+        } onReconnect: {
+            if tab == .archived { await archived?.refresh() }
+        }
+        .errorAlert($actionError)
+    }
+
+    private var activeFilters: InboxFilters {
+        tab == .archived ? archived?.filters ?? InboxFilters() : inbox.filters
+    }
+
+    private var filterButton: some View {
+        Button {
+            showFilters = true
+        } label: {
+            Label(
+                "Filter",
+                systemImage: activeFilters.isEmpty ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+        }
+        .accessibilityValue(activeFilters.isEmpty ? "" : String(localized: "\(activeFilters.activeCount) active"))
+    }
+
+    private var optionsMenu: some View {
         @Bindable var inbox = session.inbox
-        return LoadingContent(state: inbox.state, retry: inbox.refresh) { _ in
+        return Menu {
+            Toggle("Unread Only", systemImage: "envelope.badge", isOn: $inbox.showUnreadOnly)
+            Divider()
+            Button("Mark All as Read", systemImage: "envelope.open") {
+                alerts.markAllRead()
+                perform { try await inbox.markAllRead() }
+            }
+            Button("Archive All Read", systemImage: "archivebox") { perform { try await inbox.archiveAllRead() } }
+        } label: {
+            Label("Options", systemImage: "ellipsis.circle")
+        }
+    }
+
+    @ViewBuilder
+    private var filterSheet: some View {
+        if tab == .archived, let archived {
+            @Bindable var store = archived
+            InboxFilterSheet(filters: $store.filters, facets: store.facets, archive: true)
+        } else {
+            @Bindable var store = session.inbox
+            InboxFilterSheet(filters: $store.filters, facets: store.facets)
+        }
+    }
+
+    private var inboxList: some View {
+        LoadingContent(state: inbox.state, retry: inbox.refresh) { _ in
             List {
                 if !visibleAlerts.isEmpty {
                     Section {
@@ -51,36 +198,41 @@ struct InboxView: View {
             .listStyle(.plain)
             .overlay {
                 if inbox.visibleItems.isEmpty && visibleAlerts.isEmpty {
-                    ContentUnavailableView(
-                        inbox.showUnreadOnly ? "No unread notifications" : "Inbox zero",
-                        systemImage: "tray",
-                        description: Text("Assignments, mentions and agent updates show up here.")
-                    )
-                }
-            }
-        }
-        .navigationTitle("Inbox")
-        .toolbar {
-            ToolbarItem(placement: .leadingBar) {
-                AccountButton()
-            }
-            ToolbarItem(placement: .trailingBar) {
-                Menu {
-                    Toggle("Unread Only", systemImage: "line.3.horizontal.decrease", isOn: $inbox.showUnreadOnly)
-                    Divider()
-                    Button("Mark All as Read", systemImage: "envelope.open") {
-                        alerts.markAllRead()
-                        perform { try await inbox.markAllRead() }
+                    if inbox.filters.isEmpty {
+                        ContentUnavailableView(
+                            "Inbox zero", systemImage: "tray",
+                            description: Text(emptyDescription)
+                        )
+                    } else {
+                        ContentUnavailableView {
+                            Label("No notifications match your filters", systemImage: "line.3.horizontal.decrease.circle")
+                        } description: {
+                            Text(otherNotifications)
+                        } actions: {
+                            Button("Clear Filters") { inbox.filters = InboxFilters() }
+                                .buttonStyle(.borderedProminent)
+                        }
                     }
-                    Button("Archive All Read", systemImage: "archivebox") { perform { try await inbox.archiveAllRead() } }
-                } label: {
-                    Label("Options", systemImage: "ellipsis.circle")
                 }
             }
         }
         .refreshable { await inbox.refresh() }
-        .navigationDestination(for: IssueRoute.self) { IssueDetailView(issueID: $0.id) }
-        .errorAlert($actionError)
+    }
+
+    private var emptyDescription: String {
+        guard let next = inbox.snoozed.first else {
+            return String(localized: "Assignments, mentions and agent updates show up here.")
+        }
+        let count = inbox.snoozed.count
+        let time = InboxSnooze.text(for: next.snoozedUntil)
+        return count == 1
+            ? String(localized: "1 snoozed · returns \(time)") : String(localized: "\(count) snoozed · next returns \(time)")
+    }
+
+    private var otherNotifications: String {
+        let count = inbox.unfilteredCount
+        return count == 1
+            ? String(localized: "1 other notification in your inbox") : String(localized: "\(count) other notifications in your inbox")
     }
 
     @ViewBuilder
@@ -112,12 +264,49 @@ struct InboxView: View {
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button("Archive", systemImage: "archivebox") { perform { try await inbox.archive(item) } }
                 .tint(.indigo)
+            // Only notifications on an issue can be snoozed.
+            if item.issueID != nil {
+                Button("Snooze", systemImage: "alarm") { snoozeChoices = .item(item) }
+                    .tint(.orange)
+            }
         }
         .swipeActions(edge: .leading) {
             if !item.read {
                 Button("Read", systemImage: "envelope.open") { Task { await inbox.markRead(item) } }
                     .tint(.blue)
             }
+        }
+        .contextMenu {
+            if !item.read {
+                Button("Mark as Read", systemImage: "envelope.open") { Task { await inbox.markRead(item) } }
+            }
+            if item.issueID != nil {
+                Menu("Snooze", systemImage: "alarm") {
+                    SnoozeMenuItems(
+                        snoozed: false, onSnooze: { snooze(.item(item), until: $0) }, onPick: { picking = .item(item) })
+                }
+            }
+            Button("Archive", systemImage: "archivebox") { perform { try await inbox.archive(item) } }
+        }
+    }
+
+    private func snooze(_ target: SnoozeTarget, until: Date) {
+        perform {
+            switch target {
+            case .item(let item): try await inbox.snooze(item, until: until)
+            case .snoozed(let entry): try await inbox.snooze(entry, until: until)
+            }
+        }
+    }
+
+    private func unsnooze(_ entry: SnoozedInboxIssue) {
+        perform { try await inbox.unsnooze(entry) }
+    }
+
+    private func unarchive(_ item: InboxItem) {
+        perform {
+            try await archived?.unarchive(item)
+            await inbox.refresh()
         }
     }
 
@@ -155,7 +344,7 @@ struct InboxRow: View {
                             .foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Text(item.createdAt.relative)
+                    Text(item.rowTime(now: .now).relative)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -166,6 +355,11 @@ struct InboxRow: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
+                if item.snoozeReturnedAt(now: .now) != nil {
+                    Label("Snooze ended", systemImage: "alarm")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                }
             }
         }
         .padding(.vertical, 4)
