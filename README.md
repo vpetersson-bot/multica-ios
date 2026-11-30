@@ -1,6 +1,6 @@
-# Multica for iOS
+# Multica for iOS, iPadOS and macOS
 
-A native SwiftUI client for [Multica](https://github.com/multica-ai/multica), the task board where people and AI coding agents work as teammates.
+A native [Multica](https://github.com/multica-ai/multica) client for iOS, iPadOS and macOS, built from one SwiftUI codebase. Multica is the task board where people and AI coding agents work as teammates.
 
 > **Unofficial.** This is an independent, community-built client. It is not affiliated with or endorsed by the Multica team. It talks to the public Multica API and works with Multica Cloud and self-hosted servers.
 
@@ -15,6 +15,12 @@ A native SwiftUI client for [Multica](https://github.com/multica-ai/multica), th
     <td align="center"><img src="docs/screenshots/iphone-light-work.png" width="200" alt="Work tab showing all issues grouped by status on iPhone, light mode"><br><sub>Work</sub></td>
     <td align="center"><img src="docs/screenshots/iphone-light-project.png" width="200" alt="Project overview with its status, priority and lead on iPhone, light mode"><br><sub>Project</sub></td>
   </tr>
+</table>
+
+<details>
+<summary>More iPhone screens and dark mode</summary>
+
+<table>
   <tr>
     <td align="center"><img src="docs/screenshots/iphone-light-chat.png" width="200" alt="Chat conversation with an agent that is working on iPhone, light mode"><br><sub>Chat</sub></td>
     <td align="center"><img src="docs/screenshots/iphone-light-team.png" width="200" alt="Team tab with agents, docs, squads and members on iPhone, light mode"><br><sub>Team</sub></td>
@@ -23,7 +29,7 @@ A native SwiftUI client for [Multica](https://github.com/multica-ai/multica), th
   </tr>
 </table>
 
-### iPhone in dark mode
+#### Dark mode
 
 <table>
   <tr>
@@ -40,6 +46,8 @@ A native SwiftUI client for [Multica](https://github.com/multica-ai/multica), th
   </tr>
 </table>
 
+</details>
+
 ### iPad
 
 On iPad, lists and their detail sit side by side in split views.
@@ -53,6 +61,12 @@ On iPad, lists and their detail sit side by side in split views.
     <td align="center"><img src="docs/screenshots/ipad-work.png" width="400" alt="Work tab showing all issues grouped by status on iPad"><br><sub>Work</sub></td>
     <td align="center"><img src="docs/screenshots/ipad-project.png" width="400" alt="Project overview with its status, priority and lead on iPad"><br><sub>Project</sub></td>
   </tr>
+</table>
+
+<details>
+<summary>More iPad screens</summary>
+
+<table>
   <tr>
     <td align="center"><img src="docs/screenshots/ipad-chat.png" width="400" alt="Chat conversation with an agent that is working on iPad"><br><sub>Chat</sub></td>
     <td align="center"><img src="docs/screenshots/ipad-team.png" width="400" alt="Team tab with agents, docs, squads and members on iPad"><br><sub>Team</sub></td>
@@ -63,7 +77,24 @@ On iPad, lists and their detail sit side by side in split views.
   </tr>
 </table>
 
-All screenshots use the built-in demo data. CI takes them on every run; `scripts/update-screenshots.sh` copies the latest set into `docs/screenshots/`.
+</details>
+
+### Mac
+
+A sidebar keeps your inbox, saved views, projects and workspace sections within reach.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/mac-inbox.png" width="480" alt="Native Mac window with the workspace sidebar and inbox"><br><sub>Sidebar and inbox</sub></td>
+    <td align="center"><img src="docs/screenshots/mac-work.png" width="480" alt="All Issues board grouped by status beside the Mac sidebar"><br><sub>Work</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/mac-issue.png" width="480" alt="Mac issue detail with its active agent run, properties and sub-issues"><br><sub>Issue and runs</sub></td>
+    <td align="center"><img src="docs/screenshots/mac-project.png" width="480" alt="Project overview with status, properties and progress beside the Mac sidebar"><br><sub>Project</sub></td>
+  </tr>
+</table>
+
+All screenshots use the built-in demo data. New captures come from master’s UI tours; the original iPhone images are preserved. CI uploads `screenshots-iphone`, `screenshots-ipad` and `screenshots-macos`; [capture sources and sizes](docs/screenshots/README.md) are recorded alongside the optimized PNGs. `scripts/update-screenshots.sh` refreshes the iPhone and iPad sets.
 
 ## Status
 
@@ -84,12 +115,14 @@ App/Tests, App/UITests App unit tests and XCUITest smoke tests
 ## Requirements
 
 - Xcode 16 or newer (Swift 6, strict concurrency)
-- iOS / iPadOS 18 or newer, or macOS 15 or newer
+- iPhone: iOS 18+; iPad: iPadOS 18+; Mac: macOS 15+
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`)
 
 ## Getting started
 
 ```bash
+# Optional: set DEVELOPMENT_TEAM in this git-ignored file for signed builds.
+cp -n App/Local.xcconfig.example App/Local.xcconfig
 xcodegen generate --spec App/project.yml
 open App/Multica.xcodeproj
 ```
@@ -98,9 +131,15 @@ For signed local builds, copy `App/Local.xcconfig.example` to `App/Local.xcconfi
 
 `App/Config.xcconfig` optionally includes the local file, so it is safe to leave it absent for simulator or unsigned builds. CI keeps building unsigned with `CODE_SIGNING_ALLOWED=NO` and does not need a team.
 
-## The Mac app
+Choose **Multica** and an iPhone/iPad simulator or device for iOS and iPadOS. Choose **MulticaMac** and **My Mac** for macOS.
 
-The same target builds a native macOS app (macOS 15 or newer). It is SwiftUI on the Mac, not Mac Catalyst. Pick the **MulticaMac** scheme and **My Mac**, then run. Platform differences live in small seams in `App/Sources/Platform`, so every screen is shared.
+## Mac app
+
+The Mac app shares its SwiftUI screens with iPhone and iPad and adds a sidebar window for inbox, views, projects, chat, team and autopilots. Open an issue in a separate window from its context menu, or open another main window with ⇧⌘N.
+
+Menu commands include New Issue (⌘N), Search (⌘K), Refresh (⌘R) and section navigation (⌘1–⌘5). **Multica → Settings…** (⌘,) opens a separate Settings window with the same account and workspace pages. Platform differences live in `App/Sources/Platform`.
+
+Tagged Mac releases publish a Developer ID signed, notarised and stapled `Multica-<version>-macOS.zip` to [GitHub Releases](https://github.com/vpetersson/swift-multica/releases) when release signing is configured. See the release instructions below for the required credentials.
 
 CI's **macOS app** job builds it with Swift warnings as errors, runs the unit tests and a UI tour on macOS (the tour's screenshots are uploaded as `screenshots-macos`), and uploads an unsigned universal build as the `Multica-macOS-unsigned` artifact. To open the unsigned build, right-click it and choose **Open**.
 
@@ -164,6 +203,7 @@ GitHub Actions runs on every push and pull request:
 | Official actions only | Fails if a workflow uses any action not published by GitHub (`actions/*`) |
 | MulticaKit · Linux | Build with warnings as errors, run the test suite |
 | MulticaKit · macOS | Run the test suite with code coverage |
+| macOS app | Build the native Mac app with warnings as errors, run app tests and the Mac UI tour, and upload screenshots and an unsigned universal build |
 | Self-hosted Multica server | Starts the official self-hosted Docker stack, signs in, and runs the integration suite against its API and web origins |
 | iOS build | Compiles the app with Swift warnings as errors and runs the unit tests (about 5 minutes). This is the check to require on `master` |
 | iOS UI tests · iPhone / iPad | The UI suite (signed-in tour and landscape) with screenshots as artifacts. Pull requests run it on an iPhone Pro and a 13-inch iPad Pro; `master` and manual runs cover every supported screen class. One iPhone and one iPad class also take the README screenshots |
