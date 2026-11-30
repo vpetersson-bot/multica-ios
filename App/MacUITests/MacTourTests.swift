@@ -13,7 +13,7 @@ final class MacTourTests: XCTestCase {
     @MainActor
     func testSignInWindow() {
         let app = XCUIApplication()
-        app.launchArguments = ["-ui-testing", "-lastServerURL", "https://api.multica.ai"]
+        app.launchArguments = ["-ui-testing", "-lastServerURL", "https://api.multica.ai", "-ApplePersistenceIgnoreState", "YES"]
         app.launch()
         let window = app.windows.firstMatch
         // AppKit can restore the closed-window state left by the app unit tests.
@@ -43,7 +43,7 @@ final class MacTourTests: XCTestCase {
     @MainActor
     func testTourOfMainScreens() {
         let app = XCUIApplication()
-        app.launchArguments = ["-ui-demo"]
+        app.launchArguments = ["-ui-demo", "-ApplePersistenceIgnoreState", "YES"]
         app.launch()
         let window = app.windows.firstMatch
         XCTAssertTrue(window.waitForExistence(timeout: 15))
@@ -125,7 +125,7 @@ final class MacTourTests: XCTestCase {
     func testNavigationAcrossSectionsAndDeepLinks() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-ui-demo"]
+        app.launchArguments = ["-ui-demo", "-ApplePersistenceIgnoreState", "YES"]
         app.launch()
         XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 15))
         XCTAssertTrue(waitFor(app, "Inbox swipe actions feel sluggish", timeout: 15))
@@ -186,17 +186,32 @@ final class MacTourTests: XCTestCase {
         snapshot(app.windows.firstMatch, named: "mac-14-cross-section-link")
     }
 
-    /// Clicks a sidebar row by its title.
+    /// Clicks a sidebar row by its title. Shows the sidebar if it's collapsed,
+    /// scrolls the row into view and waits until it can be clicked, so rapid
+    /// section switches never click a row that is off-screen.
     @MainActor
     private func select(_ app: XCUIApplication, _ title: String) {
         let sidebar = app.outlines.firstMatch
+        if !sidebar.waitForExistence(timeout: 5) || !sidebar.isHittable {
+            // View › Show Sidebar.
+            app.typeKey("s", modifierFlags: [.command, .control])
+            _ = sidebar.waitForExistence(timeout: 5)
+        }
         // A row with a badge has its title as the label and the count as the value.
         let text = sidebar.staticTexts.matching(NSPredicate(format: "value == %@ OR label == %@", title, title)).firstMatch
-        if text.waitForExistence(timeout: 5) {
-            text.click()
-        } else {
+        guard text.waitForExistence(timeout: 5) else {
             find(app, title).click()
+            return
         }
+        var attempts = 0
+        while !text.isHittable && attempts < 8 {
+            // Rows above the visible part need an upward scroll, rows below a downward one.
+            let deltaY: CGFloat = text.frame.minY < sidebar.frame.minY ? 200 : -200
+            sidebar.scroll(byDeltaX: 0, deltaY: deltaY)
+            attempts += 1
+        }
+        XCTAssertTrue(text.isHittable, "Sidebar row \(title) is not on screen")
+        text.click()
     }
 
     /// The first element showing `text`. On macOS a text's content is its

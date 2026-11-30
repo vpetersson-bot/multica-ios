@@ -83,6 +83,9 @@ struct MulticaApp: App {
         }
         #if os(macOS)
             .defaultSize(width: 1180, height: 780)
+            .defaultWindowPlacement { _, context in
+                MulticaApp.placement(width: 1180, height: 780, in: context)
+            }
             .commands {
                 SidebarCommands()
                 MulticaCommands()
@@ -100,8 +103,20 @@ struct MulticaApp: App {
                     .environment(model)
             }
             .defaultSize(width: 760, height: 820)
+            .defaultWindowPlacement { _, context in
+                MulticaApp.placement(width: 760, height: 820, in: context)
+            }
         #endif
     }
+
+    #if os(macOS)
+        /// The preferred size, shrunk to fit the display's visible area so a new
+        /// window never opens partly off-screen on a small display.
+        static func placement(width: CGFloat, height: CGFloat, in context: WindowPlacementContext) -> WindowPlacement {
+            let visible = context.defaultDisplay.visibleRect
+            return WindowPlacement(size: CGSize(width: min(width, visible.width), height: min(height, visible.height)))
+        }
+    #endif
 }
 
 struct RootView: View {
