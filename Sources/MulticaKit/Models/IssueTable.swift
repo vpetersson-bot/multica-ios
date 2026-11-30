@@ -21,10 +21,15 @@ public struct IssueTableQuery: Encodable, Hashable, Sendable {
     /// Issues agents are running on, from `/api/working-agents`; sent when
     /// `filters.agentRunning` is set. An empty list matches nothing.
     public var workingIssueIDs: [String]?
+    /// The workspace's active (not archived) custom properties, once known.
+    /// Filters on any other property are left out, like the web does; nil
+    /// sends them all while the catalog is unknown.
+    public var activePropertyIDs: Set<String>?
 
     public init(
         scope: Scope = .workspace, filters: IssueFilters = IssueFilters(), search: String? = nil,
-        display: IssueDisplay = IssueDisplay(), today: String? = nil, workingIssueIDs: [String]? = nil
+        display: IssueDisplay = IssueDisplay(), today: String? = nil, workingIssueIDs: [String]? = nil,
+        activePropertyIDs: Set<String>? = nil
     ) {
         self.scope = scope
         self.filters = filters
@@ -34,6 +39,7 @@ public struct IssueTableQuery: Encodable, Hashable, Sendable {
         self.includeSubIssues = display.showSubIssues
         self.today = today
         self.workingIssueIDs = workingIssueIDs
+        self.activePropertyIDs = activePropertyIDs
     }
 
     enum CodingKeys: String, CodingKey { case scope, filters, search, sort }
@@ -56,18 +62,22 @@ public struct IssueTableQuery: Encodable, Hashable, Sendable {
         var creators: [ActorFilter]?
         var project_ids: [String]?
         var include_no_project: Bool?
+        var project_statuses: [String]?
         var label_ids: [String]?
         var relations: [String]?
         var due_dates: [String]?
         var today: String?
         var negate: [String]?
+        var advanced: JSONValue?
+        var properties: [String: [JSONValue]]?
         var working_issue_ids: [String]?
         var include_sub_issues: Bool
 
         func encode(to encoder: any Encoder) throws {
             enum Key: String, CodingKey {
                 case statuses, priorities, assignees, include_no_assignee, creators, project_ids, include_no_project,
-                    label_ids, relations, due_dates, today, negate, working_issue_ids, include_sub_issues
+                    project_statuses, label_ids, relations, due_dates, today, negate, advanced, properties, working_issue_ids,
+                    include_sub_issues
             }
             var c = encoder.container(keyedBy: Key.self)
             try c.encodeIfPresent(statuses, forKey: .statuses)
@@ -77,11 +87,14 @@ public struct IssueTableQuery: Encodable, Hashable, Sendable {
             try c.encodeIfPresent(creators, forKey: .creators)
             try c.encodeIfPresent(project_ids, forKey: .project_ids)
             try c.encodeIfPresent(include_no_project, forKey: .include_no_project)
+            try c.encodeIfPresent(project_statuses, forKey: .project_statuses)
             try c.encodeIfPresent(label_ids, forKey: .label_ids)
             try c.encodeIfPresent(relations, forKey: .relations)
             try c.encodeIfPresent(due_dates, forKey: .due_dates)
             try c.encodeIfPresent(today, forKey: .today)
             try c.encodeIfPresent(negate, forKey: .negate)
+            try c.encodeIfPresent(advanced, forKey: .advanced)
+            try c.encodeIfPresent(properties, forKey: .properties)
             // Present-but-empty is meaningful here: nothing is running, so nothing matches.
             try c.encodeIfPresent(working_issue_ids, forKey: .working_issue_ids)
             try c.encode(include_sub_issues, forKey: .include_sub_issues)
@@ -98,12 +111,23 @@ public struct IssueTableQuery: Encodable, Hashable, Sendable {
         var projectIDs = filters.projectIDs
         var includeNoProject = filters.includeNoProject
         var negations = filters.effectiveNegations
+        var scopeFixes: Set<IssueFilterDimension> = []
         if case .project = scope {
             // The scope already fixes the project.
             projectIDs = []
             includeNoProject = false
             negations.removeAll { $0 == .project }
+            scopeFixes.insert(.project)
         }
+        let active = activePropertyIDs
+        func isActive(_ id: String) -> Bool { active?.contains(id) ?? true }
+        let advanced = filters.advanced?.removingConditions { condition in
+            switch condition.field {
+            case .dimension(let dimension): scopeFixes.contains(dimension)
+            case .property(let id): !isActive(id)
+            }
+        }
+        let properties = filters.propertyFilters.filter { !$0.value.isEmpty && isActive($0.key) }.mapValues { $0.map(\.json) }
         let body = FiltersBody(
             statuses: nonEmpty(filters.statuses.map(\.rawValue)),
             priorities: nonEmpty(filters.priorities.map(\.rawValue)),
@@ -112,11 +136,15 @@ public struct IssueTableQuery: Encodable, Hashable, Sendable {
             creators: nonEmpty(filters.creators),
             project_ids: nonEmpty(projectIDs),
             include_no_project: includeNoProject ? true : nil,
+            project_statuses: nonEmpty(filters.projectStatuses.map(\.rawValue)),
             label_ids: nonEmpty(filters.labelIDs),
             relations: nonEmpty(filters.relations.map(\.rawValue)),
             due_dates: nonEmpty(filters.dueDates.map(\.rawValue)),
-            today: filters.dueDates.isEmpty ? nil : today,
+            // Sent only when a bucket is in play, as on the web.
+            today: filters.dueDates.isEmpty && advanced?.uses(.dimension(.dueDate)) != true ? nil : today,
             negate: nonEmpty(negations.map(\.tableField)),
+            advanced: advanced?.tableJSON,
+            properties: properties.isEmpty ? nil : properties,
             working_issue_ids: filters.agentRunning ? (workingIssueIDs ?? []) : nil,
             include_sub_issues: includeSubIssues)
         try c.encode(body, forKey: .filters)

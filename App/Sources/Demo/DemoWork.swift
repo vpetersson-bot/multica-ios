@@ -8,7 +8,7 @@
             switch (method, path) {
             case ("POST", "/api/issues/table/groups"): return groups(query(body))
             case ("POST", "/api/issues/table/rows"): return rows(body)
-            case ("GET", "/api/issue-views"): return "[\(savedView)]"
+            case ("GET", "/api/issue-views"): return "[\(savedView),\(DemoSavedViews.conditionsView)]"
             case ("POST", "/api/issue-views"): return savedView
             case ("GET", "/api/pins"): return pins
             case ("POST", "/api/pins"): return #"{"id":"pin-new","item_type":"issue","item_id":"i1","position":9}"#
@@ -17,7 +17,9 @@
             case ("GET", "/api/projects/search"): return #"{"projects":[]}"#
             default: break
             }
-            if method == "PATCH", path.hasPrefix("/api/issue-views/") { return savedView }
+            if method == "PATCH", path.hasPrefix("/api/issue-views/") {
+                return path.hasSuffix("/v2") ? DemoSavedViews.conditionsView : savedView
+            }
             if method == "DELETE", path.hasPrefix("/api/pins/") || path.hasPrefix("/api/issue-views/") { return "{}" }
             return nil
         }
@@ -70,6 +72,7 @@
                     let agents = relations.contains("my_agents") && assignee.hasPrefix("ag")
                     if !(mine || subscribed || agents) { return false }
                 }
+                if !DemoSavedViews.matches(issue, filters: filters) { return false }
                 if !search.isEmpty {
                     let text = "\(issue["title"] as? String ?? "") \(issue["identifier"] as? String ?? "")".lowercased()
                     if !text.contains(search) { return false }

@@ -86,7 +86,7 @@ private struct IssueBoardContent: View {
         }
         .toolbar { toolbar }
         .sheet(isPresented: $showFilters) {
-            IssueFilterSheet(filters: $store.filters, fixed: store.baseFilters)
+            IssueFilterSheet(filters: $store.filters, fixed: store.baseFilters, properties: store.properties ?? [])
         }
         .sheet(isPresented: $showSaveAs) {
             SavedViewEditor(mode: .create(store.effectiveFilters, store.display))
@@ -97,6 +97,10 @@ private struct IssueBoardContent: View {
             }
         }
         .errorAlert($error)
+        .task {
+            // The condition builder lists the workspace's properties.
+            if store.properties == nil { await store.loadProperties() }
+        }
         .task(id: store.queryKey) {
             // Debounce typing; the first load runs at once.
             if store.state.value != nil {
@@ -168,7 +172,7 @@ private struct IssueBoardContent: View {
     @ViewBuilder private var banner: some View {
         if let view = savedView, !view.unsupportedConditions.isEmpty {
             Label(
-                "This view also has conditions set on the web, such as advanced or custom-property filters, that this app doesn't apply yet.",
+                "This view also has filters set on the web, such as unread or idle-agent filters, that this app doesn't apply yet.",
                 systemImage: "info.circle"
             )
             .font(.footnote)
@@ -268,11 +272,12 @@ private struct IssueBoardContent: View {
     /// Active filters as tokens in the search field; deleting a token removes that filter.
     private var tokenBinding: Binding<[FilterToken]> {
         Binding {
-            FilterToken.tokens(for: store.filters, directory: directory)
+            FilterToken.tokens(for: store.filters, directory: directory, properties: store.properties ?? [])
         } set: { remaining in
             let kept = Set(remaining.map(\.id))
             var filters = store.filters
-            for token in FilterToken.tokens(for: store.filters, directory: directory) where !kept.contains(token.id) {
+            let tokens = FilterToken.tokens(for: store.filters, directory: directory, properties: store.properties ?? [])
+            for token in tokens where !kept.contains(token.id) {
                 token.remove(from: &filters)
             }
             store.filters = filters

@@ -391,6 +391,16 @@
         }
       }
     },
+    "A view can have up to %@ conditions." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一个视图最多可以有 %@ 个条件。"
+          }
+        }
+      }
+    },
     "A workflow picks the columns a project's issues move through and who picks them up at each step." : {
       "localizations" : {
         "zh-Hans" : {
@@ -611,6 +621,16 @@
         }
       }
     },
+    "Add Condition Group" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加条件组"
+          }
+        }
+      }
+    },
     "Add Custom Runtime" : {
       "localizations" : {
         "zh-Hans" : {
@@ -751,6 +771,16 @@
         }
       }
     },
+    "Add to Group" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加到组"
+          }
+        }
+      }
+    },
     "Add tools agents can call, like a database or a design file." : {
       "localizations" : {
         "zh-Hans" : {
@@ -817,6 +847,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "仅管理员"
+          }
+        }
+      }
+    },
+    "Advanced" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高级"
           }
         }
       }
@@ -1011,12 +1051,32 @@
         }
       }
     },
+    "All Conditions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有条件"
+          }
+        }
+      }
+    },
     "All Deliveries" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "所有投递"
+          }
+        }
+      }
+    },
+    "All of These" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "满足以下全部"
           }
         }
       }
@@ -1067,6 +1127,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "智能体任务失败"
+          }
+        }
+      }
+    },
+    "Any Condition" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "任一条件"
+          }
+        }
+      }
+    },
+    "Any of These" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "满足以下任一"
           }
         }
       }
@@ -1871,6 +1951,16 @@
         }
       }
     },
+    "Choose a Date" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择日期"
+          }
+        }
+      }
+    },
     "Choose a Setting" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1957,6 +2047,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "全部清除"
+          }
+        }
+      }
+    },
+    "Clear Conditions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除条件"
+          }
+        }
+      }
+    },
+    "Clear Date" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除日期"
           }
         }
       }
@@ -2072,6 +2182,16 @@
       }
     },
     "Condition" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "条件"
+          }
+        }
+      }
+    },
+    "Conditions" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -2631,6 +2751,16 @@
         }
       }
     },
+    "Date" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日期"
+          }
+        }
+      }
+    },
     "Dates in issues and agent runs use this time zone." : {
       "localizations" : {
         "zh-Hans" : {
@@ -2737,6 +2867,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "删除文档"
+          }
+        }
+      }
+    },
+    "Delete Group" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除组"
           }
         }
       }
@@ -2927,6 +3067,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "删除“%@”"
+          }
+        }
+      }
+    },
+    "Deleted Property" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已删除的属性"
           }
         }
       }
@@ -3251,6 +3401,16 @@
         }
       }
     },
+    "Duplicate" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重复"
+          }
+        }
+      }
+    },
     "Each run" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3397,6 +3557,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请输入名称。"
+          }
+        }
+      }
+    },
+    "Enter a number." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入数字。"
           }
         }
       }
@@ -3611,6 +3781,16 @@
         }
       }
     },
+    "Field" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字段"
+          }
+        }
+      }
+    },
     "Files" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3637,6 +3817,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按标题或 ID 筛选"
+          }
+        }
+      }
+    },
+    "Filter Mode" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "筛选模式"
           }
         }
       }
@@ -3787,6 +3977,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请在智能体的 MCP 设置中为其添加服务器。"
+          }
+        }
+      }
+    },
+    "Group" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "组"
           }
         }
       }
@@ -4981,6 +5181,26 @@
         }
       }
     },
+    "Matches any of the selected values." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匹配任一所选值。"
+          }
+        }
+      }
+    },
+    "Matches issues where any one entry equals this value." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匹配任一条目等于此值的事项。"
+          }
+        }
+      }
+    },
     "MCP Servers" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5631,6 +5851,16 @@
         }
       }
     },
+    "No conditions yet. Add one to start filtering." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无条件。添加一个条件开始筛选。"
+          }
+        }
+      }
+    },
     "No conversations" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6131,6 +6361,16 @@
         }
       }
     },
+    "Nothing to choose from." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有可选项。"
+          }
+        }
+      }
+    },
     "Notifications" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6501,6 +6741,16 @@
         }
       }
     },
+    "Or Has No Value" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "或没有值"
+          }
+        }
+      }
+    },
     "Order" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6817,6 +7067,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已删除项目"
+          }
+        }
+      }
+    },
+    "Project Status" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "项目状态"
           }
         }
       }
@@ -8371,6 +8631,36 @@
         }
       }
     },
+    "Simple" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "简单"
+          }
+        }
+      }
+    },
+    "Simple filters can’t show groups, “any”, or a field used twice." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "简单筛选无法显示条件组、“任一”或重复使用的字段。"
+          }
+        }
+      }
+    },
+    "Simple filters can’t show these conditions, so they’ll be removed." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "简单筛选无法显示这些条件，因此它们将被移除。"
+          }
+        }
+      }
+    },
     "Skills" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8807,6 +9097,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "成功率"
+          }
+        }
+      }
+    },
+    "Switch to Simple Filters?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换到简单筛选？"
           }
         }
       }
@@ -9421,12 +9721,12 @@
         }
       }
     },
-    "This view also has conditions set on the web, such as advanced or custom-property filters, that this app doesn't apply yet." : {
+    "This view also has filters set on the web, such as unread or idle-agent filters, that this app doesn't apply yet." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此视图在网页端还设置了一些条件，例如高级筛选或自定义属性筛选，本 App 暂不支持应用。"
+            "value" : "此视图还有在网页端设置的筛选（如未读或空闲智能体筛选），本应用暂不支持。"
           }
         }
       }
@@ -9597,6 +9897,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在“系统设置 › 键盘”中开启或关闭听写，并选择其语言。"
+          }
+        }
+      }
+    },
+    "Turn into Group" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转换为组"
           }
         }
       }
@@ -9922,6 +10232,16 @@
       }
     },
     "Value" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "值"
+          }
+        }
+      }
+    },
+    "Values" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {

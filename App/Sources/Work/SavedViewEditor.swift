@@ -11,6 +11,7 @@ struct SavedViewEditor: View {
     }
 
     @Environment(SavedViewsStore.self) private var views
+    @Environment(WorkspaceSession.self) private var session
     @Environment(\.dismiss) private var dismiss
     let mode: Mode
     var onSave: (SavedIssueView) -> Void = { _ in }
@@ -21,6 +22,7 @@ struct SavedViewEditor: View {
     @State private var isSaving = false
     @State private var error: String?
     @State private var loaded = false
+    @State private var properties: [IssueProperty] = []
 
     private var isCreating: Bool {
         if case .create = mode { return true }
@@ -46,7 +48,7 @@ struct SavedViewEditor: View {
                     Text(visibility == .workspace ? "Everyone in the workspace can open this view." : "Only you can see this view.")
                 }
                 if isCreating {
-                    IssueFilterForm(filters: $filters)
+                    FilterModeForm(filters: $filters, properties: properties)
                 }
             }
             .navigationTitle(isCreating ? "New View" : "Edit View")
@@ -66,6 +68,10 @@ struct SavedViewEditor: View {
             }
             .errorAlert($error)
             .onAppear(perform: load)
+            .task {
+                guard isCreating, properties.isEmpty, let catalog = try? await session.api.properties() else { return }
+                properties = catalog.filter { !$0.archived }
+            }
         }
     }
 

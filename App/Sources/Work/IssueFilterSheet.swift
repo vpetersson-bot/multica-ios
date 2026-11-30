@@ -2,20 +2,22 @@ import MulticaKit
 import SwiftUI
 
 /// Filters for an issue list: one row per dimension, each opening a
-/// multi-select list with an "is / is not" switch, as on the web.
+/// multi-select list with an "is / is not" switch, as on the web, or, in
+/// advanced mode, a builder for nested AND/OR conditions.
 /// `fixed` is the view's own condition, shown but not editable.
 struct IssueFilterSheet: View {
     @Environment(WorkspaceDirectory.self) private var directory
     @Environment(\.dismiss) private var dismiss
     @Binding var filters: IssueFilters
     var fixed = IssueFilters()
+    var properties: [IssueProperty] = []
 
     var body: some View {
         NavigationStack {
             Form {
                 if !fixed.isEmpty {
                     Section {
-                        ForEach(FilterToken.tokens(for: fixed, directory: directory)) { token in
+                        ForEach(FilterToken.tokens(for: fixed, directory: directory, properties: properties)) { token in
                             Label(token.title, systemImage: token.systemImage)
                                 .foregroundStyle(.secondary)
                         }
@@ -23,7 +25,7 @@ struct IssueFilterSheet: View {
                         Text("Part of This View")
                     }
                 }
-                IssueFilterForm(filters: $filters)
+                FilterModeForm(filters: $filters, properties: properties)
             }
             .navigationTitle("Filters")
             .inlineNavigationTitle()
@@ -41,10 +43,83 @@ struct IssueFilterSheet: View {
     }
 }
 
-/// The filter rows, reusable inside other forms such as the saved-view editor.
+/// Simple filters or advanced conditions, with a switch between the two
+/// like the web's filter menu. Reusable inside other forms such as the saved-view editor.
+struct FilterModeForm: View {
+    @Binding var filters: IssueFilters
+    let properties: [IssueProperty]
+    @State private var confirmSimple = false
+
+    var body: some View {
+        Section {
+            Picker("Filter Mode", selection: modeBinding) {
+                Text("Simple").tag(false)
+                Text("Advanced").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+        } footer: {
+            if filters.advanced != nil, !filters.canExitAdvanced {
+                Text("Simple filters can’t show groups, “any”, or a field used twice.")
+            }
+        }
+        .confirmationDialog("Switch to Simple Filters?", isPresented: $confirmSimple, titleVisibility: .visible) {
+            Button("Clear Conditions", role: .destructive) { filters.advanced = nil }
+        } message: {
+            Text("Simple filters can’t show these conditions, so they’ll be removed.")
+        }
+        if filters.advanced != nil {
+            ConditionTreeSections(tree: treeBinding, properties: properties)
+            if !IssueFilters(simpleOnlyOf: filters).isEmpty {
+                // Saved on the web next to the conditions; they still apply.
+                IssueFilterForm(filters: $filters, properties: properties, showsAgentToggle: false)
+            }
+            Section {
+                AgentRunningToggle(isOn: $filters.agentRunning)
+            }
+        } else {
+            IssueFilterForm(filters: $filters, properties: properties)
+        }
+    }
+
+    private var modeBinding: Binding<Bool> {
+        Binding {
+            filters.advanced != nil
+        } set: { advanced in
+            if advanced {
+                filters.enterAdvanced()
+            } else if !filters.exitAdvanced() {
+                confirmSimple = true
+            }
+        }
+    }
+
+    private var treeBinding: Binding<FilterGroup> {
+        Binding {
+            filters.advanced ?? FilterGroup()
+        } set: { tree in
+            filters.advanced = tree
+        }
+    }
+}
+
+private struct AgentRunningToggle: View {
+    @Binding var isOn: Bool
+
+    var body: some View {
+        Toggle(isOn: $isOn) {
+            Label("An agent is working on it", systemImage: "sparkles")
+        }
+    }
+}
+
+/// The simple filter rows.
 struct IssueFilterForm: View {
     @Environment(WorkspaceDirectory.self) private var directory
     @Binding var filters: IssueFilters
+    var properties: [IssueProperty] = []
+    var showsAgentToggle = true
 
     var body: some View {
         Section {
@@ -118,6 +193,22 @@ struct IssueFilterForm: View {
             }
             NavigationLink {
                 FilterChoiceList(
+                    title: "Project Status", values: ProjectStatus.allCases, selection: $filters.projectStatuses,
+                    negated: negation(.projectStatus)
+                ) { status in
+                    Label {
+                        Text(status.displayName)
+                    } icon: {
+                        Image(systemName: "circle.fill").foregroundStyle(status.color)
+                    }
+                }
+            } label: {
+                FilterSummaryRow(
+                    title: "Project Status", systemImage: "flag",
+                    summary: summary(.projectStatus, names: filters.projectStatuses.map(\.displayName)))
+            }
+            NavigationLink {
+                FilterChoiceList(
                     title: "Label", values: directory.labels.map(\.id), selection: $filters.labelIDs, negated: negation(.label)
                 ) { id in
                     if let label = directory.labels.first(where: { $0.id == id }) {
@@ -145,9 +236,10 @@ struct IssueFilterForm: View {
                     title: "Due Date", systemImage: "calendar", summary: summary(.dueDate, names: filters.dueDates.map(\.title)))
             }
         }
-        Section {
-            Toggle(isOn: $filters.agentRunning) {
-                Label("An agent is working on it", systemImage: "sparkles")
+        PropertyFilterRows(filters: $filters, properties: properties)
+        if showsAgentToggle {
+            Section {
+                AgentRunningToggle(isOn: $filters.agentRunning)
             }
         }
     }
@@ -343,6 +435,9 @@ struct FilterToken: Identifiable, Hashable {
         case label(String)
         case relation(IssueRelation)
         case dueDate(DueDateBucket)
+        case projectStatus(ProjectStatus)
+        case property(String)
+        case advanced
         case agentRunning
     }
 
@@ -353,7 +448,7 @@ struct FilterToken: Identifiable, Hashable {
     var id: Value { value }
 
     @MainActor
-    static func tokens(for filters: IssueFilters, directory: WorkspaceDirectory) -> [FilterToken] {
+    static func tokens(for filters: IssueFilters, directory: WorkspaceDirectory, properties: [IssueProperty] = []) -> [FilterToken] {
         func not(_ dimension: IssueFilterDimension, _ text: String) -> String {
             filters.negated.contains(dimension) ? String(localized: "Not \(text)") : text
         }
@@ -393,6 +488,19 @@ struct FilterToken: Identifiable, Hashable {
         }
         tokens += filters.relations.map { FilterToken(value: .relation($0), title: not(.relation, $0.title), systemImage: "person.2") }
         tokens += filters.dueDates.map { FilterToken(value: .dueDate($0), title: not(.dueDate, $0.title), systemImage: $0.systemImage) }
+        tokens += filters.projectStatuses.map {
+            FilterToken(value: .projectStatus($0), title: not(.projectStatus, $0.displayName), systemImage: "flag")
+        }
+        let catalog = ConditionCatalog(directory: directory, properties: properties)
+        tokens += filters.activePropertyIDs.map { id in
+            let condition = FilterCondition(id: id, field: .property(id), values: filters.propertyFilters[id] ?? [])
+            return FilterToken(
+                value: .property(id), title: "\(catalog.title(of: condition.field)) \(catalog.summary(of: condition))",
+                systemImage: catalog.systemImage(of: condition.field))
+        }
+        if let count = filters.advanced?.activeConditionCount, count > 0 {
+            tokens.append(FilterToken(value: .advanced, title: String(localized: "\(count) conditions"), systemImage: "list.bullet.indent"))
+        }
         if filters.agentRunning {
             tokens.append(FilterToken(value: .agentRunning, title: String(localized: "Agent working"), systemImage: "sparkles"))
         }
@@ -411,6 +519,9 @@ struct FilterToken: Identifiable, Hashable {
         case .label(let id): filters.labelIDs.removeAll { $0 == id }
         case .relation(let relation): filters.relations.removeAll { $0 == relation }
         case .dueDate(let bucket): filters.dueDates.removeAll { $0 == bucket }
+        case .projectStatus(let status): filters.projectStatuses.removeAll { $0 == status }
+        case .property(let id): filters.propertyFilters[id] = nil
+        case .advanced: filters.advanced = nil
         case .agentRunning: filters.agentRunning = false
         }
     }
