@@ -49,6 +49,8 @@ final class ImageViewerTests: XCTestCase {
                 format: "identifier == %@ OR label ==[c] 'Done' OR label ==[c] 'Close'",
                 "QLOverlayDoneButtonAccessibilityIdentifier"))
         let issueActions = app.buttons.matching(identifier: "issue.actions")
+        let canvas = viewer.otherElements["com.apple.paper.imageCanvasElementView"]
+        let surface = canvas.exists ? canvas : viewer
         var dismissed = false
         for _ in 0..<3 {
             if let close = firstHittable(dismiss) {
@@ -56,7 +58,9 @@ final class ImageViewerTests: XCTestCase {
             } else if viewer.exists, viewer.isHittable {
                 // A tap may reveal the overlay, but the gesture fallback does
                 // not depend on the controls being exposed to accessibility.
-                viewer.images.firstMatch.tap()
+                // The Image node can be a non-hittable Live Text subject
+                // ("Liftable subject available"), so tap the canvas coordinate.
+                surface.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
                 if let close = waitForHittable(dismiss, timeout: 1) { close.tap() }
             }
             if waitForDismissal(viewer, issueActions: issueActions, timeout: 1) {
@@ -66,8 +70,6 @@ final class ImageViewerTests: XCTestCase {
             if viewer.exists, viewer.isHittable {
                 // Start inside the rendered image, rather than swiping the
                 // full-screen container's letterbox or a nested scroll view.
-                let canvas = viewer.otherElements["com.apple.paper.imageCanvasElementView"]
-                let surface = canvas.exists ? canvas : viewer.images.firstMatch
                 let start = surface.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
                 let end = viewer.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.92))
                 start.press(forDuration: 0.05, thenDragTo: end)
