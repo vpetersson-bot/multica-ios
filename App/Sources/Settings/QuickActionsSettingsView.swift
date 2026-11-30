@@ -169,7 +169,10 @@ private struct QuickActionEditorSheet: View {
                     TextField("Description", text: $description, axis: .vertical).lineLimit(1...3)
                 }
                 Section {
-                    TextField("What should the agent do?", text: $prompt, axis: .vertical).lineLimit(4...14).promptField()
+                    TextField(
+                        "What should the agent do?", text: $prompt, prompt: desktopPrompt(Text("What should the agent do?")),
+                        axis: .vertical
+                    ).lineLimit(4...14).promptField()
                 } header: {
                     Text("Prompt")
                 } footer: {

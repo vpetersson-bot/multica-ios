@@ -216,7 +216,10 @@ private struct HandoffEditorView: View {
                     }
                 }
                 Section {
-                    TextField("What to do at this step", text: $instructions, axis: .vertical).lineLimit(3...12)
+                    TextField(
+                        "What to do at this step", text: $instructions, prompt: desktopPrompt(Text("What to do at this step")),
+                        axis: .vertical
+                    ).lineLimit(3...12)
                         .promptField()
                 } header: {
                     Text("Instructions")

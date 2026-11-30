@@ -86,7 +86,7 @@ struct JoinWorkspaceView: View {
 
     private var entrySection: some View {
         Section {
-            TextField("Invite link or code", text: $input)
+            TextField("Invite link or code", text: $input, prompt: desktopPrompt(Text("Invite link or code")))
                 .promptField()
                 .textCapitalization(.never)
                 .autocorrectionDisabled()

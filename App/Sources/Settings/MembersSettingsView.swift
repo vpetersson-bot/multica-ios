@@ -244,7 +244,7 @@ private struct InviteMemberSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("name@example.com", text: $email).promptField()
+                    TextField("name@example.com", text: $email, prompt: desktopPrompt(Text("name@example.com"))).promptField()
                         .entryKeyboard(.email)
                         .entryContent(.email)
                         .textCapitalization(.never)

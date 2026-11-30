@@ -269,11 +269,13 @@ private struct RepoEditorSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("https://github.com/org/repo", text: $url).promptField()
+                    TextField("https://github.com/org/repo", text: $url, prompt: desktopPrompt(Text("https://github.com/org/repo")))
+                        .promptField()
                         .entryKeyboard(.url)
                         .textCapitalization(.never)
                         .autocorrectionDisabled()
-                    TextField("What's in it (optional)", text: $description).promptField()
+                    TextField("What's in it (optional)", text: $description, prompt: desktopPrompt(Text("What's in it (optional)")))
+                        .promptField()
                 } footer: {
                     if isDuplicate { Text("That repository is already listed.").foregroundStyle(.red) }
                 }
@@ -321,7 +323,8 @@ private struct ConnectVCSSheet: View {
                 Picker("Provider", selection: $provider) {
                     ForEach(VCSProvider.allCases, id: \.self) { Text($0.displayName).tag($0) }
                 }
-                TextField("https://git.example.com", text: $instanceURL).promptField()
+                TextField("https://git.example.com", text: $instanceURL, prompt: desktopPrompt(Text("https://git.example.com")))
+                    .promptField()
                     .entryKeyboard(.url)
                     .textCapitalization(.never)
                     .autocorrectionDisabled()

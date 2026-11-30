@@ -32,6 +32,7 @@ final class MacTourTests: XCTestCase {
             return XCTFail("Sign-in email field did not appear")
         }
         snapshot(window, named: "mac-12-sign-in")
+        XCTAssertEqual(email.placeholderValue, "you@company.com")
         XCTAssertLessThanOrEqual(email.frame.width, 400)
         XCTAssertEqual(email.frame.midX, window.frame.midX, accuracy: 24)
         XCTAssertGreaterThan(email.frame.minX - window.frame.minX, 24)

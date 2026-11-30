@@ -87,7 +87,7 @@ struct AddResourceView: View {
     @ViewBuilder
     private var repositoryFields: some View {
         Section {
-            TextField("https://github.com/org/repo", text: $url).promptField()
+            TextField("https://github.com/org/repo", text: $url, prompt: desktopPrompt(Text("https://github.com/org/repo"))).promptField()
                 .entryKeyboard(.url)
                 .entryContent(.url)
                 .textCapitalization(.never)

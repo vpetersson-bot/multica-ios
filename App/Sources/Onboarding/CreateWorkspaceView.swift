@@ -33,7 +33,7 @@ struct CreateWorkspaceForm: View {
 
     var body: some View {
         Section {
-            TextField("Workspace name", text: $name)
+            TextField("Workspace name", text: $name, prompt: desktopPrompt(Text("Workspace name")))
                 .promptField()
                 .textContentType(.organizationName)
                 .focused($nameFocused)
@@ -56,7 +56,8 @@ struct CreateWorkspaceForm: View {
                         set: {
                             slugEdited = true
                             applySlug($0.lowercased())
-                        })
+                        }),
+                    prompt: desktopPrompt(Text("acme"))
                 )
                 .textCapitalization(.never)
                 .promptField()
@@ -81,7 +82,11 @@ struct CreateWorkspaceForm: View {
                     set: {
                         prefix = WorkspaceSlug.sanitizedIssuePrefix($0)
                         prefixEdited = !prefix.isEmpty
-                    })
+                    }),
+                prompt: desktopPrompt(
+                    Text(
+                        verbatim: WorkspaceSlug.defaultIssuePrefix(for: slug).isEmpty ? "ACME" : WorkspaceSlug.defaultIssuePrefix(for: slug)
+                    ))
             ) {
                 Text(verbatim: WorkspaceSlug.defaultIssuePrefix(for: slug).isEmpty ? "ACME" : WorkspaceSlug.defaultIssuePrefix(for: slug))
             }

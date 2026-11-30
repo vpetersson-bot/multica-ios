@@ -283,7 +283,8 @@ struct ProjectFormView: View {
         Section {
             ForEach($repositories) { $draft in
                 VStack(alignment: .leading, spacing: 6) {
-                    TextField("https://github.com/org/repo", text: $draft.url).promptField()
+                    TextField("https://github.com/org/repo", text: $draft.url, prompt: desktopPrompt(Text("https://github.com/org/repo")))
+                        .promptField()
                         .entryKeyboard(.url)
                         .textCapitalization(.never)
                         .autocorrectionDisabled()

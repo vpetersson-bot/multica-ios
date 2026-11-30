@@ -285,7 +285,10 @@ struct SkillImportView: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("https://github.com/owner/repo/tree/main/skill", text: $url).promptField()
+                    TextField(
+                        "https://github.com/owner/repo/tree/main/skill", text: $url,
+                        prompt: desktopPrompt(Text("https://github.com/owner/repo/tree/main/skill"))
+                    ).promptField()
                         .entryKeyboard(.url)
                         .textCapitalization(.never)
                         .autocorrectionDisabled()

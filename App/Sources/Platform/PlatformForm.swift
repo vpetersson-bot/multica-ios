@@ -1,5 +1,14 @@
 import SwiftUI
 
+/// Mac forms use field titles as labels. iOS keeps its default title prompt.
+func desktopPrompt(_ text: Text) -> Text? {
+    #if os(macOS)
+        text
+    #else
+        nil
+    #endif
+}
+
 extension View {
     /// Native grouped Mac forms with a readable column and equal window margins.
     /// iOS keeps its existing Form layout and sizing.

@@ -133,7 +133,7 @@ private struct NewTokenSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                TextField("Name, e.g. Laptop CLI", text: $name).promptField()
+                TextField("Name, e.g. Laptop CLI", text: $name, prompt: desktopPrompt(Text("Name, e.g. Laptop CLI"))).promptField()
                 Picker("Expires", selection: $expiry) {
                     ForEach(PersonalAccessToken.expiryOptions, id: \.self) { days in
                         if let days {

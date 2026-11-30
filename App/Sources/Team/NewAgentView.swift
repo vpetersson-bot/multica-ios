@@ -109,9 +109,12 @@ struct ManualAgentForm: View {
                 AgentAccessPicker(access: $access, memberIDs: $memberIDs)
             }
             Section("Instructions") {
-                TextField("What should this agent do, and how?", text: $instructions, axis: .vertical)
-                    .promptField()
-                    .lineLimit(4...12)
+                TextField(
+                    "What should this agent do, and how?", text: $instructions,
+                    prompt: desktopPrompt(Text("What should this agent do, and how?")), axis: .vertical
+                )
+                .promptField()
+                .lineLimit(4...12)
             }
             Section("Skills") {
                 ForEach(skills.skills()) { skill in

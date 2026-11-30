@@ -160,7 +160,7 @@ private struct MCPEditorSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("name", text: $name)
+                    TextField("name", text: $name, prompt: desktopPrompt(Text("name")))
                         .promptField()
                         .font(.body.monospaced())
                         .textCapitalization(.never)
@@ -183,13 +183,20 @@ private struct MCPEditorSheet: View {
                         }
                         switch transport {
                         case .stdio:
-                            TextField("npx", text: $command).font(.body.monospaced()).promptField()
+                            TextField("npx", text: $command, prompt: desktopPrompt(Text("npx"))).font(.body.monospaced()).promptField()
                             TextField("Arguments", text: $arguments, axis: .vertical).font(.body.monospaced())
-                            TextField("KEY=value, one per line", text: $env, axis: .vertical).font(.body.monospaced()).lineLimit(2...6)
+                            TextField(
+                                "KEY=value, one per line", text: $env, prompt: desktopPrompt(Text("KEY=value, one per line")),
+                                axis: .vertical
+                            ).font(.body.monospaced()).lineLimit(2...6)
                                 .promptField()
                         case .http:
-                            TextField("https://mcp.example.com/mcp", text: $url).font(.body.monospaced()).entryKeyboard(.url).promptField()
-                            TextField("Header: value, one per line", text: $headers, axis: .vertical).font(.body.monospaced()).promptField()
+                            TextField("https://mcp.example.com/mcp", text: $url, prompt: desktopPrompt(Text("https://mcp.example.com/mcp")))
+                                .font(.body.monospaced()).entryKeyboard(.url).promptField()
+                            TextField(
+                                "Header: value, one per line", text: $headers, prompt: desktopPrompt(Text("Header: value, one per line")),
+                                axis: .vertical
+                            ).font(.body.monospaced()).promptField()
                                 .lineLimit(2...6)
                         }
                     } header: {
