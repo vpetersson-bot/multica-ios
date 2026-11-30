@@ -47,6 +47,7 @@ struct WorkspaceGeneralView: View {
                 }
                 danger(workspace)
             }
+            .desktopForm()
         }
         .navigationTitle("General")
         .toolbar {
@@ -112,6 +113,7 @@ struct WorkspaceGeneralView: View {
     private var details: some View {
         Section {
             TextField("What this workspace is for", text: optionalBinding(\.description), axis: .vertical)
+                .promptField()
                 .lineLimit(2...6)
                 .disabled(!canEdit)
         } header: {
@@ -119,6 +121,7 @@ struct WorkspaceGeneralView: View {
         }
         Section {
             TextField("Conventions, repositories, how to work here…", text: optionalBinding(\.context), axis: .vertical)
+                .promptField()
                 .lineLimit(4...14)
                 .disabled(!canEdit)
         } header: {
@@ -261,6 +264,7 @@ private struct IssuePrefixSheet: View {
                     )
                 }
             }
+            .desktopForm()
             .navigationTitle("Issue Prefix")
             .inlineNavigationTitle()
             .toolbar {
@@ -309,6 +313,7 @@ private struct DeleteWorkspaceSheet: View {
                         .disabled(typed != workspace.name || isDeleting)
                 }
             }
+            .desktopForm()
             .navigationTitle("Delete Workspace")
             .inlineNavigationTitle()
             .toolbar {

@@ -58,6 +58,7 @@ struct BillingSettingsView: View {
                 Text("Plans, seats and invoices are managed on the web.")
             }
         }
+        .desktopForm()
         .navigationTitle("Billing")
         .task {
             do {

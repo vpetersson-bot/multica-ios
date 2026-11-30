@@ -508,6 +508,7 @@ struct AgentEnvEditor: View {
                 }
             }
         }
+        .desktopForm()
         .navigationTitle("Environment")
         .inlineNavigationTitle()
         .toolbar {
@@ -587,6 +588,7 @@ struct AgentProfileForm: View {
                     Stepper("Concurrent runs: \(maxConcurrent)", value: $maxConcurrent, in: 1...20)
                 }
             }
+            .desktopForm()
             .navigationTitle("Edit Agent")
             .inlineNavigationTitle()
             .toolbar {

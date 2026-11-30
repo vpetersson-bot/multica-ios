@@ -154,6 +154,7 @@ struct ProjectFormView: View {
                     Section { Text(errorMessage).foregroundStyle(.red) }
                 }
             }
+            .desktopForm()
             .navigationTitle(original == nil ? "New Project" : "Edit Project")
             .inlineNavigationTitle()
             .toolbar {
@@ -282,7 +283,7 @@ struct ProjectFormView: View {
         Section {
             ForEach($repositories) { $draft in
                 VStack(alignment: .leading, spacing: 6) {
-                    TextField("https://github.com/org/repo", text: $draft.url)
+                    TextField("https://github.com/org/repo", text: $draft.url).promptField()
                         .entryKeyboard(.url)
                         .textCapitalization(.never)
                         .autocorrectionDisabled()

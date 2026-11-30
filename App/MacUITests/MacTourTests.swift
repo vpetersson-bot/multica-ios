@@ -13,12 +13,20 @@ final class MacTourTests: XCTestCase {
     @MainActor
     func testSignInWindow() {
         let app = XCUIApplication()
-        app.launchArguments = ["-ui-testing"]
+        app.launchArguments = ["-ui-testing", "-lastServerURL", "https://api.multica.ai"]
         app.launch()
         let window = app.windows.firstMatch
         XCTAssertTrue(window.waitForExistence(timeout: 15))
-        XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 10))
+        let email = app.textFields["sign-in.email"]
+        guard email.waitForExistence(timeout: 10) else {
+            snapshot(window, named: "mac-12-sign-in-missing")
+            return XCTFail("Sign-in email field did not appear")
+        }
         snapshot(window, named: "mac-12-sign-in")
+        XCTAssertLessThanOrEqual(email.frame.width, 400)
+        XCTAssertEqual(email.frame.midX, window.frame.midX, accuracy: 24)
+        XCTAssertGreaterThan(email.frame.minX - window.frame.minX, 24)
+        XCTAssertGreaterThan(window.frame.maxX - email.frame.maxX, 24)
     }
 
     @MainActor

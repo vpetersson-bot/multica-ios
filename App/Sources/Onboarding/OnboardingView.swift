@@ -64,6 +64,7 @@ private struct AboutYouStep: View {
                 }
             }
         }
+        .desktopForm(maximumWidth: 400)
         .navigationTitle("About You")
         .inlineNavigationTitle()
         .toolbar {
@@ -75,6 +76,7 @@ private struct AboutYouStep: View {
                     Task { await model.saveQuestionnaire(answers) }
                     onContinue()
                 }
+                .onboardingAction()
             }
             ToolbarItem(placement: .bottomToolbar) {
                 Button("Skip") { onContinue() }
@@ -132,6 +134,7 @@ private struct WorkspaceStep: View {
                 }
             }
         }
+        .desktopForm(maximumWidth: 400)
         .navigationTitle("Your Workspace")
         .sheet(isPresented: $showJoin) { JoinWorkspaceView() }
         .task { await loadInvitations() }

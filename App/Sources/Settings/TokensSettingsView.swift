@@ -133,7 +133,7 @@ private struct NewTokenSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                TextField("Name, e.g. Laptop CLI", text: $name)
+                TextField("Name, e.g. Laptop CLI", text: $name).promptField()
                 Picker("Expires", selection: $expiry) {
                     ForEach(PersonalAccessToken.expiryOptions, id: \.self) { days in
                         if let days {
@@ -144,6 +144,7 @@ private struct NewTokenSheet: View {
                     }
                 }
             }
+            .desktopForm()
             .navigationTitle("New Token")
             .inlineNavigationTitle()
             .toolbar {
@@ -184,6 +185,7 @@ private struct TokenRevealSheet: View {
                     Toggle("I've stored the token", isOn: $stored)
                 }
             }
+            .desktopForm()
             .navigationTitle(token.name)
             .inlineNavigationTitle()
             .toolbar {

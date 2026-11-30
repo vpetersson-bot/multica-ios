@@ -66,6 +66,7 @@ struct AutopilotFormView: View {
                     }
                 }
             }
+            .desktopForm()
             .navigationTitle(isCreate ? "New Autopilot" : "Edit Autopilot")
             .inlineNavigationTitle()
             .toolbar {

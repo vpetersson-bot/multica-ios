@@ -110,6 +110,7 @@ struct ManualAgentForm: View {
             }
             Section("Instructions") {
                 TextField("What should this agent do, and how?", text: $instructions, axis: .vertical)
+                    .promptField()
                     .lineLimit(4...12)
             }
             Section("Skills") {
@@ -125,6 +126,7 @@ struct ManualAgentForm: View {
                 }
             }
         }
+        .desktopForm()
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Create") { create() }
@@ -204,6 +206,7 @@ struct AgentBuilderView: View {
                 .disabled(runtimeID == nil || builder?.isStarting == true)
             }
         }
+        .desktopForm()
         .errorAlert(Binding(get: { builder?.errorMessage }, set: { if $0 == nil { builder?.clearError() } }))
     }
 
@@ -312,6 +315,7 @@ struct AgentDraftReview: View {
                 }
             }
         }
+        .desktopForm()
         .navigationTitle("Review Agent")
         .inlineNavigationTitle()
         .toolbar {

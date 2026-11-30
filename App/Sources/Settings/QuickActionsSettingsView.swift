@@ -169,7 +169,7 @@ private struct QuickActionEditorSheet: View {
                     TextField("Description", text: $description, axis: .vertical).lineLimit(1...3)
                 }
                 Section {
-                    TextField("What should the agent do?", text: $prompt, axis: .vertical).lineLimit(4...14)
+                    TextField("What should the agent do?", text: $prompt, axis: .vertical).lineLimit(4...14).promptField()
                 } header: {
                     Text("Prompt")
                 } footer: {
@@ -199,6 +199,7 @@ private struct QuickActionEditorSheet: View {
                     Text("Shared quick actions must run with an agent every member can use.")
                 }
             }
+            .desktopForm()
             .navigationTitle(original == nil ? "New Quick Action" : "Edit Quick Action")
             .inlineNavigationTitle()
             .toolbar {

@@ -69,6 +69,7 @@ struct JoinWorkspaceView: View {
                     }
                 }
             }
+            .desktopForm(maximumWidth: 400)
             .navigationTitle("Join Workspace")
             .inlineNavigationTitle()
             .toolbar {
@@ -86,12 +87,14 @@ struct JoinWorkspaceView: View {
     private var entrySection: some View {
         Section {
             TextField("Invite link or code", text: $input)
+                .promptField()
                 .textCapitalization(.never)
                 .autocorrectionDisabled()
                 .entryKeyboard(.url)
                 .submitLabel(.continue)
                 .onSubmit(continueWithInput)
             Button("Continue", action: continueWithInput)
+                .onboardingAction()
                 .disabled(input.trimmingCharacters(in: .whitespaces).isEmpty)
         } footer: {
             Text("Paste the invite link a workspace admin shared with you, or the link from your invitation email.")
@@ -133,6 +136,7 @@ struct JoinWorkspaceView: View {
                 Spacer()
             }
         }
+        .onboardingAction()
     }
 
     private func continueWithInput() {

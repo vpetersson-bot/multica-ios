@@ -51,6 +51,7 @@ struct SavedViewEditor: View {
                     FilterModeForm(filters: $filters, properties: properties)
                 }
             }
+            .desktopForm()
             .navigationTitle(isCreating ? "New View" : "Edit View")
             .inlineNavigationTitle()
             .toolbar {

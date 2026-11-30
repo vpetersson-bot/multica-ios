@@ -57,6 +57,7 @@ struct ProfileSettingsView: View {
 
             Section {
                 TextField("Name", text: $name)
+                    .promptField()
                     .entryContent(.name)
                     .focused($focused)
             } header: {
@@ -67,6 +68,7 @@ struct ProfileSettingsView: View {
 
             Section {
                 TextField("Role, focus, how you like to work…", text: $about, axis: .vertical)
+                    .promptField()
                     .lineLimit(3...10)
                     .focused($focused)
             } header: {
@@ -86,6 +88,7 @@ struct ProfileSettingsView: View {
                 Button("Sign Out", role: .destructive) { confirmSignOut = true }
             }
         }
+        .desktopForm()
         .navigationTitle("Profile")
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {

@@ -49,6 +49,7 @@ struct CodeSettingsView: View {
                 repositories(store)
                 pullRequests(store)
             }
+            .desktopForm()
         }
         .refreshable { await store.refresh() }
         .sheet(item: $editingRepo) { target in
@@ -268,15 +269,16 @@ private struct RepoEditorSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("https://github.com/org/repo", text: $url)
+                    TextField("https://github.com/org/repo", text: $url).promptField()
                         .entryKeyboard(.url)
                         .textCapitalization(.never)
                         .autocorrectionDisabled()
-                    TextField("What's in it (optional)", text: $description)
+                    TextField("What's in it (optional)", text: $description).promptField()
                 } footer: {
                     if isDuplicate { Text("That repository is already listed.").foregroundStyle(.red) }
                 }
             }
+            .desktopForm()
             .navigationTitle(original == nil ? "Add Repository" : "Edit Repository")
             .inlineNavigationTitle()
             .toolbar {
@@ -319,12 +321,13 @@ private struct ConnectVCSSheet: View {
                 Picker("Provider", selection: $provider) {
                     ForEach(VCSProvider.allCases, id: \.self) { Text($0.displayName).tag($0) }
                 }
-                TextField("https://git.example.com", text: $instanceURL)
+                TextField("https://git.example.com", text: $instanceURL).promptField()
                     .entryKeyboard(.url)
                     .textCapitalization(.never)
                     .autocorrectionDisabled()
                 SecureField("Access token", text: $token)
             }
+            .desktopForm()
             .navigationTitle("Connect a Forge")
             .inlineNavigationTitle()
             .toolbar {
@@ -369,6 +372,7 @@ private struct WebhookSecretSheet: View {
                 }
                 Toggle("I've saved the secret", isOn: $stored)
             }
+            .desktopForm()
             .navigationTitle("Webhook")
             .inlineNavigationTitle()
             .toolbar {

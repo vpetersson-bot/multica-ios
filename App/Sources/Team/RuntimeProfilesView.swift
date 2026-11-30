@@ -246,6 +246,7 @@ struct RuntimeProfileFormView: View {
                 }
                 Section {
                     TextField("claude --flag value", text: $draft.commandLine, axis: .vertical)
+                        .promptField()
                         .font(.body.monospaced())
                         .textCapitalization(.never)
                         .autocorrectionDisabled()
@@ -263,8 +264,10 @@ struct RuntimeProfileFormView: View {
                 }
                 Section("Description") {
                     TextField("What it's for", text: $draft.description, axis: .vertical).lineLimit(2...5)
+                        .promptField()
                 }
             }
+            .desktopForm()
             .navigationTitle(editing == nil ? "New Custom Runtime" : "Edit Custom Runtime")
             .inlineNavigationTitle()
             .toolbar {

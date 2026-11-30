@@ -34,6 +34,7 @@ struct CreateWorkspaceForm: View {
     var body: some View {
         Section {
             TextField("Workspace name", text: $name)
+                .promptField()
                 .textContentType(.organizationName)
                 .focused($nameFocused)
                 .onChange(of: name) { _, newValue in
@@ -58,6 +59,7 @@ struct CreateWorkspaceForm: View {
                         })
                 )
                 .textCapitalization(.never)
+                .promptField()
                 .autocorrectionDisabled()
             }
             .font(.body.monospaced())
@@ -84,6 +86,7 @@ struct CreateWorkspaceForm: View {
                 Text(verbatim: WorkspaceSlug.defaultIssuePrefix(for: slug).isEmpty ? "ACME" : WorkspaceSlug.defaultIssuePrefix(for: slug))
             }
             .textCapitalization(.characters)
+            .promptField()
             .autocorrectionDisabled()
             .font(.body.monospaced())
         } header: {
@@ -103,6 +106,7 @@ struct CreateWorkspaceForm: View {
                 }
             }
             .disabled(!canCreate)
+            .onboardingAction()
         }
         .onAppear { nameFocused = true }
     }
@@ -140,6 +144,7 @@ struct CreateWorkspaceView: View {
             Form {
                 CreateWorkspaceForm { dismiss() }
             }
+            .desktopForm(maximumWidth: 400)
             .navigationTitle("New Workspace")
             .inlineNavigationTitle()
             .toolbar {

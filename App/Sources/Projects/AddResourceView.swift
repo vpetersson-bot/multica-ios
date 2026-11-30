@@ -64,6 +64,7 @@ struct AddResourceView: View {
                     Section { Text(errorMessage).foregroundStyle(.red) }
                 }
             }
+            .desktopForm()
             .navigationTitle("Add Resource")
             .inlineNavigationTitle()
             .toolbar {
@@ -86,7 +87,7 @@ struct AddResourceView: View {
     @ViewBuilder
     private var repositoryFields: some View {
         Section {
-            TextField("https://github.com/org/repo", text: $url)
+            TextField("https://github.com/org/repo", text: $url).promptField()
                 .entryKeyboard(.url)
                 .entryContent(.url)
                 .textCapitalization(.never)

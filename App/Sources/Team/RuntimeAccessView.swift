@@ -168,6 +168,7 @@ struct RuntimeAccessSheet: View {
                     }
                 }
             }
+            .desktopForm()
             .navigationTitle("Runtime Access")
             .inlineNavigationTitle()
             .toolbar {

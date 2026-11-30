@@ -244,7 +244,7 @@ private struct InviteMemberSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("name@example.com", text: $email)
+                    TextField("name@example.com", text: $email).promptField()
                         .entryKeyboard(.email)
                         .entryContent(.email)
                         .textCapitalization(.never)
@@ -271,6 +271,7 @@ private struct InviteMemberSheet: View {
                     }
                 }
             }
+            .desktopForm()
             .navigationTitle("Invite")
             .inlineNavigationTitle()
             .toolbar {
@@ -325,6 +326,7 @@ private struct NewShareLinkSheet: View {
                     }
                 }
             }
+            .desktopForm()
             .navigationTitle("Invite Link")
             .inlineNavigationTitle()
             .toolbar {
