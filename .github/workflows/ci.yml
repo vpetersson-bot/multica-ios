@@ -15,6 +15,45 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    name: Changed paths
+    runs-on: ubuntu-latest
+    outputs:
+      native: ${{ steps.paths.outputs.native }}
+      macos-app: ${{ steps.paths.outputs.macos-app }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Classify changes
+        id: paths
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import subprocess
+
+          event, base, head = (os.environ[key] for key in ("EVENT", "BASE", "HEAD"))
+          if event == "workflow_dispatch" or not base or set(base) == {"0"}:
+              native = macos_app = True
+          else:
+              comparison = f"{base}...{head}" if event == "pull_request" else f"{base}..{head}"
+              paths = subprocess.check_output(
+                  ["git", "diff", "--name-only", "--no-renames", "-z", comparison]
+              ).decode("utf-8", errors="surrogateescape").split("\0")
+              paths = [path for path in paths if path]
+              native = any(not (path.startswith("docs/") or path.endswith(".md")) for path in paths)
+              macos_app = native and any(
+                  path.startswith(("App/", "Packages/", ".github/workflows/")) for path in paths
+              )
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(f"native={str(native).lower()}\n")
+              output.write(f"macos-app={str(macos_app).lower()}\n")
+          PY
+
   lint:
     name: Lint
     runs-on: ubuntu-latest
@@ -31,6 +70,8 @@ jobs:
       - uses: actions/checkout@v7
       - name: Every string is in a catalog and translated
         run: python3 scripts/localization.py check
+      - name: Simulator recovery preserves real failures
+        run: python3 -B -m unittest discover -s scripts/tests -p 'test_ui_test_devices.py'
 
   official-actions:
     name: Official actions only
@@ -101,6 +142,8 @@ jobs:
 
   kit-macos:
     name: MulticaKit · macOS
+    needs: changes
+    if: needs.changes.outputs.native == 'true' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/master'))
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v7
@@ -112,7 +155,9 @@ jobs:
 
   macos:
     name: macOS app
-    runs-on: macos-15
+    needs: changes
+    if: needs.changes.outputs.macos-app == 'true'
+    runs-on: macos-15-intel
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
@@ -144,27 +189,6 @@ jobs:
           xcodebuild test-without-building \
             -project App/Multica.xcodeproj -scheme MulticaMac -derivedDataPath build \
             -destination 'platform=macOS' -only-testing:MulticaTests -quiet
-      - name: UI tour
-        timeout-minutes: 20
-        run: |
-          set -o pipefail
-          TEST_RUNNER_SCREENSHOT_DIR="$PWD/screenshots-macos" xcodebuild test-without-building \
-            -project App/Multica.xcodeproj -scheme MulticaMac -derivedDataPath build \
-            -destination 'platform=macOS' -only-testing:MulticaMacUITests \
-            -resultBundlePath results/MacUITour.xcresult -quiet
-      - name: Collect crash reports
-        if: failure()
-        run: |
-          mkdir -p results/crashes
-          cp ~/Library/Logs/DiagnosticReports/Multica* results/crashes/ 2>/dev/null || true
-          ls results/crashes
-      - name: Upload screenshots
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: screenshots-macos
-          path: screenshots-macos
-          if-no-files-found: ignore
       # Unsigned until there is a Developer ID to sign and notarise with.
       # Open it with right-click › Open, or `xattr -dr com.apple.quarantine`.
       - name: Build the app (Release, Apple silicon and Intel)
@@ -176,8 +200,10 @@ jobs:
             -configuration Release \
             -destination 'generic/platform=macOS' \
             -derivedDataPath build-release \
+            ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
             CODE_SIGNING_ALLOWED=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
             -quiet 2>&1 | tee xcodebuild-release.log
+          lipo -verify_arch arm64 x86_64 build-release/Build/Products/Release/Multica.app/Contents/MacOS/Multica
           ditto -c -k --keepParent build-release/Build/Products/Release/Multica.app Multica-macOS-unsigned.zip
       - name: Upload the unsigned app
         uses: actions/upload-artifact@v7
@@ -195,9 +221,67 @@ jobs:
             xcodebuild.log
             xcodebuild-release.log
 
+  macos-ui:
+    name: macOS UI tour
+    needs: changes
+    if: needs.changes.outputs.macos-app == 'true'
+    # Intel's virtual GPU aborts in Metal/RenderBox during project rendering.
+    # Keep compilation/packaging on Intel and exercise the GUI on Apple silicon.
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Select Xcode 26.3
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.3.app
+          xcodebuild -version
+      - name: Install tools
+        run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate --spec App/project.yml
+      - name: Build native UI test bundle
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing \
+            -project App/Multica.xcodeproj -scheme MulticaMac \
+            -destination 'platform=macOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
+            -quiet 2>&1 | tee xcodebuild.log
+      - name: UI tour
+        timeout-minutes: 20
+        run: |
+          set -o pipefail
+          TEST_RUNNER_SCREENSHOT_DIR="$PWD/screenshots-macos" xcodebuild test-without-building \
+            -project App/Multica.xcodeproj -scheme MulticaMac -derivedDataPath build \
+            -destination 'platform=macOS' -only-testing:MulticaMacUITests \
+            -resultBundlePath results/MacUITour.xcresult -quiet
+      - name: Collect crash reports
+        if: failure()
+        run: |
+          mkdir -p results/crashes
+          cp ~/Library/Logs/DiagnosticReports/Multica* results/crashes/ 2>/dev/null || true
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots-macos
+          path: screenshots-macos
+          if-no-files-found: ignore
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: TestResults-macos-ui
+          path: |
+            results
+            build/Logs/Test
+            xcodebuild.log
+
   ios-build:
     # Fast and required on master: the app compiles warning-free and its unit tests pass.
     name: iOS build
+    needs: changes
+    if: needs.changes.outputs.native == 'true'
     runs-on: macos-15
     timeout-minutes: 30
     steps:
@@ -239,54 +323,62 @@ jobs:
           name: xcodebuild-log
           path: xcodebuild.log
 
-  ios-ui:
-    # Branches run the UI tour on an iPhone Pro and an 11-inch iPad Pro (the
-    # 13-inch iPad Pro taps list rows unreliably under XCUITest); pushes to master
-    # cover every screen class.
-    name: iOS UI tests · ${{ matrix.family }}
-    needs: ios-build
-    runs-on: macos-15
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix:
-        family: [iphone, ipad]
-    env:
-      UI_TEST_CLASSES: ${{ github.ref != 'refs/heads/master' && (matrix.family == 'iphone' && 'iphone-pro' || 'ipad-pro-11') || '' }}
+  # Separate calls give each required result its own execution dependency.
+  # There is no shared matrix result or fail-fast cancellation between families.
+  ios-ui-iphone:
+    name: iOS UI execution · iphone
+    needs: [changes, ios-build]
+    if: needs.changes.outputs.native == 'true'
+    uses: ./.github/workflows/ios-ui.yml
+    with:
+      family: iphone
+
+  ios-ui-iphone-check:
+    name: iOS UI tests · iphone
+    needs: [changes, ios-build, ios-ui-iphone]
+    if: always()
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - name: Select latest Xcode
+      - name: Report native tests or intentional documentation skip
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          NATIVE: ${{ needs.changes.outputs.native }}
+          BUILD_RESULT: ${{ needs.ios-build.result }}
+          UI_RESULT: ${{ needs.ios-ui-iphone.result }}
         run: |
-          sudo xcode-select -s "$(find /Applications -maxdepth 1 -name 'Xcode_*.app' | sort -V | tail -1)"
-          xcodebuild -version
-      - name: Install tools
-        run: brew install xcodegen
-      - name: Generate project
-        run: xcodegen generate --spec App/project.yml
-      - name: Build for testing
+          test "$CHANGES_RESULT" = success
+          if [ "$NATIVE" = false ]; then
+            echo 'Documentation-only change; native tests intentionally skipped.'
+          else
+            test "$BUILD_RESULT" = success
+            test "$UI_RESULT" = success
+          fi
+
+  ios-ui-ipad:
+    name: iOS UI execution · ipad
+    needs: [changes, ios-build]
+    if: needs.changes.outputs.native == 'true'
+    uses: ./.github/workflows/ios-ui.yml
+    with:
+      family: ipad
+
+  ios-ui-ipad-check:
+    name: iOS UI tests · ipad
+    needs: [changes, ios-build, ios-ui-ipad]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report native tests or intentional documentation skip
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          NATIVE: ${{ needs.changes.outputs.native }}
+          BUILD_RESULT: ${{ needs.ios-build.result }}
+          UI_RESULT: ${{ needs.ios-ui-ipad.result }}
         run: |
-          set -o pipefail
-          xcodebuild build-for-testing \
-            -project App/Multica.xcodeproj \
-            -scheme Multica \
-            -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
-            -quiet 2>&1 | tee xcodebuild.log
-      - name: UI tests (${{ env.UI_TEST_CLASSES || format('every supported {0} screen class', matrix.family) }})
-        run: scripts/ui-test-devices.sh ${{ matrix.family }}
-      - name: Upload screenshots
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: screenshots-${{ matrix.family }}
-          path: screenshots
-          if-no-files-found: ignore
-      - name: Upload test results
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: TestResults-${{ matrix.family }}
-          path: |
-            results
-            xcodebuild.log
+          test "$CHANGES_RESULT" = success
+          if [ "$NATIVE" = false ]; then
+            echo 'Documentation-only change; native tests intentionally skipped.'
+          else
+            test "$BUILD_RESULT" = success
+            test "$UI_RESULT" = success
+          fi

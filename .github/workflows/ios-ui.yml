@@ -1,0 +1,61 @@
+name: iOS UI execution
+
+on:
+  workflow_call:
+    inputs:
+      family:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  tour:
+    name: UI tour
+    # Use the Intel pool for simulator tours; app/build checks stay on arm64.
+    runs-on: macos-15-intel
+    timeout-minutes: 120
+    env:
+      UI_TEST_RUNTIME_VERSION: '26.2'
+      UI_TEST_CLASSES: ${{ github.ref != 'refs/heads/master' && (inputs.family == 'iphone' && 'iphone-pro' || 'ipad-pro-11') || '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Select Xcode 26.3
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.3.app
+          xcodebuild -version
+          uname -m
+      - name: Install tools
+        run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate --spec App/project.yml
+      - name: Build for testing
+        # Compile the simulator test bundle on the same Intel runner that runs it.
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing \
+            -project App/Multica.xcodeproj \
+            -scheme Multica \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            -quiet 2>&1 | tee xcodebuild.log
+      - name: UI tests (${{ env.UI_TEST_CLASSES || format('every supported {0} screen class', inputs.family) }})
+        run: scripts/ui-test-devices.sh ${{ inputs.family }}
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots-${{ inputs.family }}
+          path: screenshots
+          if-no-files-found: ignore
+      - name: Upload test results
+        # Keep the original startup failure even when the recovery run passes.
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: TestResults-${{ inputs.family }}
+          path: |
+            results
+            xcodebuild.log
