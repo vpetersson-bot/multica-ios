@@ -22,17 +22,12 @@ final class ImageViewerTests: XCTestCase {
 
         // The comment's attachment, labelled with its file name.
         let image = app.buttons.matching(NSPredicate(format: "identifier == 'image-preview' AND label == 'detail-layout.png'"))
-        var attempts = 0
-        while waitForHittable(image, timeout: 1) == nil && attempts < 10 {
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.75))
-            start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.35)))
-            attempts += 1
-        }
-        guard let target = firstHittable(image) else {
-            return XCTFail("The comment image never came on screen")
+        guard let target = revealImage(app, matching: image) else {
+            snapshot(app, named: "15-comment-image-not-visible")
+            return XCTFail("The comment image never became fully visible above the composer")
         }
         snapshot(app, named: "15-comment-image")
-        target.tap()
+        target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
 
         // iOS 26 can show the image with its title and toolbar hidden. The
         // Quick Look container still exists in that state (as seen in CI's tree).
@@ -82,6 +77,26 @@ final class ImageViewerTests: XCTestCase {
         if !dismissed { snapshot(app, named: "17-image-viewer-dismiss-failed") }
         XCTAssertTrue(dismissed, "Quick Look did not dismiss")
         XCTAssertTrue(app.navigationBars["ACME-3"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    private func revealImage(_ app: XCUIApplication, matching images: XCUIElementQuery) -> XCUIElement? {
+        let composer = app.textFields["comment.composer"]
+        let bar = app.navigationBars["ACME-3"]
+        guard composer.waitForExistence(timeout: 5) else { return nil }
+        for _ in 0..<12 {
+            let image = waitForHittable(images, timeout: 1)
+            let top = bar.frame.maxY + 8
+            let bottom = composer.frame.minY - 24
+            // A partially visible button is hittable even when its centre is
+            // covered by the pinned composer. Tap only a fully exposed image.
+            if let image, image.frame.minY > top, image.frame.maxY < bottom { return image }
+            let scrollUp = image == nil || image!.frame.minY >= top
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: scrollUp ? 0.75 : 0.35))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: scrollUp ? 0.35 : 0.75))
+            start.press(forDuration: 0.05, thenDragTo: end)
+        }
+        return nil
     }
 
     @MainActor
