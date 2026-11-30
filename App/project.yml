@@ -6,12 +6,14 @@ options:
     macOS: "15.0"
   createIntermediateGroups: true
   developmentLanguage: en
+configFiles:
+  Debug: Config.xcconfig
+  Release: Config.xcconfig
 settings:
   base:
     SWIFT_VERSION: "6.0"
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
-    DEVELOPMENT_TEAM: ""
     # The app's bundle ID; the widget, tests and app group derive from it.
     # Release builds override it (see .github/workflows/testflight.yml).
     APP_BUNDLE_ID: com.vpetersson.multica
