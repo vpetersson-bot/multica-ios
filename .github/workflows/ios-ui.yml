@@ -51,7 +51,8 @@ jobs:
           path: screenshots
           if-no-files-found: ignore
       - name: Upload test results
-        if: failure()
+        # Keep the original startup failure even when the recovery run passes.
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: TestResults-${{ inputs.family }}

@@ -50,6 +50,41 @@ failures=()
 skipped=()
 summary="| Class | Device | Result |\n| --- | --- | --- |\n"
 
+prepare_simulator() {
+  defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false || return 1
+  xcrun simctl boot "$udid" || return 1
+  xcrun simctl bootstatus "$udid" -b || return 1
+  xcrun simctl spawn "$udid" defaults write com.apple.keyboard.preferences \
+    KeyboardDidShowContinuousPathIntroduction -bool true || return 1
+  xcrun simctl spawn "$udid" defaults write com.apple.keyboard.preferences \
+    KeyboardContinuousPathEnabled -bool false || return 1
+  # bootstatus can finish before accessibility services settle on Intel hosts.
+  sleep 20
+  xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiBars 3 \
+    --cellularBars 4 --batteryState charged --batteryLevel 100 >/dev/null 2>&1 || true
+}
+
+run_ui_tests() {
+  local suffix=$1
+  TEST_RUNNER_SCREENSHOT_DIR="$PWD/screenshots/$label" TEST_RUNNER_README_SCREENSHOTS=$readme \
+    xcodebuild test-without-building \
+    -project App/Multica.xcodeproj -scheme Multica -derivedDataPath build \
+    -destination "id=$udid" -only-testing:MulticaUITests \
+    -test-timeouts-enabled YES -default-test-execution-time-allowance 900 \
+    -maximum-test-execution-time-allowance 1200 \
+    -retry-tests-on-failure -test-iterations 2 \
+    -resultBundlePath "results/$label$suffix.xcresult" -quiet 2>&1 | tee "results/$label$suffix.log"
+}
+
+failed_before_tests() {
+  # Fail closed: a missing/unreadable bundle or count must never qualify.
+  xcrun xcresulttool get test-results summary --path "results/$label.xcresult" \
+    > "results/$label-summary.json" 2> "results/$label-summary-error.log" || return 1
+  jq -e '.totalTestCount == 0' "results/$label-summary.json" >/dev/null || return 1
+  grep -Eiq 'Timed out waiting for AX loaded notification|[Tt]imed out (waiting for|while).*([Ll]aunch|[Tt]est runner)|([Ll]aunch|[Tt]est runner).*([Tt]imed out|[Tt]imeout)' \
+    "results/$label-summary.json" "results/$label.log"
+}
+
 for entry in "${CLASSES[@]}"; do
   label=${entry%%|*}
   pattern=${entry#*|}
@@ -73,22 +108,21 @@ for entry in "${CLASSES[@]}"; do
     continue
   fi
   echo "::group::$label — $name ($udid)"
-  xcrun simctl boot "$udid" >/dev/null 2>&1 || true
-  # Wait until the simulator has finished booting: launching the app earlier
-  # fails with "Timed out while acquiring background assertion" on big iPads.
-  xcrun simctl bootstatus "$udid" -b >/dev/null 2>&1 || true
-  # A fixed, tidy status bar so screenshots don't change with the clock.
-  xcrun simctl bootstatus "$udid" >/dev/null 2>&1 || true
-  xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiBars 3 \
-    --cellularBars 4 --batteryState charged --batteryLevel 100 >/dev/null 2>&1 || true
   readme=0
   [[ "$README_CLASSES" == *" $label "* ]] && readme=1
-  if TEST_RUNNER_SCREENSHOT_DIR="$PWD/screenshots/$label" TEST_RUNNER_README_SCREENSHOTS=$readme \
-      xcodebuild test-without-building \
-      -project App/Multica.xcodeproj -scheme Multica -derivedDataPath build \
-      -destination "id=$udid" -only-testing:MulticaUITests \
-      -retry-tests-on-failure -test-iterations 2 \
-      -resultBundlePath "results/$label.xcresult" -quiet 2>&1 | tee "results/$label.log"; then
+  passed=0
+  if prepare_simulator; then
+    if run_ui_tests ""; then
+      passed=1
+    elif failed_before_tests; then
+      echo "::warning::No tests started after a simulator launch timeout; erase and retry once."
+      # Preserve the original bundle/log and use a separate path for recovery.
+      if xcrun simctl shutdown "$udid" && xcrun simctl erase "$udid" && prepare_simulator; then
+        if run_ui_tests "-startup-retry"; then passed=1; fi
+      fi
+    fi
+  fi
+  if ((passed)); then
     summary+="| $label | $name | ✅ |\n"
   else
     failures+=("$label")
