@@ -248,7 +248,7 @@ private struct SavedViewConditionEditor: View {
             }
         }
         .navigationTitle(catalog.title(of: condition.field))
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
     }
 
     private var fieldBinding: Binding<FilterField> {
@@ -351,8 +351,8 @@ private struct TypedValueSection: View {
                 dateEditor
             } else {
                 TextField(placeholder, text: $draft)
-                    .keyboardType(kind == .number ? .decimalPad : .default)
-                    .textInputAutocapitalization(.never)
+                    .entryKeyboard(kind == .number ? .decimal : .standard)
+                    .textCapitalization(.never)
                     .autocorrectionDisabled()
                     .onChange(of: draft) { commit() }
             }
