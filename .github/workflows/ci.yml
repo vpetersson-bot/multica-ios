@@ -189,27 +189,6 @@ jobs:
           xcodebuild test-without-building \
             -project App/Multica.xcodeproj -scheme MulticaMac -derivedDataPath build \
             -destination 'platform=macOS' -only-testing:MulticaTests -quiet
-      - name: UI tour
-        timeout-minutes: 20
-        run: |
-          set -o pipefail
-          TEST_RUNNER_SCREENSHOT_DIR="$PWD/screenshots-macos" xcodebuild test-without-building \
-            -project App/Multica.xcodeproj -scheme MulticaMac -derivedDataPath build \
-            -destination 'platform=macOS' -only-testing:MulticaMacUITests \
-            -resultBundlePath results/MacUITour.xcresult -quiet
-      - name: Collect crash reports
-        if: failure()
-        run: |
-          mkdir -p results/crashes
-          cp ~/Library/Logs/DiagnosticReports/Multica* results/crashes/ 2>/dev/null || true
-          ls results/crashes
-      - name: Upload screenshots
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: screenshots-macos
-          path: screenshots-macos
-          if-no-files-found: ignore
       # Unsigned until there is a Developer ID to sign and notarise with.
       # Open it with right-click › Open, or `xattr -dr com.apple.quarantine`.
       - name: Build the app (Release, Apple silicon and Intel)
@@ -241,6 +220,62 @@ jobs:
             build/Logs/Test
             xcodebuild.log
             xcodebuild-release.log
+
+  macos-ui:
+    name: macOS UI tour
+    needs: changes
+    if: needs.changes.outputs.macos-app == 'true'
+    # Intel's virtual GPU aborts in Metal/RenderBox during project rendering.
+    # Keep compilation/packaging on Intel and exercise the GUI on Apple silicon.
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Select Xcode 26.3
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.3.app
+          xcodebuild -version
+      - name: Install tools
+        run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate --spec App/project.yml
+      - name: Build native UI test bundle
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing \
+            -project App/Multica.xcodeproj -scheme MulticaMac \
+            -destination 'platform=macOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
+            -quiet 2>&1 | tee xcodebuild.log
+      - name: UI tour
+        timeout-minutes: 20
+        run: |
+          set -o pipefail
+          TEST_RUNNER_SCREENSHOT_DIR="$PWD/screenshots-macos" xcodebuild test-without-building \
+            -project App/Multica.xcodeproj -scheme MulticaMac -derivedDataPath build \
+            -destination 'platform=macOS' -only-testing:MulticaMacUITests \
+            -resultBundlePath results/MacUITour.xcresult -quiet
+      - name: Collect crash reports
+        if: failure()
+        run: |
+          mkdir -p results/crashes
+          cp ~/Library/Logs/DiagnosticReports/Multica* results/crashes/ 2>/dev/null || true
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots-macos
+          path: screenshots-macos
+          if-no-files-found: ignore
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: TestResults-macos-ui
+          path: |
+            results
+            build/Logs/Test
+            xcodebuild.log
 
   ios-build:
     # Fast and required on master: the app compiles warning-free and its unit tests pass.
