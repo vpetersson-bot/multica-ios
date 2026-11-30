@@ -10,6 +10,7 @@
 # Exits non-zero if any device fails; classes the runner can't provide are
 # reported and skipped. Pass "iphone" or "ipad" to run only that family, and
 # set UI_TEST_CLASSES (comma-separated labels) to run only those classes.
+# UI_TEST_RUNTIME_VERSION optionally pins the simulator runtime (e.g. 26.2).
 set -uo pipefail
 mkdir -p results screenshots
 
@@ -34,8 +35,13 @@ README_CLASSES=" iphone-pro ipad-pro-13 "
 
 family=${1:-}
 runtime_json=$(xcrun simctl list runtimes available --json \
-  | jq '[.runtimes[] | select(.platform == "iOS")] | sort_by(.version | split(".") | map(tonumber)) | last')
+  | jq --arg version "${UI_TEST_RUNTIME_VERSION:-}" \
+    '[.runtimes[] | select(.platform == "iOS") | select($version == "" or .version == $version)] | sort_by(.version | split(".") | map(tonumber)) | last')
 runtime=$(jq -r '.identifier' <<<"$runtime_json")
+if [[ -z "$runtime" || "$runtime" == null ]]; then
+  echo "::error::No available iOS runtime matches ${UI_TEST_RUNTIME_VERSION:-the default selection}"
+  exit 1
+fi
 echo "Using runtime $runtime"
 # Only device types this runtime supports, oldest to newest.
 devicetypes=$(jq '{devicetypes: .supportedDeviceTypes}' <<<"$runtime_json")
