@@ -227,18 +227,29 @@ private struct WorkSplitView: View {
         }
     }
 
-    @ViewBuilder private var detail: some View {
-        switch selection {
+    private var detail: some View {
+        WorkDestinationView(destination: selection)
+    }
+}
+
+/// The screen for a Work destination, shared by the iOS Work tab and the
+/// Mac sidebar.
+struct WorkDestinationView: View {
+    @Environment(SavedViewsStore.self) private var views
+    let destination: WorkDestination?
+
+    var body: some View {
+        switch destination {
         case .view(let view):
-            IssueBoardScreen(source: .builtin(view)).id(selection)
+            IssueBoardScreen(source: .builtin(view)).id(destination)
         case .savedView(let id):
             if let view = views.view(id: id) {
-                IssueBoardScreen(source: .saved(view)).id(selection)
+                IssueBoardScreen(source: .saved(view)).id(destination)
             } else {
                 ContentUnavailableView("View Not Found", systemImage: "eye.slash", description: Text("It may have been deleted."))
             }
         case .issue(let id):
-            IssueDetailView(issueID: id).id(selection)
+            IssueDetailView(issueID: id).id(destination)
         case .project(let project):
             ProjectDetailView(project: project).id(project.id)
         case .allProjects:

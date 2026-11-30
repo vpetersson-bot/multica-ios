@@ -131,7 +131,7 @@ targets:
         TEST_HOST[sdk=macosx*]: $(BUILT_PRODUCTS_DIR)/Multica.app/Contents/MacOS/Multica
         BUNDLE_LOADER: $(TEST_HOST)
         LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]: $(inherited) @loader_path/../Frameworks
-  # The UI tour drives the iPhone and iPad layouts; the Mac gets its own.
+  # The UI tour drives the iPhone and iPad layouts; the Mac has its own below.
   MulticaUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -144,6 +144,19 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).uitests
         TEST_TARGET_NAME: Multica
+  # The Mac UI tour: the sidebar, menu commands and windows with demo data.
+  MulticaMacUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources:
+      - path: MacUITests
+    dependencies:
+      - target: Multica
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: org.example.multica-ios.macuitests
+        TEST_TARGET_NAME: Multica
 schemes:
   # Builds and tests on iOS; pick "My Mac" to run the Mac app.
   Multica:
@@ -155,7 +168,7 @@ schemes:
       targets:
         - MulticaTests
         - MulticaUITests
-  # The Mac app and its unit tests. The UI tour is iOS-only for now.
+  # The Mac app, its unit tests and its UI tour.
   MulticaMac:
     build:
       targets:
@@ -166,3 +179,4 @@ schemes:
       gatherCoverageData: true
       targets:
         - MulticaTests
+        - MulticaMacUITests

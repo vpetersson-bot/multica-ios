@@ -89,6 +89,9 @@ struct ChatComposer: View {
             Button("Stop", role: .destructive) { Task { await store.stop() } }
         }
         .errorAlert($attachError)
+        .acceptsFiles { file in
+            await attach(file.data, filename: file.filename, contentType: file.contentType)
+        }
     }
 
     private var attachMenu: some View {
@@ -101,6 +104,7 @@ struct ChatComposer: View {
                 .symbolRenderingMode(.hierarchical)
                 .frame(height: 34)
         }
+        .inlineMenuStyle()
         .accessibilityLabel("Attach")
     }
 
@@ -126,6 +130,7 @@ struct ChatComposer: View {
             }
             .disabled(!hasContent || store.isUploading)
             .accessibilityLabel("Send")
+            .keyboardShortcut(.return, modifiers: .command)
             .contextMenu {
                 if store.isAgentWorking && store.canSendWhileWorking {
                     if store.pendingTask.canSupplement != false && store.draftAttachments.isEmpty {
@@ -233,6 +238,7 @@ private struct QueuedFollowUps: View {
                     } label: {
                         Image(systemName: "ellipsis.circle")
                     }
+                    .inlineMenuStyle()
                     .accessibilityLabel("Queued message actions")
                 }
                 .font(.subheadline)

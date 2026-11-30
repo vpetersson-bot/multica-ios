@@ -43,9 +43,10 @@ struct MulticaApp: App {
     }
 
     private static let isHostingUnitTests = NSClassFromString("XCTestCase") != nil
+    static let mainWindowID = "main"
 
     var body: some Scene {
-        WindowGroup {
+        WindowGroup(id: Self.mainWindowID) {
             if Self.isHostingUnitTests {
                 // Unit tests load into the app process; keep it inert so they don't hit the network or Keychain.
                 Color.clear
@@ -80,6 +81,26 @@ struct MulticaApp: App {
                 }
             }
         }
+        #if os(macOS)
+            .defaultSize(width: 1180, height: 780)
+            .commands {
+                SidebarCommands()
+                MulticaCommands()
+            }
+        #endif
+
+        #if os(macOS)
+            Settings {
+                MacSettingsScene()
+                    .environment(model)
+            }
+
+            WindowGroup("Issue", id: "issue", for: IssueRoute.self) { $route in
+                MacIssueWindow(route: route)
+                    .environment(model)
+            }
+            .defaultSize(width: 760, height: 820)
+        #endif
     }
 }
 
@@ -103,10 +124,16 @@ struct RootView: View {
             case .onboarding:
                 OnboardingView()
             case .ready(let session):
-                MainTabView()
-                    .environment(session)
-                    .environment(session.directory)
-                    .id(session.workspace.id)
+                Group {
+                    #if os(macOS)
+                        MacMainView()
+                    #else
+                        MainTabView()
+                    #endif
+                }
+                .environment(session)
+                .environment(session.directory)
+                .id(session.workspace.id)
             }
         }
         .environment(\.multicaServer, model.server)

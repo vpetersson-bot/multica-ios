@@ -86,6 +86,7 @@ private struct PropertyRow: View {
             } label: {
                 valueLabel(IssuePropertyValue.string(value).flatMap { property.option(id: $0) }.map { [$0] } ?? [])
             }
+            .inlineMenuStyle()
         case .multiSelect:
             Menu {
                 ForEach(property.options) { option in
@@ -101,6 +102,7 @@ private struct PropertyRow: View {
             } label: {
                 valueLabel(IssuePropertyValue.strings(value).compactMap { property.option(id: $0) })
             }
+            .inlineMenuStyle()
             .keepsMenuOpen()
         case .actor, .multiActor:
             actorMenu
@@ -150,6 +152,7 @@ private struct PropertyRow: View {
                 .foregroundStyle(ids.isEmpty ? .secondary : .primary)
                 .lineLimit(1)
         }
+        .inlineMenuStyle()
         .disabled(locked)
     }
 

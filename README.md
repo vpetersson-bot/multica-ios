@@ -100,7 +100,7 @@ Choose your signing team in the Multica target, then run.
 
 The same target builds a native macOS app (macOS 15 or newer). It is SwiftUI on the Mac, not Mac Catalyst. Pick the **MulticaMac** scheme and **My Mac**, then run. Platform differences live in small seams in `App/Sources/Platform`, so every screen is shared.
 
-CI's **macOS app** job builds it with Swift warnings as errors, runs the unit tests on macOS, and uploads an unsigned universal build as the `Multica-macOS-unsigned` artifact. To open the unsigned build, right-click it and choose **Open**.
+CI's **macOS app** job builds it with Swift warnings as errors, runs the unit tests and a UI tour on macOS (the tour's screenshots are uploaded as `screenshots-macos`), and uploads an unsigned universal build as the `Multica-macOS-unsigned` artifact. To open the unsigned build, right-click it and choose **Open**.
 
 ## Self-hosted servers
 

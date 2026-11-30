@@ -122,7 +122,7 @@ private struct IssueBoardContent: View {
                         NavigationLink(value: IssueRoute(id: issue.id)) {
                             IssueRow(issue: issue)
                         }
-                        .contextMenu { PinButton(type: .issue, id: issue.id) }
+                        .contextMenu { IssueContextMenu(issueID: issue.id) }
                     }
                     if column.hasMore {
                         LoadMoreRow(isLoading: store.loadingMore.contains(column.id)) {
@@ -317,7 +317,7 @@ private struct BoardColumn: View {
                                 .contentShape(RoundedRectangle(cornerRadius: 12))
                         }
                         .buttonStyle(.plain)
-                        .contextMenu { PinButton(type: .issue, id: issue.id) }
+                        .contextMenu { IssueContextMenu(issueID: issue.id) }
                     }
                     if column.hasMore {
                         LoadMoreRow(isLoading: store.loadingMore.contains(column.id)) {
@@ -373,5 +373,22 @@ extension IssueSortField {
         case .title: String(localized: "Title")
         default: rawValue
         }
+    }
+}
+
+/// The context menu of an issue row: pin, and on the Mac, open the issue in
+/// its own window.
+struct IssueContextMenu: View {
+    let issueID: String
+    #if os(macOS)
+        @Environment(\.openWindow) private var openWindow
+    #endif
+
+    var body: some View {
+        #if os(macOS)
+            Button("Open in New Window", systemImage: "macwindow.badge.plus") { openWindow(value: IssueRoute(id: issueID)) }
+            Divider()
+        #endif
+        PinButton(type: .issue, id: issueID)
     }
 }

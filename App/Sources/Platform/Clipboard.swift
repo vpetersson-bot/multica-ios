@@ -38,6 +38,15 @@ enum Clipboard {
         #endif
     }
 
+    #if os(macOS)
+        /// The clipboard's image, as PNG or TIFF data. iOS reads pasted
+        /// images through `PasteButton` instead, which needs no prompt.
+        static func imageData() -> Data? {
+            let pasteboard = NSPasteboard.general
+            return pasteboard.data(forType: .png) ?? pasteboard.data(forType: .tiff)
+        }
+    #endif
+
     /// Notifications after which `hasImage` may have changed. macOS has no
     /// clipboard change notification, so it re-checks when the app or a
     /// window becomes active, which is when another app could have copied.

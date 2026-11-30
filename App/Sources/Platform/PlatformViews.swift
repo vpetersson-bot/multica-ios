@@ -80,6 +80,20 @@ extension View {
         #endif
     }
 
+    /// A menu drawn as its own label, like on iOS. A Mac menu is a pop-up
+    /// button with a chevron by default, which stretches inline menus such
+    /// as the paperclip or the reaction picker.
+    func inlineMenuStyle() -> some View {
+        #if os(iOS)
+            self
+        #else
+            menuStyle(.button)
+                .buttonStyle(.plain)
+                .menuIndicator(.hidden)
+                .fixedSize()
+        #endif
+    }
+
     /// Keeps a menu open after a choice, for multi-select menus on iOS. Mac
     /// menus always close; their checkmarks still show the selection.
     func keepsMenuOpen() -> some View {
@@ -118,15 +132,70 @@ extension View {
     }
 
     /// A search field that is always visible: in the navigation bar drawer on
-    /// iOS, in the window toolbar on macOS.
+    /// iOS; on macOS a field across the top that takes focus, since these
+    /// screens are sheets, which have no toolbar for a search field.
     func alwaysSearchable(text: Binding<String>, prompt: Text? = nil) -> some View {
         #if os(iOS)
             searchable(text: text, placement: .navigationBarDrawer(displayMode: .always), prompt: prompt)
         #else
-            searchable(text: text, placement: .toolbar, prompt: prompt)
+            modifier(InlineSearchField(text: text, prompt: prompt))
         #endif
     }
 }
+
+#if os(macOS)
+    private struct InlineSearchField: ViewModifier {
+        @Binding var text: String
+        let prompt: Text?
+        @FocusState private var focused: Bool
+        @State private var lastEdit = Date.distantPast
+        @State private var selection: TextSelection?
+
+        func body(content: Content) -> some View {
+            content
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                        TextField("Search", text: $text, selection: $selection, prompt: prompt)
+                            .textFieldStyle(.plain)
+                            .focused($focused)
+                            .accessibilityIdentifier("search-field")
+                        if !text.isEmpty {
+                            Button("Clear", systemImage: "xmark.circle.fill") { text = "" }
+                                .labelStyle(.iconOnly)
+                                .buttonStyle(.borderless)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 6)
+                    .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                }
+                .onAppear { focused = true }
+                .onChange(of: text) { lastEdit = .now }
+                // Typing swaps the content (recents for results), and a list
+                // that appears takes keyboard focus on the Mac. Take it back
+                // if that happens right after an edit, so typing carries on;
+                // clicking or tabbing away later still works.
+                .onChange(of: focused) { _, isFocused in
+                    guard !isFocused, Date.now.timeIntervalSince(lastEdit) < 1 else { return }
+                    focused = true
+                    // Regaining focus selects the whole field. Once AppKit
+                    // has done that, put the caret back at the end so the
+                    // next key adds to the query instead of replacing it.
+                    Task { @MainActor in
+                        // When the select-all lands varies, so set it twice.
+                        for delay in [30, 120] {
+                            try? await Task.sleep(for: .milliseconds(delay))
+                            selection = TextSelection(insertionPoint: text.endIndex)
+                        }
+                    }
+                }
+        }
+    }
+#endif
 
 extension View {
     /// Rows show their reorder and delete controls all the time on iOS. Mac
