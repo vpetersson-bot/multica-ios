@@ -288,7 +288,7 @@ jobs:
     # Branches run the UI tour on an iPhone Pro and an 11-inch iPad Pro (the
     # 13-inch iPad Pro taps list rows unreliably under XCUITest); pushes to master
     # cover every screen class.
-    name: iOS UI tests · ${{ matrix.family }}
+    name: iOS UI execution · ${{ matrix.family }}
     needs: [changes, ios-build]
     if: needs.changes.outputs.native == 'true'
     runs-on: macos-15
@@ -336,3 +336,29 @@ jobs:
           path: |
             results
             xcodebuild.log
+
+  ios-ui-check:
+    # GitHub skips a matrix before expanding it, so a skipped matrix alone
+    # does not emit the two named checks that branch protection may require.
+    name: iOS UI tests · ${{ matrix.family }}
+    needs: [changes, ios-build, ios-ui]
+    if: always()
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        family: [iphone, ipad]
+    steps:
+      - name: Report native tests or intentional documentation skip
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          NATIVE: ${{ needs.changes.outputs.native }}
+          BUILD_RESULT: ${{ needs.ios-build.result }}
+          UI_RESULT: ${{ needs.ios-ui.result }}
+        run: |
+          test "$CHANGES_RESULT" = success
+          if [ "$NATIVE" = false ]; then
+            echo 'Documentation-only change; native tests intentionally skipped.'
+          else
+            test "$BUILD_RESULT" = success
+            test "$UI_RESULT" = success
+          fi
