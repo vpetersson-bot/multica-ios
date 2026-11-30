@@ -15,6 +15,45 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    name: Changed paths
+    runs-on: ubuntu-latest
+    outputs:
+      native: ${{ steps.paths.outputs.native }}
+      macos-app: ${{ steps.paths.outputs.macos-app }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Classify changes
+        id: paths
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import subprocess
+
+          event, base, head = (os.environ[key] for key in ("EVENT", "BASE", "HEAD"))
+          if event == "workflow_dispatch" or not base or set(base) == {"0"}:
+              native = macos_app = True
+          else:
+              comparison = f"{base}...{head}" if event == "pull_request" else f"{base}..{head}"
+              paths = subprocess.check_output(
+                  ["git", "diff", "--name-only", "--no-renames", "-z", comparison]
+              ).decode("utf-8", errors="surrogateescape").split("\0")
+              paths = [path for path in paths if path]
+              native = any(not (path.startswith("docs/") or path.endswith(".md")) for path in paths)
+              macos_app = native and any(
+                  path.startswith(("App/", "Packages/", ".github/workflows/")) for path in paths
+              )
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(f"native={str(native).lower()}\n")
+              output.write(f"macos-app={str(macos_app).lower()}\n")
+          PY
+
   lint:
     name: Lint
     runs-on: ubuntu-latest
@@ -101,6 +140,8 @@ jobs:
 
   kit-macos:
     name: MulticaKit · macOS
+    needs: changes
+    if: needs.changes.outputs.native == 'true' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/master'))
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v7
@@ -112,6 +153,8 @@ jobs:
 
   macos:
     name: macOS app
+    needs: changes
+    if: needs.changes.outputs.macos-app == 'true'
     runs-on: macos-15
     timeout-minutes: 90
     steps:
@@ -198,6 +241,8 @@ jobs:
   ios-build:
     # Fast and required on master: the app compiles warning-free and its unit tests pass.
     name: iOS build
+    needs: changes
+    if: needs.changes.outputs.native == 'true'
     runs-on: macos-15
     timeout-minutes: 30
     steps:
@@ -244,7 +289,8 @@ jobs:
     # 13-inch iPad Pro taps list rows unreliably under XCUITest); pushes to master
     # cover every screen class.
     name: iOS UI tests · ${{ matrix.family }}
-    needs: ios-build
+    needs: [changes, ios-build]
+    if: needs.changes.outputs.native == 'true'
     runs-on: macos-15
     timeout-minutes: 120
     strategy:
