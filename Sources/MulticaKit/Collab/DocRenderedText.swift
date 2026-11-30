@@ -61,7 +61,7 @@ public struct DocRenderedText: Equatable, Sendable {
             case .heading(_, let text), .listItem(_, let text, _): texts.append(Self.inline(text))
             case .quote(let text): texts.append(Self.inline(text))
             case .code(_, let text): texts.append(text)
-            case .rule: break
+            case .rule, .image: break
             case .paragraph(let text):
                 var lines: [String] = []
                 for line in text.components(separatedBy: "\n") {
