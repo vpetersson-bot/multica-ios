@@ -1,0 +1,2 @@
+// Optional local settings, inherited by the app, widget and test targets.
+#include? "Local.xcconfig"

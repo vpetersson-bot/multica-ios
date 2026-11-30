@@ -94,7 +94,9 @@ xcodegen generate --spec App/project.yml
 open App/Multica.xcodeproj
 ```
 
-Choose your signing team in the Multica target, then run.
+For signed local builds, copy `App/Local.xcconfig.example` to `App/Local.xcconfig` and set `DEVELOPMENT_TEAM` to your Apple Developer team ID. This git-ignored file applies to the app, widget and test targets in Debug and Release, and survives `xcodegen generate`. Regenerate the project after updating your checkout, then build and run.
+
+`App/Config.xcconfig` optionally includes the local file, so it is safe to leave it absent for simulator or unsigned builds. CI keeps building unsigned with `CODE_SIGNING_ALLOWED=NO` and does not need a team.
 
 ## The Mac app
 

@@ -71,3 +71,4 @@ App/Info.plist
 App/Widgets/Info.plist
 App/*.entitlements
 App/Widgets/*.entitlements
+App/Local.xcconfig
