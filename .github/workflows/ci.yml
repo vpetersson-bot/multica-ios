@@ -284,76 +284,57 @@ jobs:
           name: xcodebuild-log
           path: xcodebuild.log
 
-  ios-ui:
-    # Branches run the UI tour on an iPhone Pro and an 11-inch iPad Pro (the
-    # 13-inch iPad Pro taps list rows unreliably under XCUITest); pushes to master
-    # cover every screen class.
-    name: iOS UI execution · ${{ matrix.family }}
+  # Separate calls give each required result its own execution dependency.
+  # There is no shared matrix result or fail-fast cancellation between families.
+  ios-ui-iphone:
+    name: iOS UI execution · iphone
     needs: [changes, ios-build]
     if: needs.changes.outputs.native == 'true'
-    runs-on: macos-15
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix:
-        family: [iphone, ipad]
-    env:
-      UI_TEST_CLASSES: ${{ github.ref != 'refs/heads/master' && (matrix.family == 'iphone' && 'iphone-pro' || 'ipad-pro-11') || '' }}
-    steps:
-      - uses: actions/checkout@v7
-      - name: Select latest Xcode
-        run: |
-          sudo xcode-select -s "$(find /Applications -maxdepth 1 -name 'Xcode_*.app' | sort -V | tail -1)"
-          xcodebuild -version
-      - name: Install tools
-        run: brew install xcodegen
-      - name: Generate project
-        run: xcodegen generate --spec App/project.yml
-      - name: Build for testing
-        run: |
-          set -o pipefail
-          xcodebuild build-for-testing \
-            -project App/Multica.xcodeproj \
-            -scheme Multica \
-            -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
-            -quiet 2>&1 | tee xcodebuild.log
-      - name: UI tests (${{ env.UI_TEST_CLASSES || format('every supported {0} screen class', matrix.family) }})
-        run: scripts/ui-test-devices.sh ${{ matrix.family }}
-      - name: Upload screenshots
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: screenshots-${{ matrix.family }}
-          path: screenshots
-          if-no-files-found: ignore
-      - name: Upload test results
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: TestResults-${{ matrix.family }}
-          path: |
-            results
-            xcodebuild.log
+    uses: ./.github/workflows/ios-ui.yml
+    with:
+      family: iphone
 
-  ios-ui-check:
-    # GitHub skips a matrix before expanding it, so a skipped matrix alone
-    # does not emit the two named checks that branch protection may require.
-    name: iOS UI tests · ${{ matrix.family }}
-    needs: [changes, ios-build, ios-ui]
+  ios-ui-iphone-check:
+    name: iOS UI tests · iphone
+    needs: [changes, ios-build, ios-ui-iphone]
     if: always()
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        family: [iphone, ipad]
     steps:
       - name: Report native tests or intentional documentation skip
         env:
           CHANGES_RESULT: ${{ needs.changes.result }}
           NATIVE: ${{ needs.changes.outputs.native }}
           BUILD_RESULT: ${{ needs.ios-build.result }}
-          UI_RESULT: ${{ needs.ios-ui.result }}
+          UI_RESULT: ${{ needs.ios-ui-iphone.result }}
+        run: |
+          test "$CHANGES_RESULT" = success
+          if [ "$NATIVE" = false ]; then
+            echo 'Documentation-only change; native tests intentionally skipped.'
+          else
+            test "$BUILD_RESULT" = success
+            test "$UI_RESULT" = success
+          fi
+
+  ios-ui-ipad:
+    name: iOS UI execution · ipad
+    needs: [changes, ios-build]
+    if: needs.changes.outputs.native == 'true'
+    uses: ./.github/workflows/ios-ui.yml
+    with:
+      family: ipad
+
+  ios-ui-ipad-check:
+    name: iOS UI tests · ipad
+    needs: [changes, ios-build, ios-ui-ipad]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report native tests or intentional documentation skip
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          NATIVE: ${{ needs.changes.outputs.native }}
+          BUILD_RESULT: ${{ needs.ios-build.result }}
+          UI_RESULT: ${{ needs.ios-ui-ipad.result }}
         run: |
           test "$CHANGES_RESULT" = success
           if [ "$NATIVE" = false ]; then
