@@ -156,6 +156,7 @@ private struct LabelEditorSheet: View {
                 }
                 Section("Colour") { ColorSwatchPicker(hex: $color) }
             }
+            .desktopForm()
             .navigationTitle(original == nil ? "New Label" : "Edit Label")
             .inlineNavigationTitle()
             .toolbar {

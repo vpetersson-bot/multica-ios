@@ -159,6 +159,7 @@ private struct ConditionEditor: View {
                 }
             }
         }
+        .desktopForm()
         .navigationTitle("Condition")
         .inlineNavigationTitle()
     }

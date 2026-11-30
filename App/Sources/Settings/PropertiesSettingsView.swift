@@ -245,6 +245,7 @@ private struct PropertyEditorSheet: View {
                     }
                 }
             }
+            .desktopForm()
             .navigationTitle(original == nil ? "New Property" : "Edit Property")
             .inlineNavigationTitle()
             .toolbar {

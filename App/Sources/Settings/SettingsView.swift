@@ -83,6 +83,7 @@ struct SettingsView: View {
                 Button("Sign Out", role: .destructive) { confirmSignOut = true }
             }
         }
+        .desktopForm()
         .accessibilityIdentifier("settings.pages")
         .navigationTitle("Settings")
         .navigationDestination(for: SettingsPage.self) { page in

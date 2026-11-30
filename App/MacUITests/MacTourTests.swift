@@ -11,6 +11,36 @@ final class MacTourTests: XCTestCase {
     }
 
     @MainActor
+    func testSignInWindow() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing", "-lastServerURL", "https://api.multica.ai"]
+        app.launch()
+        let window = app.windows.firstMatch
+        // AppKit can restore the closed-window state left by the app unit tests.
+        // File > New Window is available even while signed out.
+        app.activate()
+        if !window.waitForExistence(timeout: 2) {
+            app.typeKey("n", modifierFlags: [.command, .shift])
+        }
+        guard window.waitForExistence(timeout: 10) else {
+            keep(XCUIScreen.main.screenshot(), named: "mac-12-sign-in-no-window")
+            return XCTFail("Sign-in window did not open")
+        }
+        let email = app.textFields["sign-in.email"]
+        guard email.waitForExistence(timeout: 10) else {
+            snapshot(window, named: "mac-12-sign-in-missing")
+            return XCTFail("Sign-in email field did not appear")
+        }
+        XCTAssertEqual(email.placeholderValue, "you@company.com")
+        app.typeKey(.tab, modifierFlags: [])
+        snapshot(window, named: "mac-12-sign-in")
+        XCTAssertLessThanOrEqual(email.frame.width, 400)
+        XCTAssertEqual(email.frame.midX, window.frame.midX, accuracy: 24)
+        XCTAssertGreaterThan(email.frame.minX - window.frame.minX, 24)
+        XCTAssertGreaterThan(window.frame.maxX - email.frame.maxX, 24)
+    }
+
+    @MainActor
     func testTourOfMainScreens() {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-demo"]

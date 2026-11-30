@@ -72,6 +72,7 @@ struct PreferencesSettingsView: View {
                 Text("Dates in issues and agent runs use this time zone.")
             }
         }
+        .desktopForm()
         .navigationTitle("Preferences")
         .sheet(isPresented: $showTimeZones) {
             TimeZonePicker(selection: session.user.timezone) { zone in
@@ -157,6 +158,7 @@ struct AppearanceSettingsView: View {
                 Text("Text size follows Dynamic Type in iOS Settings, and Reduce Motion and Increase Contrast follow Accessibility.")
             }
         }
+        .desktopForm()
         .navigationTitle("Appearance")
     }
 }
@@ -218,6 +220,7 @@ struct KeyboardShortcutsView: View {
                 Text("With a hardware keyboard, hold ⌘ to see every shortcut available on the current screen.")
             }
         }
+        .desktopForm()
         .navigationTitle("Keyboard Shortcuts")
     }
 }
@@ -251,6 +254,7 @@ struct VoiceInputSettingsView: View {
                 }
             #endif
         }
+        .desktopForm()
         .navigationTitle("Voice Input")
     }
 }

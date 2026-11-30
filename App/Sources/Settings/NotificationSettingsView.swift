@@ -95,6 +95,7 @@ struct NotificationSettingsView: View {
 
             autoArchive(store)
         }
+        .desktopForm()
     }
 
     @ViewBuilder

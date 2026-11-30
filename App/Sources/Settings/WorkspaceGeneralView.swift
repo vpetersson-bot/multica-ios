@@ -47,6 +47,7 @@ struct WorkspaceGeneralView: View {
                 }
                 danger(workspace)
             }
+            .desktopForm()
         }
         .navigationTitle("General")
         .toolbar {
@@ -111,16 +112,24 @@ struct WorkspaceGeneralView: View {
     @ViewBuilder
     private var details: some View {
         Section {
-            TextField("What this workspace is for", text: optionalBinding(\.description), axis: .vertical)
-                .lineLimit(2...6)
-                .disabled(!canEdit)
+            TextField(
+                "What this workspace is for", text: optionalBinding(\.description),
+                prompt: desktopPrompt(Text("What this workspace is for")), axis: .vertical
+            )
+            .promptField()
+            .lineLimit(2...6)
+            .disabled(!canEdit)
         } header: {
             Text("Description")
         }
         Section {
-            TextField("Conventions, repositories, how to work here…", text: optionalBinding(\.context), axis: .vertical)
-                .lineLimit(4...14)
-                .disabled(!canEdit)
+            TextField(
+                "Conventions, repositories, how to work here…", text: optionalBinding(\.context),
+                prompt: desktopPrompt(Text("Conventions, repositories, how to work here…")), axis: .vertical
+            )
+            .promptField()
+            .lineLimit(4...14)
+            .disabled(!canEdit)
         } header: {
             Text("Context")
         } footer: {
@@ -261,6 +270,7 @@ private struct IssuePrefixSheet: View {
                     )
                 }
             }
+            .desktopForm()
             .navigationTitle("Issue Prefix")
             .inlineNavigationTitle()
             .toolbar {
@@ -309,6 +319,7 @@ private struct DeleteWorkspaceSheet: View {
                         .disabled(typed != workspace.name || isDeleting)
                 }
             }
+            .desktopForm()
             .navigationTitle("Delete Workspace")
             .inlineNavigationTitle()
             .toolbar {

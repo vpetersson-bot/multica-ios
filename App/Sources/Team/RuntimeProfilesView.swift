@@ -245,11 +245,14 @@ struct RuntimeProfileFormView: View {
                     TextField("Name", text: $draft.displayName)
                 }
                 Section {
-                    TextField("claude --flag value", text: $draft.commandLine, axis: .vertical)
-                        .font(.body.monospaced())
-                        .textCapitalization(.never)
-                        .autocorrectionDisabled()
-                        .lineLimit(1...4)
+                    TextField(
+                        "claude --flag value", text: $draft.commandLine, prompt: desktopPrompt(Text("claude --flag value")), axis: .vertical
+                    )
+                    .promptField()
+                    .font(.body.monospaced())
+                    .textCapitalization(.never)
+                    .autocorrectionDisabled()
+                    .lineLimit(1...4)
                 } header: {
                     Text("Command")
                 } footer: {
@@ -262,9 +265,12 @@ struct RuntimeProfileFormView: View {
                     }
                 }
                 Section("Description") {
-                    TextField("What it's for", text: $draft.description, axis: .vertical).lineLimit(2...5)
+                    TextField("What it's for", text: $draft.description, prompt: desktopPrompt(Text("What it's for")), axis: .vertical)
+                        .lineLimit(2...5)
+                        .promptField()
                 }
             }
+            .desktopForm()
             .navigationTitle(editing == nil ? "New Custom Runtime" : "Edit Custom Runtime")
             .inlineNavigationTitle()
             .toolbar {

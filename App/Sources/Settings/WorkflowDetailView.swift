@@ -68,6 +68,7 @@ struct WorkflowDetailView: View {
                     }
                 }
             }
+            .desktopForm()
             .navigationTitle(workflow.name)
             .toolbar {
                 if canEdit {
@@ -215,7 +216,11 @@ private struct HandoffEditorView: View {
                     }
                 }
                 Section {
-                    TextField("What to do at this step", text: $instructions, axis: .vertical).lineLimit(3...12)
+                    TextField(
+                        "What to do at this step", text: $instructions, prompt: desktopPrompt(Text("What to do at this step")),
+                        axis: .vertical
+                    ).lineLimit(3...12)
+                        .promptField()
                 } header: {
                     Text("Instructions")
                 } footer: {
@@ -227,6 +232,7 @@ private struct HandoffEditorView: View {
                 }
             }
         }
+        .desktopForm()
         .disabled(!canEdit)
         .navigationTitle(directory.statusDefinition(for: step.statusKey).name)
         .toolbar {

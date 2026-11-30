@@ -294,6 +294,7 @@ struct SquadFormView: View {
                     }
                 }
             }
+            .desktopForm()
             .navigationTitle(isEditing ? "Edit Squad" : "New Squad")
             .inlineNavigationTitle()
             .toolbar {

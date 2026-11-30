@@ -92,6 +92,7 @@ struct NewIssueView: View {
                     Section { Text(errorMessage).foregroundStyle(.red) }
                 }
             }
+            .desktopForm()
             .navigationTitle("New Issue")
             .inlineNavigationTitle()
             .toolbar {
