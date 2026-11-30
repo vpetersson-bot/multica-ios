@@ -218,7 +218,7 @@ struct AutopilotMemberPicker: View {
             }
             .searchable(text: $search, prompt: "Search name or email")
             .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

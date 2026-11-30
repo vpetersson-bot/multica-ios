@@ -1,6 +1,9 @@
 import MulticaKit
 import SwiftUI
-import UIKit
+
+#if os(iOS)
+    import UIKit
+#endif
 
 /// The latest webhook deliveries on the autopilot page, with a link to all.
 struct WebhookDeliveriesSection: View {
@@ -68,7 +71,7 @@ struct WebhookDeliveriesList: View {
         }
         .refreshable { await store.refresh() }
         .navigationTitle("Deliveries")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
     }
 }
 
@@ -130,7 +133,7 @@ struct WebhookDeliveryDetailView: View {
             }
         }
         .navigationTitle("Delivery")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .task {
             await store.loadDetail(deliveryID)
             loading = false
@@ -284,7 +287,7 @@ private struct PayloadSection: View {
                 HStack {
                     Text(title)
                     Spacer()
-                    Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = text }
+                    Button("Copy", systemImage: "doc.on.doc") { Clipboard.copy(text) }
                         .labelStyle(.iconOnly)
                         .accessibilityLabel(String(localized: "Copy \(title)"))
                     ShareLink(item: text) { Image(systemName: "square.and.arrow.up") }
@@ -299,38 +302,53 @@ private struct PayloadSection: View {
     }
 }
 
-/// Read-only text that can be partly selected, which SwiftUI's `Text` can't do.
-private struct SelectableCodeText: UIViewRepresentable {
-    let text: String
+#if os(iOS)
+    /// Read-only text that can be partly selected, which SwiftUI's `Text` can't do.
+    private struct SelectableCodeText: UIViewRepresentable {
+        let text: String
 
-    func makeUIView(context: Context) -> UITextView {
-        let view = UITextView()
-        view.isEditable = false
-        view.isSelectable = true
-        view.isScrollEnabled = false
-        view.backgroundColor = .clear
-        view.textContainerInset = .zero
-        view.textContainer.lineFragmentPadding = 0
-        view.adjustsFontForContentSizeCategory = true
-        view.dataDetectorTypes = []
-        view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        return view
-    }
+        func makeUIView(context: Context) -> UITextView {
+            let view = UITextView()
+            view.isEditable = false
+            view.isSelectable = true
+            view.isScrollEnabled = false
+            view.backgroundColor = .clear
+            view.textContainerInset = .zero
+            view.textContainer.lineFragmentPadding = 0
+            view.adjustsFontForContentSizeCategory = true
+            view.dataDetectorTypes = []
+            view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            return view
+        }
 
-    func updateUIView(_ view: UITextView, context: Context) {
-        guard view.text != text else { return }
-        view.text = text
-        view.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(
-            for: .monospacedSystemFont(ofSize: UIFont.preferredFont(forTextStyle: .footnote).pointSize, weight: .regular))
-        view.textColor = .label
-    }
+        func updateUIView(_ view: UITextView, context: Context) {
+            guard view.text != text else { return }
+            view.text = text
+            view.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(
+                for: .monospacedSystemFont(ofSize: UIFont.preferredFont(forTextStyle: .footnote).pointSize, weight: .regular))
+            view.textColor = .label
+        }
 
-    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {
-        let width = proposal.width ?? 320
-        let size = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
-        return CGSize(width: width, height: size.height)
+        func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {
+            let width = proposal.width ?? 320
+            let size = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
+            return CGSize(width: width, height: size.height)
+        }
     }
-}
+#elseif os(macOS)
+    /// AppKit-backed text selection for a payload inside the delivery's list.
+    private struct SelectableCodeText: View {
+        let text: String
+
+        var body: some View {
+            Text(verbatim: text)
+                .font(.footnote.monospaced())
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+#endif
 
 extension WebhookDelivery {
     /// Why an ignored delivery started no run, with the failing field.
