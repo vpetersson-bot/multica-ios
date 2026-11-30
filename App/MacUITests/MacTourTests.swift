@@ -11,6 +11,17 @@ final class MacTourTests: XCTestCase {
     }
 
     @MainActor
+    func testSignInWindow() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing"]
+        app.launch()
+        let window = app.windows.firstMatch
+        XCTAssertTrue(window.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 10))
+        snapshot(window, named: "mac-12-sign-in")
+    }
+
+    @MainActor
     func testTourOfMainScreens() {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-demo"]
