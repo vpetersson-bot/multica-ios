@@ -73,11 +73,13 @@ struct AutopilotsView: View {
         LoadingContent(state: store.state, retry: store.refresh) { _ in
             List(store.visibleAutopilots) { autopilot in
                 AutopilotRow(autopilot: autopilot, store: store)
-                    // A hidden link makes the row open the detail while the toggle keeps its own taps.
-                    .background {
-                        NavigationLink(value: AutopilotRoute(id: autopilot.id)) { EmptyView() }
+                    #if !os(macOS)
+                        // A hidden link makes the row open the detail while the toggle keeps its own taps.
+                        .background {
+                            NavigationLink(value: AutopilotRoute(id: autopilot.id)) { EmptyView() }
                             .opacity(0)
-                    }
+                        }
+                    #endif
                     .swipeActions(edge: .leading) {
                         if autopilot.isWritable, autopilot.status == .active {
                             Button("Run Now", systemImage: "play.fill") { Task { await store.runNow(autopilot) } }
@@ -123,19 +125,37 @@ struct AutopilotRow: View {
     }
 
     var body: some View {
-        Toggle(isOn: isEnabled) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(autopilot.title).font(.headline)
-                ActorLabel(type: autopilot.assigneeType, id: autopilot.assigneeID, size: 16)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Text(autopilot.scheduleLine)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        #if os(macOS)
+            // On the Mac a toggle is a checkbox whose label takes the click, so
+            // the title opens the detail and a separate switch pauses or resumes.
+            HStack {
+                NavigationLink(value: AutopilotRoute(id: autopilot.id)) {
+                    summary.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                Toggle("Enabled", isOn: isEnabled)
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .disabled(!autopilot.isWritable)
             }
+            .padding(.vertical, 2)
+        #else
+            Toggle(isOn: isEnabled) { summary }
+                .disabled(!autopilot.isWritable)
+                .padding(.vertical, 2)
+        #endif
+    }
+
+    private var summary: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(autopilot.title).font(.headline)
+            ActorLabel(type: autopilot.assigneeType, id: autopilot.assigneeID, size: 16)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Text(autopilot.scheduleLine)
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
-        .disabled(!autopilot.isWritable)
-        .padding(.vertical, 2)
     }
 }
 
