@@ -41,6 +41,7 @@ struct GlobalSearchView: View {
             }
             .onAppear { focused = true }
         }
+        .macSheetFrame()
         // Search is a sheet, so it presents the image viewer itself.
         .imagePreviewHost()
     }

@@ -288,6 +288,7 @@ private struct IssuePrefixSheet: View {
             }
             .onAppear { text = current }
         }
+        .macSheetFrame()
         .presentationDetents([.medium])
     }
 }
@@ -326,6 +327,7 @@ private struct DeleteWorkspaceSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(isDeleting) }
             }
         }
+        .macSheetFrame()
         .interactiveDismissDisabled(isDeleting)
         .errorAlert($errorMessage)
     }

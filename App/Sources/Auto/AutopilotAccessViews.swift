@@ -231,5 +231,6 @@ struct AutopilotMemberPicker: View {
                 }
             }
         }
+        .macSheetFrame()
     }
 }

@@ -187,6 +187,7 @@ struct ProjectFormView: View {
                 if let store = workflowStore, !store.isLoaded { await store.refresh() }
             }
         }
+        .macSheetFrame()
     }
 
     private var iconPicker: some View {

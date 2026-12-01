@@ -40,6 +40,7 @@ struct IssueFilterSheet: View {
                 }
             }
         }
+        .macSheetFrame()
         .presentationDetents([.medium, .large])
     }
 }

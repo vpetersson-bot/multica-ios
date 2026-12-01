@@ -121,6 +121,35 @@ final class MacTourTests: XCTestCase {
         snapshot(app.windows.firstMatch, named: "mac-11-settings")
     }
 
+    @MainActor
+    func testNewChatPicksAnAgent() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-demo"]
+        app.launch()
+        app.activate()
+        let window = app.windows.firstMatch
+        if !window.waitForExistence(timeout: 5) {
+            app.typeKey("n", modifierFlags: [.command, .shift])
+        }
+        XCTAssertTrue(window.waitForExistence(timeout: 10))
+        select(app, "Chat")
+        XCTAssertTrue(waitFor(app, "Plan the iPad layout", timeout: 15))
+
+        app.buttons["New Chat"].firstMatch.click()
+        // The sheet used to collapse to zero height on the Mac, hiding every agent.
+        let agent = app.buttons.matching(identifier: "agent-picker.row").firstMatch
+        XCTAssertTrue(agent.waitForExistence(timeout: 10), "The agent picker shows no agents")
+        XCTAssertTrue(waitFor(app, "Coding Agent"))
+        XCTAssertGreaterThan(agent.frame.height, 20)
+        snapshot(window, named: "mac-13-new-chat-picker")
+
+        agent.click()
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(identifier: "chat-composer").firstMatch.waitForExistence(timeout: 10),
+            "Picking an agent did not open a chat")
+        snapshot(window, named: "mac-14-new-chat")
+    }
+
     /// Clicks a sidebar row by its title.
     @MainActor
     private func select(_ app: XCUIApplication, _ title: String) {

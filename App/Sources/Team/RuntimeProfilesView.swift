@@ -287,6 +287,7 @@ struct RuntimeProfileFormView: View {
             .errorAlert($errorMessage)
             .onAppear(perform: load)
         }
+        .macSheetFrame()
     }
 
     private func load() {

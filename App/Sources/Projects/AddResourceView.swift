@@ -81,6 +81,7 @@ struct AddResourceView: View {
                 if kind == .folder, machines.value == nil { await loadMachines() }
             }
         }
+        .macSheetFrame()
         .presentationDetents([.medium, .large])
     }
 

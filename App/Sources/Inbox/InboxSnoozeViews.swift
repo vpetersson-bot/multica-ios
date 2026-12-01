@@ -124,6 +124,7 @@ struct SnoozeDatePickerSheet: View {
                 }
             }
         }
+        .macSheetFrame()
         .presentationDetents([.large])
     }
 }

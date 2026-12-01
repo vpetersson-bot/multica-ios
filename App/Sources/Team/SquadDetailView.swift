@@ -222,6 +222,7 @@ struct SquadMemberPicker: View {
             .inlineNavigationTitle()
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
+        .macSheetFrame()
     }
 
     private func pick(_ actor: ActorRef, name: String, path: String?, isAgent: Bool) -> some View {
@@ -307,6 +308,7 @@ struct SquadFormView: View {
             .errorAlert($errorMessage)
             .onAppear(perform: load)
         }
+        .macSheetFrame()
     }
 
     private func load() {

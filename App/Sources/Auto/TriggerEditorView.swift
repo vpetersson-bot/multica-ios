@@ -83,6 +83,7 @@ struct TriggerEditorView: View {
                 previewLoading = false
             }
         }
+        .macSheetFrame()
         .presentationDetents([.large])
     }
 

@@ -338,6 +338,7 @@ struct EditCommentSheet: View {
                 }
             }
         }
+        .macSheetFrame()
         .interactiveDismissDisabled(text != (entry.content ?? ""))
     }
 }

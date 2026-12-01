@@ -254,6 +254,7 @@ private struct WorkflowSwitchConfirmation: View {
             }
             .interactiveDismissDisabled(store.isSwitching)
         }
+        .macSheetFrame()
         .presentationDetents([.medium, .large])
     }
 

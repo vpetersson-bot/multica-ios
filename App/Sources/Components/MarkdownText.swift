@@ -39,6 +39,7 @@ struct MarkdownText: View {
                         }
                     }
             }
+            .macSheetFrame()
         }
     }
 

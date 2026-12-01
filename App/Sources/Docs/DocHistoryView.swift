@@ -38,6 +38,7 @@ struct DocHistoryView: View {
             .refreshable { await history.refresh() }
             .task { await history.refresh() }
         }
+        .macSheetFrame()
     }
 
     private func row(_ version: DocVersion) -> some View {

@@ -129,6 +129,7 @@ private struct TimeZonePicker: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             }
         }
+        .macSheetFrame()
     }
 
     static func offset(_ identifier: String) -> String {

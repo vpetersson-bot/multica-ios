@@ -224,6 +224,7 @@ private struct MCPEditorSheet: View {
                 replaceConfig = false
             }
         }
+        .macSheetFrame()
     }
 
     private func save() async {

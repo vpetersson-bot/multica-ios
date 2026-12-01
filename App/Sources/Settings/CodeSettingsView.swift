@@ -303,6 +303,7 @@ private struct RepoEditorSheet: View {
                 description = original?.description ?? ""
             }
         }
+        .macSheetFrame()
         .presentationDetents([.medium])
     }
 }
@@ -347,6 +348,7 @@ private struct ConnectVCSSheet: View {
                 }
             }
         }
+        .macSheetFrame()
     }
 }
 
@@ -382,6 +384,7 @@ private struct WebhookSecretSheet: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.disabled(!stored) }
             }
         }
+        .macSheetFrame()
         .interactiveDismissDisabled(!stored)
     }
 }

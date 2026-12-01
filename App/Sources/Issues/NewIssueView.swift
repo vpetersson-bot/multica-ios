@@ -114,6 +114,7 @@ struct NewIssueView: View {
                 titleFocused = true
             }
         }
+        .macSheetFrame()
     }
 
     private func create() {

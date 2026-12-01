@@ -599,6 +599,7 @@ struct AgentProfileForm: View {
                 }
             }
         }
+        .macSheetFrame()
     }
 
     private func save() {

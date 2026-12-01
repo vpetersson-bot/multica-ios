@@ -98,5 +98,6 @@ struct AutopilotFormView: View {
                 }
             }
         }
+        .macSheetFrame()
     }
 }

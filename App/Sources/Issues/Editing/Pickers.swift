@@ -40,6 +40,7 @@ struct LabelPickerSheet: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
             }
         }
+        .macSheetFrame()
     }
 
     private var filtered: [IssueLabel] {
@@ -88,6 +89,7 @@ struct IssuePickerSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             }
         }
+        .macSheetFrame()
     }
 }
 
@@ -127,5 +129,6 @@ struct DatePickerSheet: View {
                     }
                 }
         }
+        .macSheetFrame()
     }
 }

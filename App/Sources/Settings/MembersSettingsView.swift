@@ -289,6 +289,7 @@ private struct InviteMemberSheet: View {
                 }
             }
         }
+        .macSheetFrame()
         .errorAlert(Binding(get: { store.mutationError }, set: { if $0 == nil { store.clearError() } }))
     }
 }
@@ -343,6 +344,7 @@ private struct NewShareLinkSheet: View {
                 }
             }
         }
+        .macSheetFrame()
         .presentationDetents([.medium, .large])
         .errorAlert(Binding(get: { store.mutationError }, set: { if $0 == nil { store.clearError() } }))
     }

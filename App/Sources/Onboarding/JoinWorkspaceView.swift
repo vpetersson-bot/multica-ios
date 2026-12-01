@@ -82,6 +82,7 @@ struct JoinWorkspaceView: View {
                 if let link, resolved == nil { await resolve(link) }
             }
         }
+        .macSheetFrame()
     }
 
     private var entrySection: some View {

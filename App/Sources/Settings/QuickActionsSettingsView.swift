@@ -220,6 +220,7 @@ private struct QuickActionEditorSheet: View {
                 visibility = original.visibility
             }
         }
+        .macSheetFrame()
     }
 
     private func save() async {

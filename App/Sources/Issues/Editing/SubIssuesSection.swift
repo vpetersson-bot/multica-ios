@@ -220,6 +220,7 @@ struct ReorderSubIssuesSheet: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
             }
         }
+        .macSheetFrame()
     }
 }
 
@@ -300,5 +301,6 @@ struct NewSubIssueSheet: View {
             }
             .onAppear { focused = true }
         }
+        .macSheetFrame()
     }
 }
