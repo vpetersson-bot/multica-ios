@@ -92,6 +92,10 @@ A sidebar keeps your inbox, saved views, projects and workspace sections within 
     <td align="center"><img src="docs/screenshots/mac-issue.png" width="480" alt="Mac issue detail with its active agent run, properties and sub-issues"><br><sub>Issue and runs</sub></td>
     <td align="center"><img src="docs/screenshots/mac-project.png" width="480" alt="Project overview with status, properties and progress beside the Mac sidebar"><br><sub>Project</sub></td>
   </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/mac-sign-in.png" width="480" alt="Mac sign-in window with the email field, self-hosted server option and Google sign-in centred"><br><sub>Sign in</sub></td>
+    <td></td>
+  </tr>
 </table>
 
 All screenshots use the built-in demo data. New captures come from master’s UI tours; the original iPhone images are preserved. CI uploads `screenshots-iphone`, `screenshots-ipad` and `screenshots-macos`; [capture sources and sizes](docs/screenshots/README.md) are recorded alongside the optimized PNGs. `scripts/update-screenshots.sh` refreshes the iPhone and iPad sets.

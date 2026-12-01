@@ -8,7 +8,7 @@ Only image size, color mode and PNG compression are adjusted for the README.
 | `ipad-{inbox,work,project}.png` | [46373570844](https://github.com/vpetersson/swift-multica/actions/runs/46373570844) | `screenshots-ipad`, `ipad-pro-13/readme-ipad-{1-inbox,3-work,4-project}.png` | 1000px |
 | `ipad-issue.png` | [46373570844](https://github.com/vpetersson/swift-multica/actions/runs/46373570844) | `screenshots-ipad`, `ipad-pro-11/02-issue-detail.png` | 1000px |
 | Other `ipad-*.png` (retained) | [Original capture commit](https://github.com/vpetersson/swift-multica/commit/3638fe6558a07b0cd8b7334502727f5bc392a801), recorded run `46185714115` | `screenshots-ipad`, `ipad-pro-13/readme-ipad-*.png` | 1000px |
-| `mac-{inbox,issue,work,project}.png` | [46408314931](https://github.com/vpetersson/swift-multica/actions/runs/46408314931) | `screenshots-macos`, `mac-{01-inbox,02-issue-detail,03-all-issues,06-project}.png` | 1024px |
+| `mac-{inbox,issue,work,project,sign-in}.png` | [46694435842](https://github.com/vpetersson/swift-multica/actions/runs/46694435842) | `screenshots-macos`, `mac-{01-inbox,02-issue-detail,03-all-issues,06-project,12-sign-in}.png` | 1024px |
 
 The iPad issue frame is taken at the top of the issue so its title, active run
 and properties are visible. The main gallery shows four views per platform;
