@@ -290,6 +290,7 @@ private struct StatusEditorSheet: View {
                 icon = original.icon ?? ""
             }
         }
+        .macSheetFrame()
     }
 
     private func preview(icon: String) -> IssueStatusDefinition {
@@ -357,6 +358,7 @@ private struct NewWorkflowSheet: View {
                 }
             }
         }
+        .macSheetFrame()
         .presentationDetents([.medium])
     }
 }

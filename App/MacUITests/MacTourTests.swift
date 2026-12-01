@@ -10,6 +10,13 @@ final class MacTourTests: XCTestCase {
         continueAfterFailure = true
     }
 
+    override func tearDown() {
+        // Quit after every test so the next one never starts while this app is
+        // still frontmost with its windows open.
+        MainActor.assumeIsolated { XCUIApplication().terminate() }
+        super.tearDown()
+    }
+
     @MainActor
     func testSignInWindow() {
         let app = XCUIApplication()
@@ -32,12 +39,22 @@ final class MacTourTests: XCTestCase {
             return XCTFail("Sign-in email field did not appear")
         }
         XCTAssertEqual(email.placeholderValue, "you@company.com")
-        app.typeKey(.tab, modifierFlags: [])
+        // Measure before moving focus: AppKit can restore a window from the
+        // previous test's launch, and after Tab the field query may resolve
+        // against that window instead and find nothing.
+        let field = email.frame
+        let frame = window.frame
+        // Tab only clears the focus ring for the screenshot, so skip it if the
+        // app can't be brought to the front.
+        app.activate()
+        if app.wait(for: .runningForeground, timeout: 5) {
+            app.typeKey(.tab, modifierFlags: [])
+        }
         snapshot(window, named: "mac-12-sign-in")
-        XCTAssertLessThanOrEqual(email.frame.width, 400)
-        XCTAssertEqual(email.frame.midX, window.frame.midX, accuracy: 24)
-        XCTAssertGreaterThan(email.frame.minX - window.frame.minX, 24)
-        XCTAssertGreaterThan(window.frame.maxX - email.frame.maxX, 24)
+        XCTAssertLessThanOrEqual(field.width, 400)
+        XCTAssertEqual(field.midX, frame.midX, accuracy: 24)
+        XCTAssertGreaterThan(field.minX - frame.minX, 24)
+        XCTAssertGreaterThan(frame.maxX - field.maxX, 24)
     }
 
     @MainActor
@@ -189,6 +206,29 @@ final class MacTourTests: XCTestCase {
         XCTAssertTrue(waitFor(app, "ACME-3", timeout: 15), "Cross-section deep link did not open its issue")
         XCTAssertEqual(app.state, .runningForeground)
         snapshot(app.windows.firstMatch, named: "mac-14-cross-section-link")
+    }
+
+    @MainActor
+    func testNewChatPicksAnAgent() {
+        let app = launchDemo()
+        let window = app.windows.firstMatch
+        XCTAssertTrue(window.waitForExistence(timeout: 10))
+        select(app, "Chat")
+        XCTAssertTrue(waitFor(app, "Plan the iPad layout", timeout: 15))
+
+        app.buttons["New Chat"].firstMatch.click()
+        // The sheet used to collapse to zero height on the Mac, hiding every agent.
+        let agent = app.buttons.matching(identifier: "agent-picker.row").firstMatch
+        XCTAssertTrue(agent.waitForExistence(timeout: 10), "The agent picker shows no agents")
+        XCTAssertTrue(waitFor(app, "Coding Agent"))
+        XCTAssertGreaterThan(agent.frame.height, 20)
+        snapshot(window, named: "mac-15-new-chat-picker")
+
+        agent.click()
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(identifier: "chat-composer").firstMatch.waitForExistence(timeout: 10),
+            "Picking an agent did not open a chat")
+        snapshot(window, named: "mac-16-new-chat")
     }
 
     /// Launches signed in against the demo data with one main window that

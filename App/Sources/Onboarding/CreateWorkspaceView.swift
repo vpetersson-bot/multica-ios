@@ -158,5 +158,6 @@ struct CreateWorkspaceView: View {
                 }
             }
         }
+        .macSheetFrame()
     }
 }

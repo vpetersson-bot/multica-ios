@@ -8,6 +8,9 @@ import Observation
 public final class WorkspaceDirectory {
     public private(set) var members: [Member] = []
     public private(set) var agents: [Agent] = []
+    /// Whether an agents request has finished at least once, so pickers can
+    /// tell "still loading" from "this workspace has no agents".
+    public private(set) var agentsLoaded = false
     public private(set) var squads: [Squad] = []
     public private(set) var statuses: [IssueStatusDefinition] = []
     public private(set) var labels: [IssueLabel] = []
@@ -33,12 +36,19 @@ public final class WorkspaceDirectory {
         async let projects = try? api.projects(includeArchived: true)
         if let value = await members { self.members = value }
         if let value = await agents { self.agents = value }
+        agentsLoaded = true
         if let value = await squads { self.squads = value }
         if let value = await statuses {
             self.statuses = value.statuses.filter { $0.archivedAt == nil }.sorted { $0.position < $1.position }
         }
         if let value = await labels { self.labels = value.labels }
         if let value = await projects { self.projects = value.projects }
+    }
+
+    /// Reloads only the agents, e.g. when a picker opens before they arrived.
+    public func refreshAgents() async {
+        if let value = try? await api.agents() { agents = value }
+        agentsLoaded = true
     }
 
     public func apply(_ event: RealtimeEvent) async {

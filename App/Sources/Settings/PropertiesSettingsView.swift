@@ -264,6 +264,7 @@ private struct PropertyEditorSheet: View {
                 if options.isEmpty { options = [PropertyOption(name: "", color: SettingsPalette.colors[0])] }
             }
         }
+        .macSheetFrame()
     }
 
     private func save() async {

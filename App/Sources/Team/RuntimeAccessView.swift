@@ -190,5 +190,6 @@ struct RuntimeAccessSheet: View {
                 memberIDs = Set(store.runtime.sharedWith)
             }
         }
+        .macSheetFrame()
     }
 }

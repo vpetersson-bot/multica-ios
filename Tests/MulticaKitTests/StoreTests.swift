@@ -235,3 +235,19 @@ struct AutopilotStoreTests {
         #expect(patch.jsonBody?["status"] == .string("active"))
     }
 }
+
+@MainActor
+@Suite("Workspace directory agents")
+struct DirectoryAgentsTests {
+    @Test func agentsLoadedDistinguishesLoadingFromEmpty() async {
+        let transport = MockTransport()
+        transport.respond("GET", "/api/agents", json: "[]")
+        let directory = WorkspaceDirectory(
+            api: APIClient(server: ServerConfiguration(apiURL: URL(string: "https://api.example.com")!), transport: transport),
+            workspaceID: "ws-1")
+        #expect(!directory.agentsLoaded)
+        await directory.refreshAgents()
+        #expect(directory.agentsLoaded)
+        #expect(directory.agents.isEmpty)
+    }
+}

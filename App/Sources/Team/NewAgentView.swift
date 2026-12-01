@@ -41,6 +41,7 @@ struct NewAgentView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             }
         }
+        .macSheetFrame()
         .task {
             if runtimes == nil {
                 runtimes = RuntimesStore(api: session.api)

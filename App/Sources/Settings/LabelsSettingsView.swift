@@ -172,6 +172,7 @@ private struct LabelEditorSheet: View {
                 color = original.color
             }
         }
+        .macSheetFrame()
     }
 
     private func save() async {

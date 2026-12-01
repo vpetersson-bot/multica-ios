@@ -164,6 +164,7 @@ struct InboxFilterSheet: View {
                 }
             }
         }
+        .macSheetFrame()
         .presentationDetents([.medium, .large])
     }
 

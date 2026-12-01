@@ -20,9 +20,24 @@
                 ?? DemoInbox.response(method: method, path: path, body: request.httpBody)
                 ?? DemoWork.response(method: method, path: path, body: request.httpBody)
                 ?? DemoRuntimes.response(method: method, path: path, body: request.httpBody)
+                ?? DemoChat.response(method: method, path: path, body: request.httpBody)
                 ?? DemoData.response(method: method, path: path) ?? "{}"
             let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
             return (Data(body.utf8), response)
+        }
+    }
+
+    /// Starting a chat from the agent picker: a new, empty conversation.
+    enum DemoChat {
+        static func response(method: String, path: String, body: Data?) -> String? {
+            if method == "POST", path == "/api/chat/sessions" {
+                let fields = body.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+                let agent = fields?["agent_id"] as? String ?? "ag1"
+                return
+                    #"{"id":"s-new-\#(agent)","workspace_id":"ws-1","agent_id":"\#(agent)","title":"","status":"active","has_unread":false,"created_at":"2026-11-28T09:00:00Z","updated_at":"2026-11-28T09:00:00Z"}"#
+            }
+            if method == "GET", path.hasPrefix("/api/chat/sessions/s-new-"), path.hasSuffix("/messages") { return "[]" }
+            return nil
         }
     }
 

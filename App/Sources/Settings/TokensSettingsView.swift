@@ -161,6 +161,7 @@ private struct NewTokenSheet: View {
                 }
             }
         }
+        .macSheetFrame()
         .presentationDetents([.medium])
     }
 }
@@ -194,6 +195,7 @@ private struct TokenRevealSheet: View {
                 }
             }
         }
+        .macSheetFrame()
         .interactiveDismissDisabled(!stored)
     }
 }

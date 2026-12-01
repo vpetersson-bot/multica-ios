@@ -235,6 +235,7 @@ private struct PropertyTextSheet: View {
                 }
             }
         }
+        .macSheetFrame()
     }
 
     private var keyboard: EntryKeyboard {

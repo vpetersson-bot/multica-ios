@@ -594,5 +594,6 @@ struct DueDateSheet: View {
                     }
                 }
         }
+        .macSheetFrame()
     }
 }

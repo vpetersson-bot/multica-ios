@@ -128,6 +128,7 @@ extension View {
                                 }
                             }
                     }
+                    .macSheetFrame()
                 case .join(let link):
                     JoinWorkspaceView(link: link)
                 }

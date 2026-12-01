@@ -240,3 +240,18 @@ extension ToolbarItemPlacement {
         #endif
     }
 }
+
+extension View {
+    /// Gives a sheet a real size on the Mac. On iOS a sheet fills the screen;
+    /// on the Mac it shrinks to its content, so a sheet holding a `List` or a
+    /// `NavigationStack` can collapse to zero height and show nothing. No-op on iOS.
+    func macSheetFrame(
+        minWidth: CGFloat = 420, idealWidth: CGFloat = 480, minHeight: CGFloat = 420, idealHeight: CGFloat = 520
+    ) -> some View {
+        #if os(macOS)
+            frame(minWidth: minWidth, idealWidth: idealWidth, minHeight: minHeight, idealHeight: idealHeight)
+        #else
+            self
+        #endif
+    }
+}

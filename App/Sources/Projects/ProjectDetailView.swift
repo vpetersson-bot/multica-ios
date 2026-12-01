@@ -142,6 +142,7 @@ struct ProjectDetailView: View {
                                 }
                             }
                     }
+                    .macSheetFrame()
                 }
             }
             .sheet(isPresented: $editing) {

@@ -305,6 +305,7 @@ struct DocNewDiscussionView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             }
         }
+        .macSheetFrame()
     }
 
     private var picker: some View {

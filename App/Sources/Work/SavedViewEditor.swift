@@ -74,6 +74,7 @@ struct SavedViewEditor: View {
                 properties = catalog.filter { !$0.archived }
             }
         }
+        .macSheetFrame()
     }
 
     private func load() {

@@ -249,6 +249,7 @@ struct SkillFormView: View {
                 }
             }
         }
+        .macSheetFrame()
     }
 
     private func save() {
@@ -320,5 +321,6 @@ struct SkillImportView: View {
                 }
             }
         }
+        .macSheetFrame()
     }
 }

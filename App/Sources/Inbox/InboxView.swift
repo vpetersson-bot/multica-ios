@@ -467,6 +467,7 @@ struct AccountButton: View {
                         }
                     }
             }
+            .macSheetFrame()
         }
         .sheet(isPresented: $showCreateWorkspace) { CreateWorkspaceView() }
         .sheet(isPresented: $showJoinWorkspace) { JoinWorkspaceView() }

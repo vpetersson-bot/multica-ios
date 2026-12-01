@@ -2701,6 +2701,16 @@
         }
       }
     },
+    "Create an agent in Team to chat with it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在“团队”中创建智能体后即可与其聊天。"
+          }
+        }
+      }
+    },
     "Create and edit workflows in Settings → Workflows." : {
       "localizations" : {
         "zh-Hans" : {
@@ -5341,6 +5351,16 @@
         }
       }
     },
+    "Loading agents…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在加载智能体…"
+          }
+        }
+      }
+    },
     "Local Folder" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6097,6 +6117,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "暂无动态。"
+          }
+        }
+      }
+    },
+    "No agents" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有智能体"
           }
         }
       }

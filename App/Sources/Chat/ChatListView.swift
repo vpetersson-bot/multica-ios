@@ -194,29 +194,58 @@ struct AgentPickerView: View {
 
     var body: some View {
         NavigationStack {
-            List(agents) { agent in
-                Button {
-                    onSelect(agent)
-                } label: {
-                    HStack(spacing: 12) {
-                        Avatar(name: agent.name, path: agent.avatarURL, isAgent: true, size: 36)
-                        VStack(alignment: .leading) {
-                            Text(agent.name).font(.headline)
-                            if !agent.description.isEmpty {
-                                Text(agent.description).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+            Group {
+                if agents.isEmpty {
+                    emptyState
+                } else {
+                    List(agents) { agent in
+                        Button {
+                            onSelect(agent)
+                        } label: {
+                            HStack(spacing: 12) {
+                                Avatar(name: agent.name, path: agent.avatarURL, isAgent: true, size: 36)
+                                VStack(alignment: .leading) {
+                                    Text(agent.name).font(.headline)
+                                    if !agent.description.isEmpty {
+                                        Text(agent.description).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                                    }
+                                }
+                                Spacer()
+                                AvailabilityDot(availability: agent.runtimeAvailability)
                             }
+                            .contentShape(Rectangle())
                         }
-                        Spacer()
-                        AvailabilityDot(availability: agent.runtimeAvailability)
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("agent-picker.row")
                     }
                 }
-                .foregroundStyle(.primary)
             }
             .searchable(text: $search)
             .navigationTitle("Chat With")
             .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            }
+        }
+        .macSheetFrame()
+        .task {
+            if !directory.agentsLoaded { await directory.refreshAgents() }
+        }
+    }
+
+    @ViewBuilder private var emptyState: some View {
+        if !directory.agentsLoaded {
+            ProgressView("Loading agents…")
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if !search.isEmpty {
+            ContentUnavailableView.search(text: search)
+        } else {
+            ContentUnavailableView {
+                Label("No agents", systemImage: "person.crop.circle.badge.questionmark")
+            } description: {
+                Text("Create an agent in Team to chat with it.")
+            } actions: {
+                Button("Try Again") { Task { await directory.refreshAgents() } }
             }
         }
     }

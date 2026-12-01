@@ -343,6 +343,7 @@ struct DocMovePicker: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             }
         }
+        .macSheetFrame()
         .presentationDetents([.medium, .large])
     }
 
