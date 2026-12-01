@@ -240,15 +240,14 @@ final class DemoTourTests: XCTestCase {
         goBack(app)
 
         teamLink(app, "Runtimes").tap()
-        find(app, "Claude (studio.local)").tap()
+        tapRow(app, "Claude (studio.local)")
         XCTAssertTrue(find(app, "Claude").waitForExistence(timeout: 10))
         // Sharing sits below the fold on smaller screens.
         XCTAssertTrue(scrollTo(app, "Sharing").exists)
         snapshot(app, named: "08g-runtime")
         goBack(app)
-        find(app, "Custom Runtimes").tap()
-        XCTAssertTrue(find(app, "Claude Sandbox").waitForExistence(timeout: 10))
-        find(app, "Claude Sandbox").tap()
+        tapRow(app, "Custom Runtimes")
+        tapRow(app, "Claude Sandbox")
         XCTAssertTrue(find(app, "claude-sandbox").waitForExistence(timeout: 10))
         snapshot(app, named: "08g2-custom-runtime")
         goBack(app)
@@ -558,6 +557,49 @@ final class DemoTourTests: XCTestCase {
     private func find(_ app: XCUIApplication, _ text: String, wait: TimeInterval = 3) -> XCUIElement {
         let matches = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text))
         return waitForHittable(matches, timeout: wait) ?? matches.firstMatch
+    }
+
+    /// Taps the row (cell or button) whose label contains `text`. Skips copies
+    /// with an empty or off-screen frame, as on iPad where a hidden column can
+    /// hold the same text and XCUITest can't work out an activation point for
+    /// it, swipes until a visible copy appears, and taps its frame's centre so
+    /// the tap doesn't depend on hittability.
+    @MainActor
+    private func tapRow(_ app: XCUIApplication, _ text: String, file: StaticString = #filePath, line: UInt = #line) {
+        let window = app.windows.firstMatch
+        let predicate = NSPredicate(format: "label CONTAINS %@", text)
+        func visible() -> XCUIElement? {
+            let screen = window.frame
+            for query in [app.cells.matching(predicate), app.buttons.matching(predicate), app.staticTexts.matching(predicate)] {
+                for index in 0..<min(query.count, 6) {
+                    let element = query.element(boundBy: index)
+                    let frame = element.frame
+                    if !frame.isEmpty, frame.width > 1, frame.height > 1,
+                        screen.contains(CGPoint(x: frame.midX, y: frame.midY))
+                    {
+                        return element
+                    }
+                }
+            }
+            return nil
+        }
+        var target: XCUIElement?
+        let deadline = Date().addingTimeInterval(10)
+        while target == nil && Date() < deadline {
+            target = visible()
+            if target == nil { RunLoop.current.run(until: Date().addingTimeInterval(0.5)) }
+        }
+        var swipes = 0
+        while target == nil && swipes < 6 {
+            app.swipeUp()
+            swipes += 1
+            target = visible()
+        }
+        guard let target else {
+            snapshot(app, named: "row-missing-\(text)")
+            return XCTFail("No visible row for \(text)", file: file, line: line)
+        }
+        target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
 
     /// The first on-screen button with this label, skipping hidden copies.

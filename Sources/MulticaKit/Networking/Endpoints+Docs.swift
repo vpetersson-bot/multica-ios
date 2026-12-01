@@ -23,7 +23,71 @@ public struct DocSearchHit: Decodable, Hashable, Sendable, Identifiable {
 }
 
 /// A doc write the server refused because someone else saved first.
-public struct DocRevisionConflict: Error, Sendable, Equatable {}
+///
+/// With live editing on, the server merges a write based on an older
+/// revision into the live doc, block by block, and only refuses it when both
+/// sides changed the same block (`mergeConflict`, with those blocks). Without
+/// it, any newer revision refuses the write.
+public struct DocRevisionConflict: Error, Sendable, Equatable {
+    public enum Kind: String, Sendable {
+        case revision = "revision_conflict"
+        case mergeConflict = "doc_merge_conflict"
+    }
+
+    /// One block both sides changed, as Markdown.
+    public struct Block: Decodable, Hashable, Sendable {
+        public var current: String
+        public var incoming: String
+
+        public init(current: String, incoming: String) {
+            self.current = current
+            self.incoming = incoming
+        }
+    }
+
+    public var kind: Kind
+    public var conflicts: [Block]
+    /// The revision the doc is at now, when the server said.
+    public var actualRevision: Int?
+
+    public init(kind: Kind = .revision, conflicts: [Block] = [], actualRevision: Int? = nil) {
+        self.kind = kind
+        self.conflicts = conflicts
+        self.actualRevision = actualRevision
+    }
+
+    private struct Body: Decodable {
+        var code: String?
+        var conflicts: [Block]?
+        var actual_revision: Int?
+    }
+
+    /// Reads a 409 body; nil for any other answer.
+    static func decode(status: Int, body: Data) -> DocRevisionConflict? {
+        guard status == 409 else { return nil }
+        let decoded = try? JSONDecoder().decode(Body.self, from: body)
+        let kind = decoded?.code.flatMap(Kind.init(rawValue:)) ?? .revision
+        return DocRevisionConflict(kind: kind, conflicts: decoded?.conflicts ?? [], actualRevision: decoded?.actual_revision)
+    }
+}
+
+/// A saved doc, and whether the server merged it with changes made meanwhile.
+public struct DocWriteResult: Decodable, Sendable {
+    public var doc: Doc
+    public var merged: Bool
+
+    public init(doc: Doc, merged: Bool = false) {
+        self.doc = doc
+        self.merged = merged
+    }
+
+    enum CodingKeys: String, CodingKey { case merged }
+
+    public init(from decoder: any Decoder) throws {
+        doc = try Doc(from: decoder)
+        merged = (try? decoder.container(keyedBy: CodingKeys.self).decodeIfPresent(Bool.self, forKey: .merged)) ?? false
+    }
+}
 
 extension APIClient {
     /// Encodes a nullable id as an explicit `null`, which moves to the top level.
@@ -82,6 +146,12 @@ extension APIClient {
 
     public func doc(id: String) async throws -> Doc { try await get("/api/docs/\(id)") }
 
+    /// The doc with what people are typing in its live session saved first,
+    /// the base to start an edit from.
+    public func flushedDoc(id: String) async throws -> Doc {
+        try await get("/api/docs/\(id)", query: [URLQueryItem(name: "flush", value: "true")])
+    }
+
     /// Titles and Markdown content, ranked title-first. One unreadable hit is dropped, not the whole list.
     public func searchDocs(_ query: String, limit: Int = 20) async throws -> [DocSearchHit] {
         let response: SearchResponse = try await get(
@@ -96,20 +166,23 @@ extension APIClient {
     /// Saves a new title and/or body on top of `baseRevision`.
     /// Throws `DocRevisionConflict` when the doc changed since it was loaded.
     public func updateDoc(id: String, baseRevision: Int, title: String? = nil, content: String? = nil) async throws -> Doc {
+        try await writeDoc(id: id, UpdateDocBody(base_revision: baseRevision, title: title, content: content)).doc
+    }
+
+    /// Like `updateDoc`, and says whether the server merged the write with
+    /// edits made since `baseRevision` (live editing on).
+    public func saveDoc(id: String, baseRevision: Int, title: String? = nil, content: String? = nil) async throws -> DocWriteResult {
         try await writeDoc(id: id, UpdateDocBody(base_revision: baseRevision, title: title, content: content))
     }
 
     /// Makes an earlier version current again, as a new version.
     public func restoreDoc(id: String, baseRevision: Int, version: Int) async throws -> Doc {
-        try await writeDoc(id: id, UpdateDocBody(base_revision: baseRevision, action: .restore, action_ref: version))
+        try await writeDoc(id: id, UpdateDocBody(base_revision: baseRevision, action: .restore, action_ref: version)).doc
     }
 
-    private func writeDoc(id: String, _ body: UpdateDocBody) async throws -> Doc {
-        do {
-            return try await patch("/api/docs/\(id)", body: body)
-        } catch APIError.http(status: 409, _) {
-            throw DocRevisionConflict()
-        }
+    private func writeDoc(id: String, _ body: UpdateDocBody) async throws -> DocWriteResult {
+        let request = try makeRequest(method: "PATCH", path: "/api/docs/\(id)", query: [], body: JSONEncoder.multica.encode(body))
+        return try await execute(request) { status, data in DocRevisionConflict.decode(status: status, body: data) }
     }
 
     /// `folderID` nil moves the doc to the top level.
