@@ -80,8 +80,18 @@ failed_before_tests() {
   # Fail closed: a missing/unreadable bundle or count must never qualify.
   xcrun xcresulttool get test-results summary --path "results/$label.xcresult" \
     > "results/$label-summary.json" 2> "results/$label-summary-error.log" || return 1
-  jq -e '.totalTestCount == 0' "results/$label-summary.json" >/dev/null || return 1
-  grep -Eiq 'Timed out waiting for AX loaded notification|[Tt]imed out (waiting for|while).*([Ll]aunch|[Tt]est runner)|([Ll]aunch|[Tt]est runner).*([Tt]imed out|[Tt]imeout)' \
+  # No tests ran, or the only "tests" are the runner's own start-up error
+  # ("MulticaUITests-Runner (pid) encountered an error"), which Xcode counts
+  # as one failed test.
+  jq -e '.totalTestCount == 0
+    or ((.passedTests // 0) == 0
+      and ((.testFailures // []) | length) > 0
+      and ((.testFailures // []) | length) == .totalTestCount
+      and all(.testFailures[]; (.testName // "") | test("-Runner \\([0-9]+\\) encountered an error")))' \
+    "results/$label-summary.json" >/dev/null || return 1
+  # AX/launch timeouts, or the runner killed before XCTest connected
+  # ("Early unexpected exit ... crashed with signal kill before establishing connection").
+  grep -Eiq 'Timed out waiting for AX loaded notification|[Tt]imed out (waiting for|while).*([Ll]aunch|[Tt]est runner)|([Ll]aunch|[Tt]est runner).*([Tt]imed out|[Tt]imeout)|Early unexpected exit|before establishing connection' \
     "results/$label-summary.json" "results/$label.log"
 }
 
@@ -115,7 +125,7 @@ for entry in "${CLASSES[@]}"; do
     if run_ui_tests ""; then
       passed=1
     elif failed_before_tests; then
-      echo "::warning::No tests started after a simulator launch timeout; erase and retry once."
+      echo "::warning::No tests started after a simulator start-up failure; erase and retry once."
       # Preserve the original bundle/log and use a separate path for recovery.
       if xcrun simctl shutdown "$udid" && xcrun simctl erase "$udid" && prepare_simulator; then
         if run_ui_tests "-startup-retry"; then passed=1; fi
