@@ -282,8 +282,11 @@ jobs:
     name: iOS build
     needs: changes
     if: needs.changes.outputs.native == 'true'
-    runs-on: macos-15
-    timeout-minutes: 30
+    # Intel, like the macOS app build: arm64 capacity kept cancelling this job
+    # (and with it the iPhone/iPad results). Switch back to macos-15 if the
+    # arm64 queue frees up; the iOS UI tours stay on arm64 either way.
+    runs-on: macos-15-intel
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - name: Select latest Xcode
