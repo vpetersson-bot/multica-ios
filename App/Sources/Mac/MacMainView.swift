@@ -15,8 +15,16 @@
     @Observable
     final class MacWindowActions {
         var section: MacSection = .inbox {
-            didSet { navigationGeneration += 1 }
+            didSet {
+                navigationGeneration += 1
+                // The detail column's one stack starts empty in each section.
+                detailPath = NavigationPath()
+            }
         }
+        /// The detail column's single navigation path, shared by every section.
+        /// One path type for the column means a section switch never compares
+        /// paths of different types, which crashed SwiftUI.
+        var detailPath = NavigationPath()
         /// Even a rapid A → B → A switch must create a fresh stack identity.
         private(set) var navigationGeneration = 0
         var showNewIssue = false
@@ -42,13 +50,13 @@
                 router.pendingInboxIssue = nil
                 return
             }
-            router.inboxPath = []
+            detailPath = NavigationPath()
             let generation = navigationGeneration
             // Let the newly selected section mount before pushing a route.
             DispatchQueue.main.async {
                 guard self.navigationGeneration == generation, router.pendingInboxIssue == issue else { return }
                 router.pendingInboxIssue = nil
-                router.inboxPath = [issue]
+                self.detailPath.append(issue)
             }
         }
     }
@@ -126,9 +134,13 @@
                 sidebar
                     .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 320)
             } detail: {
-                // A fresh detail per section: swapping one navigation stack
-                // that has pushed screens for another in place can crash.
-                detail.id(actions.navigationGeneration)
+                // One stack for the whole column, bound to a type-erased path
+                // that resets on every section switch; sections push onto it
+                // through the environment instead of hosting their own stacks.
+                NavigationStack(path: $actions.detailPath) {
+                    detail.id(actions.navigationGeneration)
+                }
+                .environment(\.sharedNavigationPath, $actions.detailPath)
             }
             .sheet(isPresented: $actions.showNewIssue) {
                 NewIssueView(defaultAssignee: ActorRef(type: .member, id: session.user.id)) { _ in }
@@ -204,16 +216,14 @@
             case .chat:
                 ChatListView()
             case .team:
-                NavigationStack { TeamView() }
+                TeamView()
             case .autopilots:
                 AutopilotsView()
             case .work(let destination):
-                NavigationStack {
-                    WorkDestinationView(destination: destination)
-                        .navigationDestination(for: Project.self) { ProjectDetailView(project: $0) }
-                        .navigationDestination(for: IssueRoute.self) { IssueDetailView(issueID: $0.id) }
-                }
-                .id(destination)
+                WorkDestinationView(destination: destination)
+                    .navigationDestination(for: Project.self) { ProjectDetailView(project: $0) }
+                    .navigationDestination(for: IssueRoute.self) { IssueDetailView(issueID: $0.id) }
+                    .id(destination)
             }
         }
     }

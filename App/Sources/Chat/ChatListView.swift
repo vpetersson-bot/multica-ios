@@ -6,6 +6,7 @@ struct ChatListView: View {
     @Environment(WorkspaceDirectory.self) private var directory
     // A conversation can also push a run transcript, beyond the chat route.
     @State private var path = NavigationPath()
+    @Environment(\.sharedNavigationPath) private var sharedPath
     @State private var showAgentPicker = false
     @State private var errorMessage: String?
     @State private var renaming: ChatSession?
@@ -13,10 +14,20 @@ struct ChatListView: View {
     private var chats: ChatSessionsStore { session.chats }
 
     var body: some View {
-        NavigationStack(path: $path) {
+        if sharedPath != nil {
             list
+        } else {
+            NavigationStack(path: $path) {
+                list
+            }
         }
     }
+
+    private func push(_ route: some Hashable) {
+        if let sharedPath { sharedPath.wrappedValue.append(route) } else { path.append(route) }
+    }
+
+    private var isAtRoot: Bool { sharedPath?.wrappedValue.isEmpty ?? path.isEmpty }
 
     private var list: some View {
         LoadingContent(state: chats.state, retry: chats.refresh) { _ in
@@ -65,7 +76,7 @@ struct ChatListView: View {
                 Task {
                     do {
                         let chat = try await chats.startSession(agentID: agent.id)
-                        path.append(chat)
+                        push(chat)
                     } catch {
                         errorMessage = error.userMessage
                     }
@@ -75,7 +86,7 @@ struct ChatListView: View {
         .errorAlert($errorMessage)
         .renameChatAlert($renaming, store: chats)
         // A pushed conversation reports its own session errors.
-        .errorAlert(Binding(get: { path.isEmpty ? chats.mutationError : nil }, set: { if $0 == nil { chats.clearError() } }))
+        .errorAlert(Binding(get: { isAtRoot ? chats.mutationError : nil }, set: { if $0 == nil { chats.clearError() } }))
     }
 }
 
