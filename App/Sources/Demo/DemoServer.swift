@@ -72,9 +72,20 @@
             }
             if let response = DemoIssueEditing.response(method: method, path: path) { return response }
             if method == "GET", path.hasPrefix("/api/issues/"), path.hasSuffix("/timeline") { return timeline }
-            if method == "GET", path.hasPrefix("/api/issues/") { return issues[2] }
+            if method == "GET", path.hasPrefix("/api/issues/") { return issue(atPath: path) }
             if method == "GET", path.hasPrefix("/api/chat/sessions/"), path.hasSuffix("/messages") { return chatMessages }
             return nil
+        }
+
+        /// `GET /api/issues/{id-or-identifier}` answers with that issue, so opening
+        /// ACME-2 shows ACME-2. Unknown ids and other issue sub-resources keep
+        /// the previous fallback (ACME-3).
+        static func issue(atPath path: String) -> String {
+            let parts = path.split(separator: "/")
+            guard parts.count == 3 else { return issues[2] }
+            let key = String(parts[2])
+            return issues.first { $0.contains(#""id":"\#(key)","#) || $0.contains(#""identifier":"\#(key)","#) }
+                ?? issues[2]
         }
 
         static let me = #"{"id":"u1","name":"Dana Designer","email":"dana@example.com"}"#

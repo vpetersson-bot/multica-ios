@@ -8,40 +8,17 @@ struct AutopilotRoute: Hashable {
 struct AutopilotsView: View {
     @Environment(WorkspaceSession.self) private var session
     @State private var store: AutopilotsStore?
-    @State private var path: [AutopilotRoute] = []
+    // Run history pushes IssueRoute after AutopilotRoute in this same stack.
+    @State private var path = NavigationPath()
+    @Environment(\.sharedNavigationPath) private var sharedPath
     @State private var showNew = false
 
     var body: some View {
-        NavigationStack(path: $path) {
-            Group {
-                if let store {
-                    content(store)
-                } else {
-                    ProgressView()
-                }
-            }
-            .navigationTitle("Autopilots")
-            .toolbar {
-                ToolbarItem(placement: .leadingBar) { AccountButton() }
-                ToolbarItem(placement: .primaryAction) {
-                    Button("New Autopilot", systemImage: "plus") { showNew = true }
-                        .disabled(store == nil)
-                }
-            }
-            .navigationDestination(for: AutopilotRoute.self) { route in
-                if let store {
-                    AutopilotDetailView(autopilotID: route.id, list: store)
-                }
-            }
-            .navigationDestination(for: IssueRoute.self) { IssueDetailView(issueID: $0.id) }
-            .sheet(isPresented: $showNew) {
-                if let store {
-                    AutopilotFormView(mode: .create) { draft in
-                        guard let created = await store.create(draft) else { return false }
-                        path.append(AutopilotRoute(id: created.id))
-                        return true
-                    }
-                }
+        Group {
+            if sharedPath != nil {
+                root
+            } else {
+                NavigationStack(path: $path) { root }
             }
         }
         .task {
@@ -55,15 +32,54 @@ struct AutopilotsView: View {
         }
     }
 
+    private var root: some View {
+        Group {
+            if let store {
+                content(store)
+            } else {
+                ProgressView()
+            }
+        }
+        .navigationTitle("Autopilots")
+        .toolbar {
+            ToolbarItem(placement: .leadingBar) { AccountButton() }
+            ToolbarItem(placement: .primaryAction) {
+                Button("New Autopilot", systemImage: "plus") { showNew = true }
+                    .disabled(store == nil)
+            }
+        }
+        .navigationDestination(for: AutopilotRoute.self) { route in
+            if let store {
+                AutopilotDetailView(autopilotID: route.id, list: store)
+            }
+        }
+        .navigationDestination(for: IssueRoute.self) { IssueDetailView(issueID: $0.id) }
+        .sheet(isPresented: $showNew) {
+            if let store {
+                AutopilotFormView(mode: .create) { draft in
+                    guard let created = await store.create(draft) else { return false }
+                    push(AutopilotRoute(id: created.id))
+                    return true
+                }
+            }
+        }
+    }
+
+    private func push(_ route: some Hashable) {
+        if let sharedPath { sharedPath.wrappedValue.append(route) } else { path.append(route) }
+    }
+
     private func content(_ store: AutopilotsStore) -> some View {
         LoadingContent(state: store.state, retry: store.refresh) { _ in
             List(store.visibleAutopilots) { autopilot in
                 AutopilotRow(autopilot: autopilot, store: store)
-                    // A hidden link makes the row open the detail while the toggle keeps its own taps.
-                    .background {
-                        NavigationLink(value: AutopilotRoute(id: autopilot.id)) { EmptyView() }
+                    #if !os(macOS)
+                        // A hidden link makes the row open the detail while the toggle keeps its own taps.
+                        .background {
+                            NavigationLink(value: AutopilotRoute(id: autopilot.id)) { EmptyView() }
                             .opacity(0)
-                    }
+                        }
+                    #endif
                     .swipeActions(edge: .leading) {
                         if autopilot.isWritable, autopilot.status == .active {
                             Button("Run Now", systemImage: "play.fill") { Task { await store.runNow(autopilot) } }
@@ -109,19 +125,37 @@ struct AutopilotRow: View {
     }
 
     var body: some View {
-        Toggle(isOn: isEnabled) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(autopilot.title).font(.headline)
-                ActorLabel(type: autopilot.assigneeType, id: autopilot.assigneeID, size: 16)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Text(autopilot.scheduleLine)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        #if os(macOS)
+            // On the Mac a toggle is a checkbox whose label takes the click, so
+            // the title opens the detail and a separate switch pauses or resumes.
+            HStack {
+                NavigationLink(value: AutopilotRoute(id: autopilot.id)) {
+                    summary.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                Toggle("Enabled", isOn: isEnabled)
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .disabled(!autopilot.isWritable)
             }
+            .padding(.vertical, 2)
+        #else
+            Toggle(isOn: isEnabled) { summary }
+                .disabled(!autopilot.isWritable)
+                .padding(.vertical, 2)
+        #endif
+    }
+
+    private var summary: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(autopilot.title).font(.headline)
+            ActorLabel(type: autopilot.assigneeType, id: autopilot.assigneeID, size: 16)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Text(autopilot.scheduleLine)
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
-        .disabled(!autopilot.isWritable)
-        .padding(.vertical, 2)
     }
 }
 

@@ -158,6 +158,7 @@ struct AutopilotDetailView: View {
             ForEach(store.runs) { run in
                 if let issueID = run.issueID {
                     NavigationLink(value: IssueRoute(id: issueID)) { AutopilotRunRow(run: run) }
+                        .accessibilityIdentifier("autopilot-run-\(run.id)")
                 } else {
                     AutopilotRunRow(run: run)
                 }

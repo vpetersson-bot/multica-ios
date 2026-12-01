@@ -42,9 +42,7 @@ final class MacTourTests: XCTestCase {
 
     @MainActor
     func testTourOfMainScreens() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-ui-demo"]
-        app.launch()
+        let app = launchDemo()
         let window = app.windows.firstMatch
         XCTAssertTrue(window.waitForExistence(timeout: 15))
         // The whole screen, without querying the app, in case a query below hangs.
@@ -121,17 +119,138 @@ final class MacTourTests: XCTestCase {
         snapshot(app.windows.firstMatch, named: "mac-11-settings")
     }
 
-    /// Clicks a sidebar row by its title.
+    @MainActor
+    func testNavigationAcrossSectionsAndDeepLinks() {
+        continueAfterFailure = false
+        let app = launchDemo()
+        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 15))
+        XCTAssertTrue(waitFor(app, "Inbox swipe actions feel sluggish", timeout: 15))
+        find(app, "Inbox swipe actions feel sluggish").click()
+        XCTAssertTrue(waitFor(app, "ACME-2"))
+
+        select(app, "All Issues")
+        XCTAssertTrue(waitFor(app, "Realtime reconnect drops events"))
+        find(app, "Realtime reconnect drops events").click()
+        XCTAssertTrue(waitFor(app, "ACME-4"))
+
+        select(app, "Chat")
+        XCTAssertTrue(waitFor(app, "Plan the iPad layout"))
+        find(app, "Plan the iPad layout").click()
+        XCTAssertTrue(waitFor(app, "How should the iPad layout work?"))
+
+        select(app, "Team")
+        XCTAssertTrue(waitFor(app, "Coding Agent"))
+        find(app, "Coding Agent").click()
+        XCTAssertTrue(app.buttons["agent-edit"].waitForExistence(timeout: 10))
+
+        select(app, "Autopilots")
+        XCTAssertTrue(waitFor(app, "Nightly triage"))
+        find(app, "Nightly triage").click()
+        XCTAssertTrue(waitFor(app, "Go through new bug reports"))
+        // This pushes IssueRoute after AutopilotRoute in the SAME stack.
+        let window = app.windows.firstMatch
+        snapshot(window, named: "mac-13a-autopilot-detail")
+        let run = app.descendants(matching: .any).matching(identifier: "autopilot-run-run1").firstMatch
+        // Form rows exist only once scrolled into view, and on the Mac they can
+        // report not hittable while visible: scroll the detail column until the
+        // row's centre is inside the window, then click that point.
+        let detail = window.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.5))
+        for _ in 0..<8 {
+            if run.exists, window.frame.insetBy(dx: 0, dy: 40).contains(CGPoint(x: run.frame.midX, y: run.frame.midY)) { break }
+            detail.scroll(byDeltaX: 0, deltaY: -300)
+        }
+        guard run.exists, window.frame.contains(CGPoint(x: run.frame.midX, y: run.frame.midY)) else {
+            snapshot(window, named: "mac-13b-autopilot-run-missing")
+            return XCTFail("Autopilot run never became visible")
+        }
+        run.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+        XCTAssertTrue(waitFor(app, "ACME-4"))
+
+        // No sleeps between switches: exercise different route types and
+        // quick returns to a section whose old stack had pushed a screen.
+        let sections = [
+            "Inbox", "Chat", "All Issues", "My Work", "Working", "Subscribed",
+            "Urgent bugs", "Design the issue detail screen", "Mobile launch",
+            "Onboarding revamp", "All Projects", "Team", "Autopilots",
+        ]
+        for _ in 0..<2 {
+            for section in sections {
+                select(app, section)
+                XCTAssertEqual(app.state, .runningForeground, "Crashed switching to \(section)")
+            }
+        }
+        snapshot(app.windows.firstMatch, named: "mac-13-section-navigation")
+
+        select(app, "Chat")
+        XCTAssertTrue(waitFor(app, "Plan the iPad layout"))
+        find(app, "Plan the iPad layout").click()
+        XCTAssertTrue(waitFor(app, "How should the iPad layout work?"))
+        app.open(URL(string: "multica://issue/i3")!)
+        XCTAssertTrue(waitFor(app, "ACME-3", timeout: 15), "Cross-section deep link did not open its issue")
+        XCTAssertEqual(app.state, .runningForeground)
+        snapshot(app.windows.firstMatch, named: "mac-14-cross-section-link")
+    }
+
+    /// Launches signed in against the demo data with one main window that
+    /// fits on screen. AppKit can restore the closed-window state left by the
+    /// app's unit tests, so File › New Window opens one when none appears, as
+    /// the sign-in test does. The default window (1180 pt) is wider than CI's
+    /// 1024 pt display, so Window › Zoom fits it to the screen when it overflows.
+    @MainActor
+    private func launchDemo() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-demo"]
+        app.launch()
+        app.activate()
+        let window = app.windows.firstMatch
+        if !window.waitForExistence(timeout: 5) {
+            app.typeKey("n", modifierFlags: [.command, .shift])
+            _ = window.waitForExistence(timeout: 10)
+        }
+        guard window.exists else {
+            keep(XCUIScreen.main.screenshot(), named: "mac-no-window")
+            return app
+        }
+        let screen = XCUIScreen.main.screenshot().image.size
+        let frame = window.frame
+        if frame.minX < 0 || frame.minY < 0 || frame.maxX > screen.width || frame.maxY > screen.height {
+            app.menuBars.menuBarItems["Window"].click()
+            let zoom = app.menuBars.menuItems["Zoom"]
+            if zoom.waitForExistence(timeout: 2) {
+                zoom.click()
+            } else {
+                app.typeKey(.escape, modifierFlags: [])
+            }
+        }
+        return app
+    }
+
+    /// Clicks a sidebar row by its title. Shows the sidebar if it's collapsed,
+    /// scrolls the row into view and waits until it can be clicked, so rapid
+    /// section switches never click a row that is off-screen.
     @MainActor
     private func select(_ app: XCUIApplication, _ title: String) {
         let sidebar = app.outlines.firstMatch
+        if !sidebar.waitForExistence(timeout: 5) || !sidebar.isHittable {
+            // View › Show Sidebar.
+            app.typeKey("s", modifierFlags: [.command, .control])
+            _ = sidebar.waitForExistence(timeout: 5)
+        }
         // A row with a badge has its title as the label and the count as the value.
         let text = sidebar.staticTexts.matching(NSPredicate(format: "value == %@ OR label == %@", title, title)).firstMatch
-        if text.waitForExistence(timeout: 5) {
-            text.click()
-        } else {
+        guard text.waitForExistence(timeout: 5) else {
             find(app, title).click()
+            return
         }
+        var attempts = 0
+        while !text.isHittable && attempts < 8 {
+            // Rows above the visible part need an upward scroll, rows below a downward one.
+            let deltaY: CGFloat = text.frame.minY < sidebar.frame.minY ? 200 : -200
+            sidebar.scroll(byDeltaX: 0, deltaY: deltaY)
+            attempts += 1
+        }
+        XCTAssertTrue(text.isHittable, "Sidebar row \(title) is not on screen")
+        text.click()
     }
 
     /// The first element showing `text`. On macOS a text's content is its
