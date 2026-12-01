@@ -13,7 +13,7 @@ final class MacTourTests: XCTestCase {
     @MainActor
     func testSignInWindow() {
         let app = XCUIApplication()
-        app.launchArguments = ["-ui-testing", "-lastServerURL", "https://api.multica.ai", "-ApplePersistenceIgnoreState", "YES"]
+        app.launchArguments = ["-ui-testing", "-lastServerURL", "https://api.multica.ai"]
         app.launch()
         let window = app.windows.firstMatch
         // AppKit can restore the closed-window state left by the app unit tests.
@@ -42,9 +42,7 @@ final class MacTourTests: XCTestCase {
 
     @MainActor
     func testTourOfMainScreens() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-ui-demo", "-ApplePersistenceIgnoreState", "YES"]
-        app.launch()
+        let app = launchDemo()
         let window = app.windows.firstMatch
         XCTAssertTrue(window.waitForExistence(timeout: 15))
         // The whole screen, without querying the app, in case a query below hangs.
@@ -124,9 +122,7 @@ final class MacTourTests: XCTestCase {
     @MainActor
     func testNavigationAcrossSectionsAndDeepLinks() {
         continueAfterFailure = false
-        let app = XCUIApplication()
-        app.launchArguments = ["-ui-demo", "-ApplePersistenceIgnoreState", "YES"]
-        app.launch()
+        let app = launchDemo()
         XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 15))
         XCTAssertTrue(waitFor(app, "Inbox swipe actions feel sluggish", timeout: 15))
         find(app, "Inbox swipe actions feel sluggish").click()
@@ -184,6 +180,40 @@ final class MacTourTests: XCTestCase {
         XCTAssertTrue(waitFor(app, "ACME-3", timeout: 15), "Cross-section deep link did not open its issue")
         XCTAssertEqual(app.state, .runningForeground)
         snapshot(app.windows.firstMatch, named: "mac-14-cross-section-link")
+    }
+
+    /// Launches signed in against the demo data with one main window that
+    /// fits on screen. AppKit can restore the closed-window state left by the
+    /// app's unit tests, so File › New Window opens one when none appears, as
+    /// the sign-in test does. The default window (1180 pt) is wider than CI's
+    /// 1024 pt display, so Window › Zoom fits it to the screen when it overflows.
+    @MainActor
+    private func launchDemo() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-demo"]
+        app.launch()
+        app.activate()
+        let window = app.windows.firstMatch
+        if !window.waitForExistence(timeout: 5) {
+            app.typeKey("n", modifierFlags: [.command, .shift])
+            _ = window.waitForExistence(timeout: 10)
+        }
+        guard window.exists else {
+            keep(XCUIScreen.main.screenshot(), named: "mac-no-window")
+            return app
+        }
+        let screen = XCUIScreen.main.screenshot().image.size
+        let frame = window.frame
+        if frame.minX < 0 || frame.minY < 0 || frame.maxX > screen.width || frame.maxY > screen.height {
+            app.menuBars.menuBarItems["Window"].click()
+            let zoom = app.menuBars.menuItems["Zoom"]
+            if zoom.waitForExistence(timeout: 2) {
+                zoom.click()
+            } else {
+                app.typeKey(.escape, modifierFlags: [])
+            }
+        }
+        return app
     }
 
     /// Clicks a sidebar row by its title. Shows the sidebar if it's collapsed,
