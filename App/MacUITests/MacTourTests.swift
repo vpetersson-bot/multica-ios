@@ -32,12 +32,17 @@ final class MacTourTests: XCTestCase {
             return XCTFail("Sign-in email field did not appear")
         }
         XCTAssertEqual(email.placeholderValue, "you@company.com")
+        // Measure before moving focus: AppKit can restore a window from the
+        // previous test's launch, and after Tab the field query may resolve
+        // against that window instead and find nothing.
+        let field = email.frame
+        let frame = window.frame
         app.typeKey(.tab, modifierFlags: [])
         snapshot(window, named: "mac-12-sign-in")
-        XCTAssertLessThanOrEqual(email.frame.width, 400)
-        XCTAssertEqual(email.frame.midX, window.frame.midX, accuracy: 24)
-        XCTAssertGreaterThan(email.frame.minX - window.frame.minX, 24)
-        XCTAssertGreaterThan(window.frame.maxX - email.frame.maxX, 24)
+        XCTAssertLessThanOrEqual(field.width, 400)
+        XCTAssertEqual(field.midX, frame.midX, accuracy: 24)
+        XCTAssertGreaterThan(field.minX - frame.minX, 24)
+        XCTAssertGreaterThan(frame.maxX - field.maxX, 24)
     }
 
     @MainActor
