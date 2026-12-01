@@ -35,8 +35,13 @@ elif command == "xcodebuild":
     attempt = int(count.read_text()) + 1 if count.exists() else 1
     count.write_text(str(attempt))
     Path(args[args.index("-resultBundlePath") + 1]).mkdir()
-    if mode == "pass" or (mode == "recover" and attempt == 2):
+    if mode == "pass" or (mode in ("recover", "early-exit") and attempt == 2):
         sys.exit(0)
+    if mode == "early-exit":
+        print("Multica (123) encountered an error (Early unexpected exit, operation never finished "
+              "bootstrapping - no restart will be attempted. (Underlying Error: Test crashed with signal "
+              "kill before establishing connection.))")
+        sys.exit(65)
     print("An assertion failed" if mode in ("assertion", "zero-assertion") else
           "The test runner failed to initialize: Timed out waiting for AX loaded notification")
     sys.exit(65)
@@ -83,6 +88,9 @@ class SimulatorRecoveryTests(unittest.TestCase):
 
     def test_recovers_once_and_preserves_both_bundles(self):
         self.run_scenario("recover", 2, True, 1)
+
+    def test_runner_killed_before_connecting_recovers_once(self):
+        self.run_scenario("early-exit", 2, True, 1)
 
     def test_repeated_startup_failure_stops_after_one_recovery(self):
         self.run_scenario("repeat", 2, False, 1)

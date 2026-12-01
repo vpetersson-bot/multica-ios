@@ -81,7 +81,9 @@ failed_before_tests() {
   xcrun xcresulttool get test-results summary --path "results/$label.xcresult" \
     > "results/$label-summary.json" 2> "results/$label-summary-error.log" || return 1
   jq -e '.totalTestCount == 0' "results/$label-summary.json" >/dev/null || return 1
-  grep -Eiq 'Timed out waiting for AX loaded notification|[Tt]imed out (waiting for|while).*([Ll]aunch|[Tt]est runner)|([Ll]aunch|[Tt]est runner).*([Tt]imed out|[Tt]imeout)' \
+  # AX/launch timeouts, or the runner killed before XCTest connected
+  # ("Early unexpected exit ... crashed with signal kill before establishing connection").
+  grep -Eiq 'Timed out waiting for AX loaded notification|[Tt]imed out (waiting for|while).*([Ll]aunch|[Tt]est runner)|([Ll]aunch|[Tt]est runner).*([Tt]imed out|[Tt]imeout)|Early unexpected exit|before establishing connection' \
     "results/$label-summary.json" "results/$label.log"
 }
 
@@ -115,7 +117,7 @@ for entry in "${CLASSES[@]}"; do
     if run_ui_tests ""; then
       passed=1
     elif failed_before_tests; then
-      echo "::warning::No tests started after a simulator launch timeout; erase and retry once."
+      echo "::warning::No tests started after a simulator start-up failure; erase and retry once."
       # Preserve the original bundle/log and use a separate path for recovery.
       if xcrun simctl shutdown "$udid" && xcrun simctl erase "$udid" && prepare_simulator; then
         if run_ui_tests "-startup-retry"; then passed=1; fi
