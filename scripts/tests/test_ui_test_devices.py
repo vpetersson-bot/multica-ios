@@ -29,13 +29,23 @@ if command == "xcrun":
     elif args[:2] == ["xcresulttool", "get"]:
         if mode == "missing-summary":
             sys.exit(1)
-        print(json.dumps({"totalTestCount": 3 if mode in ("assertion", "started-ax") else 0}))
+        if mode == "runner-error":
+            print(json.dumps({"totalTestCount": 1, "passedTests": 0, "failedTests": 1, "testFailures": [{
+                "testName": "MulticaUITests-Runner (19912) encountered an error",
+                "failureText": "The test runner failed to initialize for UI testing. "
+                               "(Underlying Error: Timed out waiting for AX loaded notification)"}]}))
+        elif mode == "one-assertion":
+            print(json.dumps({"totalTestCount": 1, "passedTests": 0, "failedTests": 1, "testFailures": [{
+                "testName": "testTourOfMainScreens()",
+                "failureText": "Timed out waiting for AX loaded notification"}]}))
+        else:
+            print(json.dumps({"totalTestCount": 3 if mode in ("assertion", "started-ax") else 0}))
 elif command == "xcodebuild":
     count = Path("attempts")
     attempt = int(count.read_text()) + 1 if count.exists() else 1
     count.write_text(str(attempt))
     Path(args[args.index("-resultBundlePath") + 1]).mkdir()
-    if mode == "pass" or (mode in ("recover", "early-exit") and attempt == 2):
+    if mode == "pass" or (mode in ("recover", "early-exit", "runner-error") and attempt == 2):
         sys.exit(0)
     if mode == "early-exit":
         print("Multica (123) encountered an error (Early unexpected exit, operation never finished "
@@ -88,6 +98,12 @@ class SimulatorRecoveryTests(unittest.TestCase):
 
     def test_recovers_once_and_preserves_both_bundles(self):
         self.run_scenario("recover", 2, True, 1)
+
+    def test_runner_start_up_error_counted_as_a_test_recovers_once(self):
+        self.run_scenario("runner-error", 2, True, 1)
+
+    def test_a_real_test_failure_counted_as_one_test_never_erases(self):
+        self.run_scenario("one-assertion", 1, False, 0)
 
     def test_runner_killed_before_connecting_recovers_once(self):
         self.run_scenario("early-exit", 2, True, 1)

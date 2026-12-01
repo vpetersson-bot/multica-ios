@@ -13,8 +13,9 @@ permissions:
 jobs:
   tour:
     name: UI tour
-    # Use the Intel pool for simulator tours; app/build checks stay on arm64.
-    runs-on: macos-15-intel
+    # arm64: the Intel simulators kept failing to start (AX timeouts). If the
+    # arm64 queue gets too long again, switch this back to macos-15-intel.
+    runs-on: macos-15
     timeout-minutes: 120
     env:
       UI_TEST_RUNTIME_VERSION: '26.2'
@@ -31,7 +32,7 @@ jobs:
       - name: Generate project
         run: xcodegen generate --spec App/project.yml
       - name: Build for testing
-        # Compile the simulator test bundle on the same Intel runner that runs it.
+        # Compile the simulator test bundle on the same runner that runs it.
         run: |
           set -o pipefail
           xcodebuild build-for-testing \
