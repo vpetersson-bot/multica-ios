@@ -148,13 +148,22 @@ final class MacTourTests: XCTestCase {
         find(app, "Nightly triage").click()
         XCTAssertTrue(waitFor(app, "Go through new bug reports"))
         // This pushes IssueRoute after AutopilotRoute in the SAME stack.
+        let window = app.windows.firstMatch
+        snapshot(window, named: "mac-13a-autopilot-detail")
         let run = app.descendants(matching: .any).matching(identifier: "autopilot-run-run1").firstMatch
-        for _ in 0..<6 {
-            if run.exists, run.isHittable { break }
-            app.windows.firstMatch.scroll(byDeltaX: 0, deltaY: -450)
+        // Form rows exist only once scrolled into view, and on the Mac they can
+        // report not hittable while visible: scroll the detail column until the
+        // row's centre is inside the window, then click that point.
+        let detail = window.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.5))
+        for _ in 0..<8 {
+            if run.exists, window.frame.insetBy(dx: 0, dy: 40).contains(CGPoint(x: run.frame.midX, y: run.frame.midY)) { break }
+            detail.scroll(byDeltaX: 0, deltaY: -300)
         }
-        XCTAssertTrue(run.exists && run.isHittable, "Autopilot run never became visible")
-        run.click()
+        guard run.exists, window.frame.contains(CGPoint(x: run.frame.midX, y: run.frame.midY)) else {
+            snapshot(window, named: "mac-13b-autopilot-run-missing")
+            return XCTFail("Autopilot run never became visible")
+        }
+        run.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
         XCTAssertTrue(waitFor(app, "ACME-4"))
 
         // No sleeps between switches: exercise different route types and
