@@ -8,13 +8,23 @@ final class DemoTourTests: XCTestCase {
         continueAfterFailure = true
     }
 
+    // The tour is split by area so each test stays well under the 15-minute
+    // execution allowance on slower simulators, and a failure names one area.
+    // Each test launches fresh, so the helpers start from a tab's root.
+
+    /// Launches signed in against the demo data and waits for the inbox.
     @MainActor
-    func testTourOfMainScreens() {
+    private func launchDemo() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-demo"]
         app.launch()
-
         XCTAssertTrue(find(app, "Inbox swipe actions feel sluggish").waitForExistence(timeout: 15))
+        return app
+    }
+
+    @MainActor
+    func testTourInboxAndIssue() {
+        let app = launchDemo()
         snapshot(app, named: "01-inbox")
 
         find(app, "Design the issue detail screen").tap()
@@ -22,7 +32,11 @@ final class DemoTourTests: XCTestCase {
         snapshot(app, named: "02-issue-detail")
         visitRunTranscript(app)
         goBack(app)
+    }
 
+    @MainActor
+    func testTourWorkViews() {
+        let app = launchDemo()
         tapTab(app, "Work")
         XCTAssertTrue(find(app, "All Issues").waitForExistence(timeout: 10))
         snapshot(app, named: "03-work")
@@ -56,7 +70,13 @@ final class DemoTourTests: XCTestCase {
         snapshot(app, named: "04d3-condition-builder")
         dismissSheet(app, titled: "Filters")
         goBackIfStacked(app)
+    }
 
+    @MainActor
+    func testTourSearchAndProject() {
+        let app = launchDemo()
+        tapTab(app, "Work")
+        XCTAssertTrue(find(app, "All Issues").waitForExistence(timeout: 10))
         visitGlobalSearch(app)
 
         scrollTo(app, "Mobile launch").tap()
@@ -66,26 +86,49 @@ final class DemoTourTests: XCTestCase {
         XCTAssertTrue(scrollTo(app, "of 7 issues done").exists)
         tourProject(app)
         goBackIfStacked(app)
+    }
 
+    @MainActor
+    func testTourChat() {
+        let app = launchDemo()
         tapTab(app, "Chat")
         XCTAssertTrue(find(app, "Plan the iPad layout").waitForExistence(timeout: 10))
         snapshot(app, named: "06-chat")
         find(app, "Plan the iPad layout").tap()
         XCTAssertTrue(find(app, "How should the iPad layout work?").waitForExistence(timeout: 10))
         visitChatComposerStates(app)
+    }
 
+    @MainActor
+    func testTourTeam() {
+        let app = launchDemo()
         tapTab(app, "Team")
         XCTAssertTrue(find(app, "Coding Agent").waitForExistence(timeout: 10))
         snapshot(app, named: "08-team")
         visitAgentProfile(app)
-        visitDocs(app)
         visitTeamScreens(app)
+    }
 
+    @MainActor
+    func testTourDocs() {
+        let app = launchDemo()
+        tapTab(app, "Team")
+        XCTAssertTrue(find(app, "Coding Agent").waitForExistence(timeout: 10))
+        visitDocs(app)
+    }
+
+    @MainActor
+    func testTourAutopilots() {
+        let app = launchDemo()
         tapTab(app, "Auto")
         XCTAssertTrue(find(app, "Nightly triage").waitForExistence(timeout: 10))
         snapshot(app, named: "09-autopilots")
         visitAutopilot(app)
+    }
 
+    @MainActor
+    func testTourSettings() {
+        let app = launchDemo()
         button(app, "Account").tap()
         button(app, "Settings").tap()
         XCTAssertTrue(find(app, "dana@example.com").waitForExistence(timeout: 10))
