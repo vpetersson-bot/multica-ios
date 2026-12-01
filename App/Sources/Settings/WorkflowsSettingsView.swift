@@ -273,6 +273,7 @@ private struct StatusEditorSheet: View {
                 }
                 Section("Colour") { ColorSwatchPicker(hex: $color) }
             }
+            .desktopForm()
             .navigationTitle(original == nil ? "New Status" : "Edit Status")
             .inlineNavigationTitle()
             .toolbar {
@@ -335,6 +336,7 @@ private struct NewWorkflowSheet: View {
                     Text("Starts with Todo, In Progress, In Review, Done and Cancelled. Set who picks up each step once it's created.")
                 }
             }
+            .desktopForm()
             .navigationTitle("New Workflow")
             .inlineNavigationTitle()
             .toolbar {

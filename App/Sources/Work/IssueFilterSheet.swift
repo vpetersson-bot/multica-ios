@@ -27,6 +27,7 @@ struct IssueFilterSheet: View {
                 }
                 FilterModeForm(filters: $filters, properties: properties)
             }
+            .desktopForm()
             .navigationTitle("Filters")
             .inlineNavigationTitle()
             .toolbar {

@@ -53,6 +53,7 @@ struct ChannelsSettingsView: View {
                 Text("Connecting needs a bot token or scanning a QR code, which the web page guides you through.")
             }
         }
+        .desktopForm()
         .refreshable { await store.refresh() }
         .confirmationDialog(
             "Disconnect from \(disconnecting?.channel.displayName ?? "")?",

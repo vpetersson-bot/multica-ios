@@ -53,6 +53,7 @@ struct SignInView: View {
                     }
                 }
             }
+            .desktopForm(maximumWidth: 400)
             .navigationTitle("Sign In")
             .hidesNavigationBar()
             .disabled(isWorking)
@@ -66,7 +67,11 @@ struct SignInView: View {
     private var emailSection: some View {
         Group {
             Section {
-                TextField("you@company.com", text: $email)
+                TextField("you@company.com", text: $email, prompt: desktopPrompt(Text("you@company.com")))
+                    .promptField()
+                    #if os(macOS)
+                        .accessibilityIdentifier("sign-in.email")
+                    #endif
                     .entryContent(.email)
                     .entryKeyboard(.email)
                     .textCapitalization(.never)
@@ -82,7 +87,8 @@ struct SignInView: View {
 
             Section {
                 DisclosureGroup("Self-hosted server", isExpanded: $showServer) {
-                    TextField("https://multica.example.com", text: $serverText)
+                    TextField("https://multica.example.com", text: $serverText, prompt: desktopPrompt(Text("https://multica.example.com")))
+                        .promptField()
                         .entryKeyboard(.url)
                         .entryContent(.url)
                         .textCapitalization(.never)
@@ -111,6 +117,7 @@ struct SignInView: View {
                     }
                 }
                 .disabled(!email.contains("@"))
+                .onboardingAction()
             }
 
             if googleAvailable {
@@ -141,7 +148,8 @@ struct SignInView: View {
     private var codeSection: some View {
         Group {
             Section {
-                TextField("123456", text: $code)
+                TextField("123456", text: $code, prompt: desktopPrompt(Text("123456")))
+                    .promptField()
                     .entryContent(.oneTimeCode)
                     .entryKeyboard(.number)
                     .font(.title2.monospacedDigit())
@@ -170,6 +178,7 @@ struct SignInView: View {
                     }
                 }
                 .disabled(code.isEmpty)
+                .onboardingAction()
 
                 Button("Use a different email") {
                     step = .email

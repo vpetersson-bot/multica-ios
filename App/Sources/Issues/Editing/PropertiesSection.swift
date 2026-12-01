@@ -222,6 +222,7 @@ private struct PropertyTextSheet: View {
                     }
                 }
             }
+            .desktopForm()
             .navigationTitle(property.name)
             .inlineNavigationTitle()
             .toolbar {

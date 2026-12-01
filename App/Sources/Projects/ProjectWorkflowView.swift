@@ -100,6 +100,7 @@ struct ProjectWorkflowView: View {
                 }
             }
         }
+        .desktopForm()
         .refreshable { await store.refresh() }
     }
 }
@@ -226,6 +227,7 @@ private struct WorkflowSwitchConfirmation: View {
                     Section { Text(error).foregroundStyle(.red) }
                 }
             }
+            .desktopForm()
             .navigationTitle("Switch to “\(current.workflow.name)”?")
             .inlineNavigationTitle()
             .toolbar {

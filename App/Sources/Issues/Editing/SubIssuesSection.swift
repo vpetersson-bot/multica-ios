@@ -282,6 +282,7 @@ struct NewSubIssueSheet: View {
                     ForEach(Array(1...(maxStage + 1)), id: \.self) { Text("Stage \($0)").tag(Int?.some($0)) }
                 }
             }
+            .desktopForm()
             .navigationTitle("New Sub-issue")
             .inlineNavigationTitle()
             .toolbar {

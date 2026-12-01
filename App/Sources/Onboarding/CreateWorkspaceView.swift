@@ -33,7 +33,8 @@ struct CreateWorkspaceForm: View {
 
     var body: some View {
         Section {
-            TextField("Workspace name", text: $name)
+            TextField("Workspace name", text: $name, prompt: desktopPrompt(Text("Workspace name")))
+                .promptField()
                 .textContentType(.organizationName)
                 .focused($nameFocused)
                 .onChange(of: name) { _, newValue in
@@ -55,9 +56,11 @@ struct CreateWorkspaceForm: View {
                         set: {
                             slugEdited = true
                             applySlug($0.lowercased())
-                        })
+                        }),
+                    prompt: desktopPrompt(Text("acme"))
                 )
                 .textCapitalization(.never)
+                .promptField()
                 .autocorrectionDisabled()
             }
             .font(.body.monospaced())
@@ -79,11 +82,16 @@ struct CreateWorkspaceForm: View {
                     set: {
                         prefix = WorkspaceSlug.sanitizedIssuePrefix($0)
                         prefixEdited = !prefix.isEmpty
-                    })
+                    }),
+                prompt: desktopPrompt(
+                    Text(
+                        verbatim: WorkspaceSlug.defaultIssuePrefix(for: slug).isEmpty ? "ACME" : WorkspaceSlug.defaultIssuePrefix(for: slug)
+                    ))
             ) {
                 Text(verbatim: WorkspaceSlug.defaultIssuePrefix(for: slug).isEmpty ? "ACME" : WorkspaceSlug.defaultIssuePrefix(for: slug))
             }
             .textCapitalization(.characters)
+            .promptField()
             .autocorrectionDisabled()
             .font(.body.monospaced())
         } header: {
@@ -103,6 +111,7 @@ struct CreateWorkspaceForm: View {
                 }
             }
             .disabled(!canCreate)
+            .onboardingAction()
         }
         .onAppear { nameFocused = true }
     }
@@ -140,6 +149,7 @@ struct CreateWorkspaceView: View {
             Form {
                 CreateWorkspaceForm { dismiss() }
             }
+            .desktopForm(maximumWidth: 400)
             .navigationTitle("New Workspace")
             .inlineNavigationTitle()
             .toolbar {

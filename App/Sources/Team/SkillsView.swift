@@ -238,6 +238,7 @@ struct SkillFormView: View {
                         .frame(minHeight: 240)
                 }
             }
+            .desktopForm()
             .navigationTitle(skill == nil ? "New Skill" : "Edit Skill")
             .inlineNavigationTitle()
             .toolbar {
@@ -284,7 +285,10 @@ struct SkillImportView: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("https://github.com/owner/repo/tree/main/skill", text: $url)
+                    TextField(
+                        "https://github.com/owner/repo/tree/main/skill", text: $url,
+                        prompt: desktopPrompt(Text("https://github.com/owner/repo/tree/main/skill"))
+                    ).promptField()
                         .entryKeyboard(.url)
                         .textCapitalization(.never)
                         .autocorrectionDisabled()
@@ -292,6 +296,7 @@ struct SkillImportView: View {
                     Text("A GitHub repository or folder with a SKILL.md, a ClawHub page, or a skills.sh page.")
                 }
             }
+            .desktopForm()
             .navigationTitle("Import Skill")
             .inlineNavigationTitle()
             .toolbar {

@@ -50,6 +50,7 @@ struct TriggerEditorView: View {
                         conditionsSupported: model.serverInfo?.webhookPayloadConditionsSupported == true)
                 }
             }
+            .desktopForm()
             .navigationTitle(isNew ? "New Trigger" : "Edit Trigger")
             .inlineNavigationTitle()
             .toolbar {
