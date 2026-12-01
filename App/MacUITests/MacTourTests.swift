@@ -10,6 +10,13 @@ final class MacTourTests: XCTestCase {
         continueAfterFailure = true
     }
 
+    override func tearDown() {
+        // Quit after every test so the next one never starts while this app is
+        // still frontmost with its windows open.
+        MainActor.assumeIsolated { XCUIApplication().terminate() }
+        super.tearDown()
+    }
+
     @MainActor
     func testSignInWindow() {
         let app = XCUIApplication()
@@ -37,7 +44,12 @@ final class MacTourTests: XCTestCase {
         // against that window instead and find nothing.
         let field = email.frame
         let frame = window.frame
-        app.typeKey(.tab, modifierFlags: [])
+        // Tab only clears the focus ring for the screenshot, so skip it if the
+        // app can't be brought to the front.
+        app.activate()
+        if app.wait(for: .runningForeground, timeout: 5) {
+            app.typeKey(.tab, modifierFlags: [])
+        }
         snapshot(window, named: "mac-12-sign-in")
         XCTAssertLessThanOrEqual(field.width, 400)
         XCTAssertEqual(field.midX, frame.midX, accuracy: 24)
