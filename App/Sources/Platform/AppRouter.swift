@@ -28,6 +28,10 @@ final class AppRouter {
     var requestedTab: AppTab?
     /// The Inbox tab's navigation stack, so links can push an issue onto it.
     var inboxPath: [IssueRoute] = []
+    #if os(macOS)
+        /// The Mac window selects Inbox before committing this route.
+        var pendingInboxIssue: IssueRoute?
+    #endif
     /// A Work tab destination to select; consumed by the Work sidebar.
     var requestedWork: WorkDestination?
     var sheet: Sheet?
@@ -58,24 +62,40 @@ final class AppRouter {
         Task { await show(link) }
     }
 
-    private func show(_ link: DeepLink) async {
+    /// Presents a link after its workspace has been resolved by the model.
+    func show(_ link: DeepLink) async {
         switch link {
         case .issue(_, let issue):
             requestedTab = .inbox
             sheet = nil
-            inboxPath = [IssueRoute(id: issue)]
+            #if os(macOS)
+                pendingInboxIssue = IssueRoute(id: issue)
+            #else
+                inboxPath = [IssueRoute(id: issue)]
+            #endif
         case .project(_, let id):
             guard let session = model?.activeSession else { return }
-            if let project = session.directory.project(id: id) {
-                sheet = .project(project)
-            } else {
-                do {
-                    sheet = .project(try await session.api.project(id: id))
-                } catch {
-                    linkError = error.userMessage
+            do {
+                let project: Project
+                if let cached = session.directory.project(id: id) {
+                    project = cached
+                } else {
+                    project = try await session.api.project(id: id)
                 }
+                #if os(macOS)
+                    sheet = nil
+                    requestedWork = .project(project)
+                    requestedTab = .work
+                #else
+                    sheet = .project(project)
+                #endif
+            } catch {
+                linkError = error.userMessage
             }
         case .inbox:
+            #if os(macOS)
+                pendingInboxIssue = nil
+            #endif
             requestedTab = .inbox
             inboxPath = []
         case .myIssues:

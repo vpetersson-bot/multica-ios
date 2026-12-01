@@ -123,11 +123,13 @@ App/Tests, App/UITests App unit tests and XCUITest smoke tests
 ```bash
 # Optional: set DEVELOPMENT_TEAM in this git-ignored file for signed builds.
 cp -n App/Local.xcconfig.example App/Local.xcconfig
-xcodegen generate --spec App/project.yml
+scripts/setup.sh
 open App/Multica.xcodeproj
 ```
 
-For signed local builds, copy `App/Local.xcconfig.example` to `App/Local.xcconfig` and set `DEVELOPMENT_TEAM` to your Apple Developer team ID. This git-ignored file applies to the app, widget and test targets in Debug and Release, and survives `xcodegen generate`. Regenerate the project after updating your checkout, then build and run.
+Run `scripts/setup.sh` once per clone. It sets `core.hooksPath` to the committed `.githooks` directory and generates the project. After merges, checkouts and rebases, the hooks regenerate it automatically so new Swift files are included. If XcodeGen is missing, they print an installation hint. You can also regenerate manually with `xcodegen generate --spec App/project.yml`. Setup replaces this clone's existing hooks path, if configured.
+
+For signed local builds, copy `App/Local.xcconfig.example` to `App/Local.xcconfig` and set `DEVELOPMENT_TEAM` to your Apple Developer team ID. This git-ignored file applies to the app, widget and test targets in Debug and Release, and survives `xcodegen generate`. Then build and run.
 
 `App/Config.xcconfig` optionally includes the local file, so it is safe to leave it absent for simulator or unsigned builds. CI keeps building unsigned with `CODE_SIGNING_ALLOWED=NO` and does not need a team.
 

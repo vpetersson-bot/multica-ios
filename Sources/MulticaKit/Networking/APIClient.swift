@@ -87,10 +87,14 @@ public actor APIClient {
     }
 
     /// Sends a prepared request (e.g. a multipart upload) through the same
-    /// error, 401 and decoding handling as every JSON call.
-    func execute<Response: Decodable & Sendable>(_ request: URLRequest) async throws -> Response {
+    /// error, 401 and decoding handling as every JSON call. `failure` may turn
+    /// an error response into a richer error, for bodies that carry data.
+    func execute<Response: Decodable & Sendable>(
+        _ request: URLRequest, failure: (@Sendable (Int, Data) -> (any Error)?)? = nil
+    ) async throws -> Response {
         let (responseData, response) = try await receive(request)
         guard (200..<300).contains(response.statusCode) else {
+            if let error = failure?(response.statusCode, responseData) { throw error }
             throw APIError.http(status: response.statusCode, message: Self.errorMessage(from: responseData, status: response.statusCode))
         }
         return try decodeResponse(responseData, for: request)

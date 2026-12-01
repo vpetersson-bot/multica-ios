@@ -14,12 +14,51 @@
     @MainActor
     @Observable
     final class MacWindowActions {
-        var section: MacSection = .inbox
+        var section: MacSection = .inbox {
+            didSet {
+                navigationGeneration += 1
+                // The detail column's one stack starts empty in each section.
+                detailPath = NavigationPath()
+            }
+        }
+        /// The detail column's single navigation path, shared by every section.
+        /// One path type for the column means a section switch never compares
+        /// paths of different types, which crashed SwiftUI.
+        var detailPath = NavigationPath()
+        /// Even a rapid A → B → A switch must create a fresh stack identity.
+        private(set) var navigationGeneration = 0
         var showNewIssue = false
         var showSearch = false
         private(set) var refreshCount = 0
 
         func refresh() { refreshCount += 1 }
+
+        func followNavigationRequest(_ router: AppRouter) {
+            guard let tab = router.requestedTab else { return }
+            showSearch = false
+            showNewIssue = false
+            switch tab {
+            case .inbox: section = .inbox
+            case .chat: section = .chat
+            case .team: section = .team
+            case .auto: section = .autopilots
+            case .work: section = .work(router.requestedWork ?? .view(.allIssues))
+            }
+            router.requestedTab = nil
+            router.requestedWork = nil
+            guard tab == .inbox, let issue = router.pendingInboxIssue else {
+                router.pendingInboxIssue = nil
+                return
+            }
+            detailPath = NavigationPath()
+            let generation = navigationGeneration
+            // Let the newly selected section mount before pushing a route.
+            DispatchQueue.main.async {
+                guard self.navigationGeneration == generation, router.pendingInboxIssue == issue else { return }
+                router.pendingInboxIssue = nil
+                self.detailPath.append(issue)
+            }
+        }
     }
 
     extension FocusedValues {
@@ -31,6 +70,7 @@
     /// the place of the iOS tab bar.
     struct MacMainView: View {
         @Environment(WorkspaceSession.self) private var session
+        @Environment(AppRouter.self) private var router
         @State private var actions = MacWindowActions()
         @State private var stores: WorkStores?
 
@@ -56,6 +96,10 @@
             // The iOS forms read best as grouped sections, like System Settings.
             .formStyle(.grouped)
             .focusedSceneValue(\.macWindowActions, actions)
+            .routedSheets(router)
+            .onChange(of: router.requestedTab, initial: true) {
+                actions.followNavigationRequest(router)
+            }
             .task {
                 if stores == nil {
                     let created = WorkStores(session: session)
@@ -90,9 +134,13 @@
                 sidebar
                     .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 320)
             } detail: {
-                // A fresh detail per section: swapping one navigation stack
-                // that has pushed screens for another in place can crash.
-                detail.id(actions.section)
+                // One stack for the whole column, bound to a type-erased path
+                // that resets on every section switch; sections push onto it
+                // through the environment instead of hosting their own stacks.
+                NavigationStack(path: $actions.detailPath) {
+                    detail.id(actions.navigationGeneration)
+                }
+                .environment(\.sharedNavigationPath, $actions.detailPath)
             }
             .sheet(isPresented: $actions.showNewIssue) {
                 NewIssueView(defaultAssignee: ActorRef(type: .member, id: session.user.id)) { _ in }
@@ -168,16 +216,14 @@
             case .chat:
                 ChatListView()
             case .team:
-                NavigationStack { TeamView() }
+                TeamView()
             case .autopilots:
                 AutopilotsView()
             case .work(let destination):
-                NavigationStack {
-                    WorkDestinationView(destination: destination)
-                        .navigationDestination(for: Project.self) { ProjectDetailView(project: $0) }
-                        .navigationDestination(for: IssueRoute.self) { IssueDetailView(issueID: $0.id) }
-                }
-                .id(destination)
+                WorkDestinationView(destination: destination)
+                    .navigationDestination(for: Project.self) { ProjectDetailView(project: $0) }
+                    .navigationDestination(for: IssueRoute.self) { IssueDetailView(issueID: $0.id) }
+                    .id(destination)
             }
         }
     }

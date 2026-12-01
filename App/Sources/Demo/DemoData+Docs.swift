@@ -17,6 +17,8 @@
             case ("POST", "move", _): return summary(id, title: entry.title, folder: entry.folder)
             case ("GET", "versions", nil): return versions
             case ("GET", "versions", let number?): return version(Int(number) ?? 1, content: entry.content)
+            case ("POST", "collab-ticket", _): return DemoDocComments.ticket
+            case (_, "comments", _): return DemoDocComments.response(method: method, docID: id, parts: Array(parts.dropFirst(4)))
             default: return nil
             }
         }

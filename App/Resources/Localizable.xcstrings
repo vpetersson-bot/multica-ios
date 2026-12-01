@@ -281,6 +281,26 @@
     "@%@" : {
       "shouldTranslate" : false
     },
+    "^[%lld open](inflect: true)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个未解决"
+          }
+        }
+      }
+    },
+    "^[%lld reply](inflect: true)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 条回复"
+          }
+        }
+      }
+    },
     "A custom runtime starts a compatible CLI with its own command and flags. The daemon on its machine registers it once the command is on that machine's PATH." : {
       "localizations" : {
         "zh-Hans" : {
@@ -557,6 +577,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "添加"
+          }
+        }
+      }
+    },
+    "Add a comment" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加评论"
           }
         }
       }
@@ -1901,6 +1931,16 @@
         }
       }
     },
+    "Changes others made since you started editing are replaced too. They stay in the doc's history." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自你开始编辑以来他人所做的更改也会被替换。这些更改仍保留在文档历史中。"
+          }
+        }
+      }
+    },
     "Changes to this project's issues show up here." : {
       "localizations" : {
         "zh-Hans" : {
@@ -2021,12 +2061,32 @@
         }
       }
     },
+    "Choose a Passage" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择段落"
+          }
+        }
+      }
+    },
     "Choose a Setting" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "选择设置"
+          }
+        }
+      }
+    },
+    "Choose Another Passage" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择其他段落"
           }
         }
       }
@@ -2221,12 +2281,52 @@
         }
       }
     },
+    "Comment deleted" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "评论已删除"
+          }
+        }
+      }
+    },
+    "Comment on a passage to start a discussion." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对某段内容发表评论以开始讨论。"
+          }
+        }
+      }
+    },
     "Comment trigger" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "评论触发"
+          }
+        }
+      }
+    },
+    "Commenting on" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "评论对象"
+          }
+        }
+      }
+    },
+    "Comments" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "评论"
           }
         }
       }
@@ -3357,6 +3457,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "断开 GitHub"
+          }
+        }
+      }
+    },
+    "Discussion" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讨论"
           }
         }
       }
@@ -4791,6 +4901,16 @@
         }
       }
     },
+    "Its replies are deleted too." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其回复也会被删除。"
+          }
+        }
+      }
+    },
     "Its runtime is removed from every machine that registered it." : {
       "localizations" : {
         "zh-Hans" : {
@@ -5197,6 +5317,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "列表"
+          }
+        }
+      }
+    },
+    "Live" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实时"
           }
         }
       }
@@ -5722,6 +5852,16 @@
       }
     },
     "New comment" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新评论"
+          }
+        }
+      }
+    },
+    "New Comment" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -6791,6 +6931,16 @@
         }
       }
     },
+    "Open (%lld)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未解决（%lld）"
+          }
+        }
+      }
+    },
     "Open chat" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6991,6 +7141,16 @@
         }
       }
     },
+    "Others changed this doc while you were editing. Your changes are merged with theirs when you save." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你编辑时他人修改了此文档。保存时你的更改会与他们的合并。"
+          }
+        }
+      }
+    },
     "Overview" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7167,6 +7327,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "插件"
+          }
+        }
+      }
+    },
+    "Post" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发布"
           }
         }
       }
@@ -7471,6 +7641,26 @@
         }
       }
     },
+    "Quote, changed: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "引用（已更改）：%@"
+          }
+        }
+      }
+    },
+    "Quote: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "引用：%@"
+          }
+        }
+      }
+    },
     "Ran for %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7547,6 +7737,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最近动态"
+          }
+        }
+      }
+    },
+    "Reconnecting…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在重新连接…"
           }
         }
       }
@@ -7771,6 +7971,16 @@
         }
       }
     },
+    "Replace the doc with your version?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要用你的版本替换文档吗？"
+          }
+        }
+      }
+    },
     "Replace the webhook URL?" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7797,6 +8007,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "替换 URL"
+          }
+        }
+      }
+    },
+    "Replace With Mine" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "替换为我的版本"
           }
         }
       }
@@ -7877,6 +8097,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "解决讨论串"
+          }
+        }
+      }
+    },
+    "Resolved (%lld)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已解决（%lld）"
+          }
+        }
+      }
+    },
+    "Resolved by %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由 %@ 解决"
+          }
+        }
+      }
+    },
+    "Resolved by %@ %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由 %@ 于 %@ 解决"
           }
         }
       }
@@ -8321,6 +8571,16 @@
         }
       }
     },
+    "Saved. Your changes were merged with edits others made meanwhile." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保存。你的更改已与他人在此期间的编辑合并。"
+          }
+        }
+      }
+    },
     "Schedule" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8547,6 +8807,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "发送下一条"
+          }
+        }
+      }
+    },
+    "Send Reply" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发送回复"
           }
         }
       }
@@ -9831,6 +10101,26 @@
         }
       }
     },
+    "Their version and yours" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "他们的版本和你的版本"
+          }
+        }
+      }
+    },
+    "Theirs" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "他们的"
+          }
+        }
+      }
+    },
     "Then" : {
       "localizations" : {
         "zh-Hans" : {
@@ -10027,6 +10317,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此服务器仅允许管理员创建工作区。请向你的管理员索取邀请。"
+          }
+        }
+      }
+    },
+    "This text has changed since the comment was made." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自发表评论以来，此文本已更改。"
           }
         }
       }
@@ -11071,6 +11371,16 @@
         }
       }
     },
+    "You and someone else changed the same part of this doc." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你和其他人修改了此文档的同一部分。"
+          }
+        }
+      }
+    },
     "You can bind agents to your own runtimes, public ones, and runtimes shared with you." : {
       "localizations" : {
         "zh-Hans" : {
@@ -11187,6 +11497,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的工作区"
+          }
+        }
+      }
+    },
+    "Yours" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的"
           }
         }
       }

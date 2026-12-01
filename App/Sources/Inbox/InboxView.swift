@@ -38,9 +38,20 @@ struct InboxView: View {
 
     var body: some View {
         @Bindable var router = router
-        NavigationStack(path: $router.inboxPath) {
+        if sharedPath != nil {
             content
+        } else {
+            NavigationStack(path: $router.inboxPath) {
+                content
+            }
         }
+    }
+
+    @Environment(\.sharedNavigationPath) private var sharedPath
+
+    /// Pushes onto the Mac window's shared stack, or this tab's own on iOS.
+    private func open(_ route: IssueRoute) {
+        if let sharedPath { sharedPath.wrappedValue.append(route) } else { router.inboxPath.append(route) }
     }
 
     private var content: some View {
@@ -49,7 +60,7 @@ struct InboxView: View {
             case .inbox: inboxList
             case .snoozed:
                 SnoozedInboxList(
-                    onOpen: { router.inboxPath.append(IssueRoute(id: $0)) },
+                    onOpen: { open(IssueRoute(id: $0)) },
                     onChangeTime: { snoozeChoices = .snoozed($0) },
                     onUnsnooze: unsnooze,
                     onPick: { picking = .snoozed($0) },
@@ -60,7 +71,7 @@ struct InboxView: View {
                     ArchivedInboxList(
                         store: archived,
                         onOpen: { item in
-                            if let issueID = item.issueID { router.inboxPath.append(IssueRoute(id: issueID)) }
+                            if let issueID = item.issueID { open(IssueRoute(id: issueID)) }
                         },
                         onUnarchive: unarchive
                     )
@@ -244,7 +255,7 @@ struct InboxView: View {
                 // NavigationLink swallows the tap on iOS 26.
                 Button {
                     Task { await inbox.markRead(item) }
-                    router.inboxPath.append(IssueRoute(id: issueID))
+                    open(IssueRoute(id: issueID))
                 } label: {
                     HStack {
                         content
