@@ -13,11 +13,13 @@
             guard NSClassFromString("XCTestCase") == nil else { return }
             // Keep every window inside the visible screen area (between the menu
             // bar and the Dock), including restored ones that skip placement.
-            NotificationCenter.default.addObserver(
-                forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main
-            ) { notification in
-                guard let window = notification.object as? NSWindow else { return }
-                MainActor.assumeIsolated { Self.fitOnScreen(window) }
+            // Also on resize and move, in case SwiftUI regrows a window after the
+            // first fit; fitOnScreen leaves windows that fit alone, so this settles.
+            for name in [NSWindow.didBecomeKeyNotification, NSWindow.didResizeNotification, NSWindow.didMoveNotification] {
+                NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { notification in
+                    guard let window = notification.object as? NSWindow else { return }
+                    MainActor.assumeIsolated { Self.fitOnScreen(window) }
+                }
             }
             // SwiftUI restores or presents its windows just after launch finishes.
             Task { @MainActor in
@@ -63,6 +65,44 @@
         func countsAsMainWindow() -> some View {
             onAppear { MacAppDelegate.mainWindows += 1 }
                 .onDisappear { MacAppDelegate.mainWindows -= 1 }
+                .background { if WindowFrameProbe.isEnabled { WindowFrameProbe() } }
+        }
+    }
+
+    /// UI tests only (`-ui-testing`, `-ui-demo`): a hidden accessibility element,
+    /// `debug.window-frame`, whose value is the window's real AppKit frame and
+    /// its screen's visible frame, both in AppKit's bottom-left coordinates, so
+    /// a failing window-size check can show ground truth.
+    struct WindowFrameProbe: NSViewRepresentable {
+        static let isEnabled = ProcessInfo.processInfo.arguments.contains { $0 == "-ui-testing" || $0 == "-ui-demo" }
+
+        func makeNSView(context: Context) -> ProbeView { ProbeView() }
+        func updateNSView(_ view: ProbeView, context: Context) {}
+
+        final class ProbeView: NSView {
+            override func viewDidMoveToWindow() {
+                super.viewDidMoveToWindow()
+                NotificationCenter.default.removeObserver(self)
+                setAccessibilityElement(true)
+                setAccessibilityRole(.staticText)
+                setAccessibilityIdentifier("debug.window-frame")
+                guard let window else { return }
+                for name in [NSWindow.didResizeNotification, NSWindow.didMoveNotification, NSWindow.didBecomeKeyNotification] {
+                    NotificationCenter.default.addObserver(self, selector: #selector(windowChanged), name: name, object: window)
+                }
+                report()
+            }
+
+            @objc private func windowChanged(_ notification: Notification) { report() }
+
+            private func report() {
+                guard let window else { return }
+                let screen = window.screen ?? NSScreen.main
+                let text =
+                    "window \(NSStringFromRect(window.frame)) visible \(NSStringFromRect(screen?.visibleFrame ?? .zero)) screen \(NSStringFromRect(screen?.frame ?? .zero))"
+                setAccessibilityValue(text)
+                NSLog("[window-frame] %@", text)
+            }
         }
     }
 #endif

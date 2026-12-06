@@ -260,9 +260,13 @@ final class MacTourTests: XCTestCase {
             let onScreen = CGRect(
                 x: visible.minX, y: screen.frame.maxY - visible.maxY, width: visible.width, height: visible.height)
             let frame = window.frame
+            // The app reports its real NSWindow and visible frames (AppKit
+            // coordinates) in UI test launches; include them as ground truth.
+            let probe = window.descendants(matching: .any).matching(identifier: "debug.window-frame").firstMatch
+            let truth = probe.exists ? (probe.value as? String ?? "") : "no probe"
             XCTAssertTrue(
                 onScreen.insetBy(dx: -1, dy: -1).contains(frame),
-                "Window frame \(frame) is not inside the screen's visible frame \(onScreen)")
+                "Window frame \(frame) is not inside the screen's visible frame \(onScreen); app reports: \(truth)")
         }
         return window
     }
