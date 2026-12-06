@@ -18,30 +18,33 @@ final class MacTourTests: XCTestCase {
         super.tearDown()
     }
 
+    /// Named to run first (XCTest orders methods alphabetically). After another
+    /// test, the relaunched app's accessibility tree can still describe that
+    /// test's last window, a chat titled "Plan the iPad layout", while the
+    /// screen shows the sign-in form, so the email field query finds nothing.
     @MainActor
-    func testSignInWindow() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-ui-testing", "-lastServerURL", "https://api.multica.ai"]
-        app.launch()
-        app.activate()
-        guard let window = launchWindow(of: app, screenshotName: "mac-12-sign-in-no-window") else { return }
-        let email = app.textFields["sign-in.email"]
+    func test0SignInWindow() {
+        var app = launchSignedOut()
+        guard var window = launchWindow(of: app, screenshotName: "mac-12-sign-in-no-window") else { return }
+        var email = app.textFields["sign-in.email"]
+        if !email.waitForExistence(timeout: 10) {
+            // Relaunch once to get a fresh accessibility tree.
+            app.terminate()
+            app = launchSignedOut()
+            guard let relaunched = launchWindow(of: app, screenshotName: "mac-12-sign-in-no-window") else { return }
+            window = relaunched
+            email = app.textFields["sign-in.email"]
+        }
         guard email.waitForExistence(timeout: 10) else {
             snapshot(window, named: "mac-12-sign-in-missing")
             return XCTFail("Sign-in email field did not appear")
         }
         XCTAssertEqual(email.placeholderValue, "you@company.com")
-        // Measure before moving focus: AppKit can restore a window from the
-        // previous test's launch, and after Tab the field query may resolve
-        // against that window instead and find nothing.
+        // No key events here: sending Tab to clear the focus ring for the
+        // screenshot intermittently failed with "not foreground" on CI even
+        // right after the app reported running in the foreground.
         let field = email.frame
         let frame = window.frame
-        // Tab only clears the focus ring for the screenshot, so skip it if the
-        // app can't be brought to the front.
-        app.activate()
-        if app.wait(for: .runningForeground, timeout: 5) {
-            app.typeKey(.tab, modifierFlags: [])
-        }
         snapshot(window, named: "mac-12-sign-in")
         XCTAssertLessThanOrEqual(field.width, 400)
         XCTAssertEqual(field.midX, frame.midX, accuracy: 24)
@@ -262,6 +265,15 @@ final class MacTourTests: XCTestCase {
                 "Window frame \(frame) is not inside the screen's visible frame \(onScreen)")
         }
         return window
+    }
+
+    @MainActor
+    private func launchSignedOut() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing", "-lastServerURL", "https://api.multica.ai"]
+        app.launch()
+        app.activate()
+        return app
     }
 
     /// Clicks a sidebar row by its title. Shows the sidebar if it's collapsed,
