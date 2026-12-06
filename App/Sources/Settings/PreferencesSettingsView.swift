@@ -8,6 +8,7 @@ struct PreferencesSettingsView: View {
     @Environment(WorkspaceSession.self) private var session
     @State private var errorMessage: String?
     @State private var showTimeZones = false
+    @AppStorage(CrashReporting.enabledKey) private var sendCrashReports = true
 
     /// The languages the web offers.
     struct Language: Identifiable {
@@ -70,6 +71,27 @@ struct PreferencesSettingsView: View {
                 }
             } footer: {
                 Text("Dates in issues and agent runs use this time zone.")
+            }
+
+            if CrashReporting.isConfigured {
+                Section {
+                    Toggle("Send Crash Reports", isOn: $sendCrashReports)
+                    #if DEBUG
+                        Button {
+                            CrashReporting.sendTestEvent()
+                        } label: {
+                            Text(verbatim: "Send Test Event")
+                        }
+                        .disabled(!sendCrashReports)
+                    #endif
+                } footer: {
+                    Text(
+                        "Crash and error reports help fix problems in the app. They include the app version, device model and system version, but not your name, email or account."
+                    )
+                }
+                .onChange(of: sendCrashReports) { _, enabled in
+                    if enabled { CrashReporting.start() } else { CrashReporting.stop() }
+                }
             }
         }
         .desktopForm()

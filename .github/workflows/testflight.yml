@@ -10,6 +10,8 @@ name: TestFlight
 #   ASC_ISSUER_ID   issuer ID of that key
 #   ASC_KEY_P8      the AuthKey_<id>.p8 file, base64-encoded
 #   APPLE_TEAM_ID   10-character Apple developer team ID
+# Optionally, to upload debug symbols to Sentry: the SENTRY_AUTH_TOKEN secret
+# and the SENTRY_ORG and SENTRY_PROJECT variables.
 # The bundle ID comes from APP_BUNDLE_ID in App/project.yml, or the optional
 # repository variable BUNDLE_ID. Without the secrets (forks, for example) the
 # job prints a notice and skips the remaining steps. See docs/RELEASING.md.
@@ -103,6 +105,25 @@ jobs:
             MARKETING_VERSION="$MARKETING" \
             CURRENT_PROJECT_VERSION="$BUILD" \
             -quiet 2>&1 | tee archive.log
+      - name: Upload debug symbols to Sentry
+        if: steps.config.outputs.ready == 'true'
+        env:
+          SENTRY_URL: https://sentry.vikpire.com/
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+        run: |
+          # Symbolicates crash reports. Optional: needs the SENTRY_AUTH_TOKEN
+          # secret and the SENTRY_ORG and SENTRY_PROJECT variables, and a
+          # failed upload doesn't stop the release.
+          if [ -z "$SENTRY_AUTH_TOKEN" ] || [ -z "$SENTRY_ORG" ] || [ -z "$SENTRY_PROJECT" ]; then
+            echo "::notice::Skipping the Sentry upload: set SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT in the prod environment."
+            exit 0
+          fi
+          if ! { brew install getsentry/tools/sentry-cli \
+            && sentry-cli debug-files upload "$RUNNER_TEMP/Multica.xcarchive/dSYMs"; }; then
+            echo "::warning::Uploading debug symbols to Sentry failed; crash reports from this build won't be symbolicated."
+          fi
       - name: Upload to App Store Connect
         if: steps.config.outputs.ready == 'true'
         run: |

@@ -177,7 +177,7 @@ jobs:
             -scheme MulticaMac \
             -destination 'platform=macOS' \
             -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
+            CODE_SIGNING_ALLOWED=NO SENTRY_DSN= SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
             -quiet 2>&1 | tee xcodebuild.log
       - name: Show compiler errors
         if: failure()
@@ -201,7 +201,7 @@ jobs:
             -destination 'generic/platform=macOS' \
             -derivedDataPath build-release \
             ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
-            CODE_SIGNING_ALLOWED=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
+            CODE_SIGNING_ALLOWED=NO SENTRY_DSN= SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
             -quiet 2>&1 | tee xcodebuild-release.log
           lipo build-release/Build/Products/Release/Multica.app/Contents/MacOS/Multica -verify_arch arm64 x86_64
           ditto -c -k --keepParent build-release/Build/Products/Release/Multica.app Multica-macOS-unsigned.zip
@@ -245,7 +245,7 @@ jobs:
           xcodebuild build-for-testing \
             -project App/Multica.xcodeproj -scheme MulticaMac \
             -destination 'platform=macOS' -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
+            CODE_SIGNING_ALLOWED=NO SENTRY_DSN= SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
             -quiet 2>&1 | tee xcodebuild.log
       - name: UI tour
         timeout-minutes: 20
@@ -302,7 +302,7 @@ jobs:
             -scheme Multica \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
+            CODE_SIGNING_ALLOWED=NO SENTRY_DSN= SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
             -quiet 2>&1 | tee xcodebuild.log
       - name: Show compiler errors
         if: failure()
