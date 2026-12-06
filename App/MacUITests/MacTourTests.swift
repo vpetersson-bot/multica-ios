@@ -254,21 +254,41 @@ final class MacTourTests: XCTestCase {
         XCTAssertEqual(
             mainWindows.count, 1,
             "Expected one main window, found \(app.windows.allElementsBoundByIndex.map(\.identifier))")
-        if let screen = NSScreen.screens.first {
-            // XCUITest frames have a top-left origin on the primary display; AppKit screen frames a bottom-left one.
-            let visible = screen.visibleFrame
-            let onScreen = CGRect(
-                x: visible.minX, y: screen.frame.maxY - visible.maxY, width: visible.width, height: visible.height)
-            let frame = window.frame
-            // The app reports its real NSWindow and visible frames (AppKit
-            // coordinates) in UI test launches; include them as ground truth.
-            let probe = window.descendants(matching: .any).matching(identifier: "debug.window-frame").firstMatch
-            let truth = probe.exists ? (probe.value as? String ?? "") : "no probe"
+        // The Dock's height as seen from the test runner can differ from what the
+        // app sees: on CI the runner's NSScreen.visibleFrame was 3 pt shorter
+        // (681 vs 684 pt) while the app's window exactly filled the app's own
+        // visible frame. So compare against the frame the app reports through
+        // its debug.window-frame probe, and only fall back to the runner's view,
+        // with a small tolerance, when the probe isn't there.
+        let probe = window.descendants(matching: .any).matching(identifier: "debug.window-frame").firstMatch
+        let report = probe.exists ? (probe.value as? String ?? "") : ""
+        let frame = window.frame
+        if let visible = Self.rect(named: "visible", in: report), let screen = Self.rect(named: "screen", in: report) {
             XCTAssertTrue(
-                onScreen.insetBy(dx: -1, dy: -1).contains(frame),
-                "Window frame \(frame) is not inside the screen's visible frame \(onScreen); app reports: \(truth)")
+                Self.topLeft(visible, in: screen).insetBy(dx: -1, dy: -1).contains(frame),
+                "Window frame \(frame) is not inside the app's visible frame; app reports: \(report)")
+        } else if let screen = NSScreen.screens.first {
+            XCTAssertTrue(
+                Self.topLeft(screen.visibleFrame, in: screen.frame).insetBy(dx: -4, dy: -4).contains(frame),
+                "Window frame \(frame) is not inside the screen's visible frame (no app probe)")
         }
         return window
+    }
+
+    /// AppKit rects have a bottom-left origin on the primary screen; XCUITest
+    /// frames a top-left one.
+    private static func topLeft(_ rect: CGRect, in screen: CGRect) -> CGRect {
+        CGRect(x: rect.minX, y: screen.maxY - rect.maxY, width: rect.width, height: rect.height)
+    }
+
+    /// Reads `name {{x, y}, {w, h}}` from the app's debug.window-frame value.
+    private static func rect(named name: String, in report: String) -> CGRect? {
+        guard let start = report.range(of: name + " {{") else { return nil }
+        let rest = report[start.upperBound...]
+        guard let end = rest.range(of: "}}") else { return nil }
+        let numbers = rest[..<end.lowerBound].split(whereSeparator: { ", {}".contains($0) }).compactMap { Double($0) }
+        guard numbers.count == 4 else { return nil }
+        return CGRect(x: numbers[0], y: numbers[1], width: numbers[2], height: numbers[3])
     }
 
     @MainActor
