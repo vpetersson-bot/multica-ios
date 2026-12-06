@@ -1,3 +1,4 @@
+import AppKit
 import XCTest
 
 /// Walks the Mac app against canned demo data (`-ui-demo`) and keeps a
@@ -22,17 +23,8 @@ final class MacTourTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-lastServerURL", "https://api.multica.ai"]
         app.launch()
-        let window = app.windows.firstMatch
-        // AppKit can restore the closed-window state left by the app unit tests.
-        // File > New Window is available even while signed out.
         app.activate()
-        if !window.waitForExistence(timeout: 2) {
-            app.typeKey("n", modifierFlags: [.command, .shift])
-        }
-        guard window.waitForExistence(timeout: 10) else {
-            keep(XCUIScreen.main.screenshot(), named: "mac-12-sign-in-no-window")
-            return XCTFail("Sign-in window did not open")
-        }
+        guard let window = launchWindow(of: app, screenshotName: "mac-12-sign-in-no-window") else { return }
         let email = app.textFields["sign-in.email"]
         guard email.waitForExistence(timeout: 10) else {
             snapshot(window, named: "mac-12-sign-in-missing")
@@ -231,38 +223,45 @@ final class MacTourTests: XCTestCase {
         snapshot(window, named: "mac-16-new-chat")
     }
 
-    /// Launches signed in against the demo data with one main window that
-    /// fits on screen. AppKit can restore the closed-window state left by the
-    /// app's unit tests, so File › New Window opens one when none appears, as
-    /// the sign-in test does. The default window (1180 pt) is wider than CI's
-    /// 1024 pt display, so Window › Zoom fits it to the screen when it overflows.
+    /// Launches signed in against the demo data and checks its main window.
     @MainActor
     private func launchDemo() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-demo"]
         app.launch()
         app.activate()
-        let window = app.windows.firstMatch
-        if !window.waitForExistence(timeout: 5) {
-            app.typeKey("n", modifierFlags: [.command, .shift])
-            _ = window.waitForExistence(timeout: 10)
-        }
-        guard window.exists else {
-            keep(XCUIScreen.main.screenshot(), named: "mac-no-window")
-            return app
-        }
-        let screen = XCUIScreen.main.screenshot().image.size
-        let frame = window.frame
-        if frame.minX < 0 || frame.minY < 0 || frame.maxX > screen.width || frame.maxY > screen.height {
-            app.menuBars.menuBarItems["Window"].click()
-            let zoom = app.menuBars.menuItems["Zoom"]
-            if zoom.waitForExistence(timeout: 2) {
-                zoom.click()
-            } else {
-                app.typeKey(.escape, modifierFlags: [])
-            }
-        }
+        _ = launchWindow(of: app, screenshotName: "mac-no-window")
         return app
+    }
+
+    /// The one main window a cold launch must open, which must also fit
+    /// inside the screen's visible frame (CI's display is 1024×768, narrower
+    /// than the default window). Fails and keeps a screenshot otherwise.
+    @MainActor
+    private func launchWindow(of app: XCUIApplication, screenshotName: String) -> XCUIElement? {
+        let window = app.windows.firstMatch
+        guard window.waitForExistence(timeout: 15) else {
+            keep(XCUIScreen.main.screenshot(), named: screenshotName)
+            XCTFail("No window opened at launch")
+            return nil
+        }
+        // Give AppKit a moment to finish restoring, so a late second window counts.
+        RunLoop.current.run(until: Date().addingTimeInterval(2))
+        let mainWindows = app.windows.matching(NSPredicate(format: "identifier BEGINSWITH %@", "main"))
+        XCTAssertEqual(
+            mainWindows.count, 1,
+            "Expected one main window, found \(app.windows.allElementsBoundByIndex.map(\.identifier))")
+        if let screen = NSScreen.screens.first {
+            // XCUITest frames have a top-left origin on the primary display; AppKit screen frames a bottom-left one.
+            let visible = screen.visibleFrame
+            let onScreen = CGRect(
+                x: visible.minX, y: screen.frame.maxY - visible.maxY, width: visible.width, height: visible.height)
+            let frame = window.frame
+            XCTAssertTrue(
+                onScreen.insetBy(dx: -1, dy: -1).contains(frame),
+                "Window frame \(frame) is not inside the screen's visible frame \(onScreen)")
+        }
+        return window
     }
 
     /// Clicks a sidebar row by its title. Shows the sidebar if it's collapsed,

@@ -5,6 +5,9 @@ import SwiftUI
 struct MulticaApp: App {
     @State private var model: AppModel
     @Environment(\.scenePhase) private var scenePhase
+    #if os(macOS)
+        @NSApplicationDelegateAdaptor(MacAppDelegate.self) private var appDelegate
+    #endif
 
     init() {
         let model = Self.makeModel()
@@ -52,6 +55,9 @@ struct MulticaApp: App {
                 Color.clear
             } else {
                 RootView()
+                    #if os(macOS)
+                        .countsAsMainWindow()
+                    #endif
                     .environment(model)
                     .environment(AppRouter.shared)
                     .task { if case .launching = model.phase { await model.restore() } }
@@ -83,6 +89,11 @@ struct MulticaApp: App {
         }
         #if os(macOS)
             .defaultSize(width: 1180, height: 780)
+            .defaultWindowPlacement { _, context in
+                Self.placement(width: 1180, height: 780, on: context.defaultDisplay)
+            }
+            // A launch with nothing restored opens one main window, never an issue window.
+            .defaultLaunchBehavior(.presented)
             .commands {
                 SidebarCommands()
                 MulticaCommands()
@@ -100,8 +111,29 @@ struct MulticaApp: App {
                     .environment(model)
             }
             .defaultSize(width: 760, height: 820)
+            .defaultWindowPlacement { _, context in
+                Self.placement(width: 760, height: 820, on: context.defaultDisplay)
+            }
+            .defaultLaunchBehavior(.suppressed)
         #endif
     }
+
+    #if os(macOS)
+        /// Title bar and toolbar, which sit outside a window's content size.
+        private static let windowChrome: CGFloat = 52
+
+        /// A new window's preferred content size, shrunk so the whole window
+        /// fits the display's visible area, centred in that area. Restored
+        /// windows keep their saved frames.
+        static func placement(width: CGFloat, height: CGFloat, on display: DisplayProxy) -> WindowPlacement {
+            let visible = display.visibleRect
+            let size = CGSize(width: min(width, visible.width), height: min(height, visible.height - windowChrome))
+            let origin = CGPoint(
+                x: visible.midX - size.width / 2,
+                y: visible.midY - (size.height + windowChrome) / 2)
+            return WindowPlacement(origin, size: size)
+        }
+    #endif
 }
 
 struct RootView: View {
