@@ -269,7 +269,8 @@ final class MacTourTests: XCTestCase {
     /// section switches never click a row that is off-screen.
     @MainActor
     private func select(_ app: XCUIApplication, _ title: String) {
-        let sidebar = app.outlines.firstMatch
+        // Grouped forms are outlines too, so ask for the sidebar by name.
+        let sidebar = app.outlines["Sidebar"]
         if !sidebar.waitForExistence(timeout: 5) || !sidebar.isHittable {
             // View › Show Sidebar.
             app.typeKey("s", modifierFlags: [.command, .control])

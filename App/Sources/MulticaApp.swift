@@ -119,18 +119,12 @@ struct MulticaApp: App {
     }
 
     #if os(macOS)
-        /// Title bar and toolbar, which sit outside a window's content size.
-        private static let windowChrome: CGFloat = 52
-
-        /// A new window's preferred content size, shrunk so the whole window
-        /// fits the display's visible area, centred in that area. Restored
-        /// windows keep their saved frames.
+        /// A new window's preferred size, shrunk to the display's visible area
+        /// and centred in it. Restored windows keep their saved frames.
         static func placement(width: CGFloat, height: CGFloat, on display: DisplayProxy) -> WindowPlacement {
             let visible = display.visibleRect
-            let size = CGSize(width: min(width, visible.width), height: min(height, visible.height - windowChrome))
-            let origin = CGPoint(
-                x: visible.midX - size.width / 2,
-                y: visible.midY - (size.height + windowChrome) / 2)
+            let size = CGSize(width: min(width, visible.width), height: min(height, visible.height))
+            let origin = CGPoint(x: visible.midX - size.width / 2, y: visible.midY - size.height / 2)
             return WindowPlacement(origin, size: size)
         }
     #endif
