@@ -278,36 +278,10 @@ final class DemoTourTests: XCTestCase {
         teamLink(app, "Docs").tap()
         XCTAssertTrue(find(app, "Welcome to Acme Docs").waitForExistence(timeout: 10))
         snapshot(app, named: "08i-docs")
-        // Known issue: on the largest iPads the folder tap doesn't navigate in
-        // UI tests; tracked separately. Scoped and non-strict, so only these
-        // steps are covered and it passes once fixed.
-        var opened = false
-        let openFolder = {
-            self.find(app, "Engineering").tap()
-            guard self.find(app, "iOS release checklist").waitForExistence(timeout: 10) else {
-                return XCTFail("The Engineering folder didn't open")
-            }
-            self.find(app, "iOS release checklist").tap()
-            XCTAssertTrue(self.find(app, "Before TestFlight").waitForExistence(timeout: 10))
-            opened = true
-        }
-        if UIDevice.current.userInterfaceIdiom == .pad {
-            XCTExpectFailure("Docs folder navigation on large iPads", options: .nonStrict(), failingBlock: openFolder)
-        } else {
-            openFolder()
-        }
-        guard opened else {
-            // Somewhere in Docs (the list, or the folder if it opened late): go
-            // back until the Team screen is showing, then carry on with the tour.
-            let teamRoot = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "All Agents"))
-            var backs = 0
-            let back = app.navigationBars.buttons["BackButton"]
-            while backs < 3 && waitForHittable(teamRoot, timeout: 1) == nil && back.exists {
-                back.tap()
-                backs += 1
-            }
-            return
-        }
+        find(app, "Engineering").tap()
+        XCTAssertTrue(find(app, "iOS release checklist").waitForExistence(timeout: 10))
+        find(app, "iOS release checklist").tap()
+        XCTAssertTrue(find(app, "Before TestFlight").waitForExistence(timeout: 10))
         snapshot(app, named: "08j-doc")
         button(app, "Edit").tap()
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "doc-editor").firstMatch.waitForExistence(timeout: 10))
