@@ -1,6 +1,10 @@
 import MulticaKit
 import SwiftUI
 
+#if os(macOS)
+    import AppKit
+#endif
+
 @main
 struct MulticaApp: App {
     @State private var model: AppModel
@@ -122,7 +126,15 @@ struct MulticaApp: App {
         /// A new window's preferred size, shrunk to the display's visible area
         /// and centred in it. Restored windows keep their saved frames.
         static func placement(width: CGFloat, height: CGFloat, on display: DisplayProxy) -> WindowPlacement {
-            let visible = display.visibleRect
+            // SwiftUI's visible rect can be a few points taller than AppKit's
+            // (e.g. 684 vs 681 pt on a 1024×768 display with the Dock shown),
+            // which put the window's bottom edge under the Dock. Use the smaller.
+            var visible = display.visibleRect
+            if let screen = NSScreen.screens.first(where: { $0.frame.size == display.bounds.size }) ?? NSScreen.main {
+                let appKit = screen.visibleFrame
+                visible.size.height = min(visible.height, appKit.height)
+                visible.size.width = min(visible.width, appKit.width)
+            }
             let size = CGSize(width: min(width, visible.width), height: min(height, visible.height))
             let origin = CGPoint(x: visible.midX - size.width / 2, y: visible.midY - size.height / 2)
             return WindowPlacement(origin, size: size)
