@@ -18,30 +18,33 @@ final class MacTourTests: XCTestCase {
         super.tearDown()
     }
 
+    /// Named to run first (XCTest orders methods alphabetically). After another
+    /// test, the relaunched app's accessibility tree can still describe that
+    /// test's last window, a chat titled "Plan the iPad layout", while the
+    /// screen shows the sign-in form, so the email field query finds nothing.
     @MainActor
-    func testSignInWindow() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-ui-testing", "-lastServerURL", "https://api.multica.ai"]
-        app.launch()
-        app.activate()
-        guard let window = launchWindow(of: app, screenshotName: "mac-12-sign-in-no-window") else { return }
-        let email = app.textFields["sign-in.email"]
+    func test0SignInWindow() {
+        var app = launchSignedOut()
+        guard var window = launchWindow(of: app, screenshotName: "mac-12-sign-in-no-window") else { return }
+        var email = app.textFields["sign-in.email"]
+        if !email.waitForExistence(timeout: 10) {
+            // Relaunch once to get a fresh accessibility tree.
+            app.terminate()
+            app = launchSignedOut()
+            guard let relaunched = launchWindow(of: app, screenshotName: "mac-12-sign-in-no-window") else { return }
+            window = relaunched
+            email = app.textFields["sign-in.email"]
+        }
         guard email.waitForExistence(timeout: 10) else {
             snapshot(window, named: "mac-12-sign-in-missing")
             return XCTFail("Sign-in email field did not appear")
         }
         XCTAssertEqual(email.placeholderValue, "you@company.com")
-        // Measure before moving focus: AppKit can restore a window from the
-        // previous test's launch, and after Tab the field query may resolve
-        // against that window instead and find nothing.
+        // No key events here: sending Tab to clear the focus ring for the
+        // screenshot intermittently failed with "not foreground" on CI even
+        // right after the app reported running in the foreground.
         let field = email.frame
         let frame = window.frame
-        // Tab only clears the focus ring for the screenshot, so skip it if the
-        // app can't be brought to the front.
-        app.activate()
-        if app.wait(for: .runningForeground, timeout: 5) {
-            app.typeKey(.tab, modifierFlags: [])
-        }
         snapshot(window, named: "mac-12-sign-in")
         XCTAssertLessThanOrEqual(field.width, 400)
         XCTAssertEqual(field.midX, frame.midX, accuracy: 24)
@@ -251,17 +254,50 @@ final class MacTourTests: XCTestCase {
         XCTAssertEqual(
             mainWindows.count, 1,
             "Expected one main window, found \(app.windows.allElementsBoundByIndex.map(\.identifier))")
-        if let screen = NSScreen.screens.first {
-            // XCUITest frames have a top-left origin on the primary display; AppKit screen frames a bottom-left one.
-            let visible = screen.visibleFrame
-            let onScreen = CGRect(
-                x: visible.minX, y: screen.frame.maxY - visible.maxY, width: visible.width, height: visible.height)
-            let frame = window.frame
+        // The Dock's height as seen from the test runner can differ from what the
+        // app sees: on CI the runner's NSScreen.visibleFrame was 3 pt shorter
+        // (681 vs 684 pt) while the app's window exactly filled the app's own
+        // visible frame. So compare against the frame the app reports through
+        // its debug.window-frame probe, and only fall back to the runner's view,
+        // with a small tolerance, when the probe isn't there.
+        let probe = window.descendants(matching: .any).matching(identifier: "debug.window-frame").firstMatch
+        let report = probe.exists ? (probe.value as? String ?? "") : ""
+        let frame = window.frame
+        if let visible = Self.rect(named: "visible", in: report), let screen = Self.rect(named: "screen", in: report) {
             XCTAssertTrue(
-                onScreen.insetBy(dx: -1, dy: -1).contains(frame),
-                "Window frame \(frame) is not inside the screen's visible frame \(onScreen)")
+                Self.topLeft(visible, in: screen).insetBy(dx: -1, dy: -1).contains(frame),
+                "Window frame \(frame) is not inside the app's visible frame; app reports: \(report)")
+        } else if let screen = NSScreen.screens.first {
+            XCTAssertTrue(
+                Self.topLeft(screen.visibleFrame, in: screen.frame).insetBy(dx: -4, dy: -4).contains(frame),
+                "Window frame \(frame) is not inside the screen's visible frame (no app probe)")
         }
         return window
+    }
+
+    /// AppKit rects have a bottom-left origin on the primary screen; XCUITest
+    /// frames a top-left one.
+    private static func topLeft(_ rect: CGRect, in screen: CGRect) -> CGRect {
+        CGRect(x: rect.minX, y: screen.maxY - rect.maxY, width: rect.width, height: rect.height)
+    }
+
+    /// Reads `name {{x, y}, {w, h}}` from the app's debug.window-frame value.
+    private static func rect(named name: String, in report: String) -> CGRect? {
+        guard let start = report.range(of: name + " {{") else { return nil }
+        let rest = report[start.upperBound...]
+        guard let end = rest.range(of: "}}") else { return nil }
+        let numbers = rest[..<end.lowerBound].split(whereSeparator: { ", {}".contains($0) }).compactMap { Double($0) }
+        guard numbers.count == 4 else { return nil }
+        return CGRect(x: numbers[0], y: numbers[1], width: numbers[2], height: numbers[3])
+    }
+
+    @MainActor
+    private func launchSignedOut() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing", "-lastServerURL", "https://api.multica.ai"]
+        app.launch()
+        app.activate()
+        return app
     }
 
     /// Clicks a sidebar row by its title. Shows the sidebar if it's collapsed,
