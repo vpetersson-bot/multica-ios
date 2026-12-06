@@ -39,17 +39,11 @@ final class MacTourTests: XCTestCase {
             return XCTFail("Sign-in email field did not appear")
         }
         XCTAssertEqual(email.placeholderValue, "you@company.com")
-        // Measure before moving focus: AppKit can restore a window from the
-        // previous test's launch, and after Tab the field query may resolve
-        // against that window instead and find nothing.
+        // No key events here: sending Tab to clear the focus ring for the
+        // screenshot intermittently failed with "not foreground" on CI even
+        // right after the app reported running in the foreground.
         let field = email.frame
         let frame = window.frame
-        // Tab only clears the focus ring for the screenshot, so skip it if the
-        // app can't be brought to the front.
-        app.activate()
-        if app.wait(for: .runningForeground, timeout: 5) {
-            app.typeKey(.tab, modifierFlags: [])
-        }
         snapshot(window, named: "mac-12-sign-in")
         XCTAssertLessThanOrEqual(field.width, 400)
         XCTAssertEqual(field.midX, frame.midX, accuracy: 24)
