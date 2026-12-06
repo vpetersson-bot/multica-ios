@@ -9,13 +9,72 @@ final class MacTourTests: XCTestCase {
     override func setUp() {
         // Keep going after a miss so one broken screen doesn't hide the rest.
         continueAfterFailure = true
+        // Start from no running app: a CI run's accessibility tree once listed
+        // elements from three app processes, and the newest launch then
+        // couldn't come to the front.
+        MainActor.assumeIsolated { Self.quitEveryInstance() }
     }
 
     override func tearDown() {
         // Quit after every test so the next one never starts while this app is
         // still frontmost with its windows open.
-        MainActor.assumeIsolated { XCUIApplication().terminate() }
+        MainActor.assumeIsolated { Self.quitEveryInstance() }
         super.tearDown()
+    }
+
+    /// Terminates the app XCUITest tracks and any other process with its
+    /// bundle identifier, then waits until none are left.
+    @MainActor
+    private static func quitEveryInstance() {
+        let app = XCUIApplication()
+        if app.state != .notRunning {
+            app.terminate()
+            _ = app.wait(for: .notRunning, timeout: 10)
+        }
+        // CI builds use the default bundle identifier (App/project.yml).
+        let deadline = Date().addingTimeInterval(10)
+        while Date() < deadline {
+            let running = NSRunningApplication.runningApplications(withBundleIdentifier: "com.vpetersson.multica")
+            if running.isEmpty { break }
+            running.forEach { $0.forceTerminate() }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        }
+    }
+
+    /// Brings the app to the front and waits until it is, activating once
+    /// more if the first request doesn't take.
+    @MainActor
+    private func bringToFront(_ app: XCUIApplication) {
+        guard app.state != .runningForeground else { return }
+        app.activate()
+        if !app.wait(for: .runningForeground, timeout: 5) {
+            app.activate()
+            _ = app.wait(for: .runningForeground, timeout: 5)
+        }
+    }
+
+    /// Clicks once the app is frontmost. A click that fails only because the
+    /// app isn't in the foreground (a CI flake) is retried once after
+    /// activating; any other failure is reported as usual.
+    @MainActor
+    private func click(_ element: XCUIElement, in app: XCUIApplication) {
+        bringToFront(app)
+        let notForeground = Flag()
+        let options = XCTExpectedFailure.Options()
+        options.isStrict = false
+        options.issueMatcher = { issue in
+            guard issue.compactDescription.contains("not foreground") else { return false }
+            notForeground.isSet = true
+            return true
+        }
+        XCTExpectFailure("The app may briefly lose the foreground on CI", options: options) {
+            element.click()
+        }
+        if notForeground.isSet {
+            app.activate()
+            _ = app.wait(for: .runningForeground, timeout: 5)
+            element.click()
+        }
     }
 
     /// Named to run first (XCTest orders methods alphabetically). After another
@@ -63,7 +122,7 @@ final class MacTourTests: XCTestCase {
         XCTAssertTrue(waitFor(app, "Inbox swipe actions feel sluggish", timeout: 15))
         snapshot(window, named: "mac-01-inbox")
 
-        find(app, "Design the issue detail screen").click()
+        click(find(app, "Design the issue detail screen"), in: app)
         XCTAssertTrue(waitFor(app, "ACME-3", timeout: 10))
         snapshot(window, named: "mac-02-issue-detail")
 
@@ -79,7 +138,7 @@ final class MacTourTests: XCTestCase {
         app.typeKey("k", modifierFlags: .command)
         let searchField = app.sheets.firstMatch.textFields["search-field"]
         if searchField.waitForExistence(timeout: 5) {
-            searchField.click()
+            click(searchField, in: app)
             // Key by key, like a person: the field must keep focus while
             // results replace the recent searches.
             for character in "Realtime" {
@@ -115,7 +174,7 @@ final class MacTourTests: XCTestCase {
 
         select(app, "Chat")
         XCTAssertTrue(waitFor(app, "Plan the iPad layout", timeout: 10))
-        find(app, "Plan the iPad layout").click()
+        click(find(app, "Plan the iPad layout"), in: app)
         XCTAssertTrue(waitFor(app, "How should the iPad layout work?", timeout: 10))
         snapshot(window, named: "mac-07-chat")
 
@@ -137,27 +196,27 @@ final class MacTourTests: XCTestCase {
         let app = launchDemo()
         XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 15))
         XCTAssertTrue(waitFor(app, "Inbox swipe actions feel sluggish", timeout: 15))
-        find(app, "Inbox swipe actions feel sluggish").click()
+        click(find(app, "Inbox swipe actions feel sluggish"), in: app)
         XCTAssertTrue(waitFor(app, "ACME-2"))
 
         select(app, "All Issues")
         XCTAssertTrue(waitFor(app, "Realtime reconnect drops events"))
-        find(app, "Realtime reconnect drops events").click()
+        click(find(app, "Realtime reconnect drops events"), in: app)
         XCTAssertTrue(waitFor(app, "ACME-4"))
 
         select(app, "Chat")
         XCTAssertTrue(waitFor(app, "Plan the iPad layout"))
-        find(app, "Plan the iPad layout").click()
+        click(find(app, "Plan the iPad layout"), in: app)
         XCTAssertTrue(waitFor(app, "How should the iPad layout work?"))
 
         select(app, "Team")
         XCTAssertTrue(waitFor(app, "Coding Agent"))
-        find(app, "Coding Agent").click()
+        click(find(app, "Coding Agent"), in: app)
         XCTAssertTrue(app.buttons["agent-edit"].waitForExistence(timeout: 10))
 
         select(app, "Autopilots")
         XCTAssertTrue(waitFor(app, "Nightly triage"))
-        find(app, "Nightly triage").click()
+        click(find(app, "Nightly triage"), in: app)
         XCTAssertTrue(waitFor(app, "Go through new bug reports"))
         // This pushes IssueRoute after AutopilotRoute in the SAME stack.
         let window = app.windows.firstMatch
@@ -175,6 +234,7 @@ final class MacTourTests: XCTestCase {
             snapshot(window, named: "mac-13b-autopilot-run-missing")
             return XCTFail("Autopilot run never became visible")
         }
+        bringToFront(app)
         run.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
         XCTAssertTrue(waitFor(app, "ACME-4"))
 
@@ -195,7 +255,7 @@ final class MacTourTests: XCTestCase {
 
         select(app, "Chat")
         XCTAssertTrue(waitFor(app, "Plan the iPad layout"))
-        find(app, "Plan the iPad layout").click()
+        click(find(app, "Plan the iPad layout"), in: app)
         XCTAssertTrue(waitFor(app, "How should the iPad layout work?"))
         app.open(URL(string: "multica://issue/i3")!)
         XCTAssertTrue(waitFor(app, "ACME-3", timeout: 15), "Cross-section deep link did not open its issue")
@@ -211,7 +271,7 @@ final class MacTourTests: XCTestCase {
         select(app, "Chat")
         XCTAssertTrue(waitFor(app, "Plan the iPad layout", timeout: 15))
 
-        app.buttons["New Chat"].firstMatch.click()
+        click(app.buttons["New Chat"].firstMatch, in: app)
         // The sheet used to collapse to zero height on the Mac, hiding every agent.
         let agent = app.buttons.matching(identifier: "agent-picker.row").firstMatch
         XCTAssertTrue(agent.waitForExistence(timeout: 10), "The agent picker shows no agents")
@@ -219,7 +279,7 @@ final class MacTourTests: XCTestCase {
         XCTAssertGreaterThan(agent.frame.height, 20)
         snapshot(window, named: "mac-15-new-chat-picker")
 
-        agent.click()
+        click(agent, in: app)
         XCTAssertTrue(
             app.descendants(matching: .any).matching(identifier: "chat-composer").firstMatch.waitForExistence(timeout: 10),
             "Picking an agent did not open a chat")
@@ -232,7 +292,7 @@ final class MacTourTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-demo"]
         app.launch()
-        app.activate()
+        bringToFront(app)
         _ = launchWindow(of: app, screenshotName: "mac-no-window")
         return app
     }
@@ -296,7 +356,7 @@ final class MacTourTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-lastServerURL", "https://api.multica.ai"]
         app.launch()
-        app.activate()
+        bringToFront(app)
         return app
     }
 
@@ -315,7 +375,7 @@ final class MacTourTests: XCTestCase {
         // A row with a badge has its title as the label and the count as the value.
         let text = sidebar.staticTexts.matching(NSPredicate(format: "value == %@ OR label == %@", title, title)).firstMatch
         guard text.waitForExistence(timeout: 5) else {
-            find(app, title).click()
+            click(find(app, title), in: app)
             return
         }
         var attempts = 0
@@ -326,7 +386,7 @@ final class MacTourTests: XCTestCase {
             attempts += 1
         }
         XCTAssertTrue(text.isHittable, "Sidebar row \(title) is not on screen")
-        text.click()
+        click(text, in: app)
     }
 
     /// The first element showing `text`. On macOS a text's content is its
@@ -374,4 +434,9 @@ final class MacTourTests: XCTestCase {
             try? screenshot.pngRepresentation.write(to: URL(fileURLWithPath: directory).appendingPathComponent("\(name).png"))
         }
     }
+}
+
+/// A flag an expected-failure matcher can set from its closure.
+private final class Flag: @unchecked Sendable {
+    var isSet = false
 }
