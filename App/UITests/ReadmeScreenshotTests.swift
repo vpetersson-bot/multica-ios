@@ -17,7 +17,7 @@ final class ReadmeScreenshotTests: XCTestCase {
     func testReadmeScreens() {
         // Portrait: the simulator crops landscape screenshots.
         if UIDevice.current.userInterfaceIdiom == .pad {
-            tour(appearance: "light", prefix: "readme-ipad", showSidebar: true)
+            tour(appearance: "light", prefix: "readme-ipad")
         } else {
             tour(appearance: "light", prefix: "readme-light")
             tour(appearance: "dark", prefix: "readme-dark")
@@ -25,7 +25,7 @@ final class ReadmeScreenshotTests: XCTestCase {
     }
 
     @MainActor
-    private func tour(appearance: String, prefix: String, showSidebar: Bool = false) {
+    private func tour(appearance: String, prefix: String) {
         let app = XCUIApplication()
         // Sets the app's own Appearance preference (`@AppStorage("appearance")`)
         // through the arguments domain; the simulator's system setting is unreliable.
@@ -36,19 +36,10 @@ final class ReadmeScreenshotTests: XCTestCase {
         XCTAssertTrue(find(app, "Inbox swipe actions feel sluggish").waitForExistence(timeout: 15))
         settledSnapshot(app, named: "\(prefix)-1-inbox")
 
-        // Known issue: on the largest iPads the row tap sometimes doesn't open
-        // the issue in UI tests; tracked separately. Scoped and non-strict.
-        let openIssue = {
-            self.find(app, "Design the issue detail screen").tap()
-            XCTAssertTrue(app.navigationBars["ACME-3"].waitForExistence(timeout: 10))
-            let run = self.scrollTo(app, "Tighten the property chip spacing")
-            XCTAssertTrue(run.waitForExistence(timeout: 10))
-        }
-        if showSidebar {
-            XCTExpectFailure("Opening an inbox row on large iPads", options: .nonStrict(), failingBlock: openIssue)
-        } else {
-            openIssue()
-        }
+        find(app, "Design the issue detail screen").tap()
+        XCTAssertTrue(app.navigationBars["ACME-3"].waitForExistence(timeout: 10))
+        let run = scrollTo(app, "Tighten the property chip spacing")
+        XCTAssertTrue(run.waitForExistence(timeout: 10))
         settledSnapshot(app, named: "\(prefix)-2-issue")
         goBackIfStacked(app)
 
