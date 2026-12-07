@@ -16,7 +16,9 @@ jobs:
     # arm64: the Intel simulators kept failing to start (AX timeouts). If the
     # arm64 queue gets too long again, switch this back to macos-15-intel.
     runs-on: macos-15
-    timeout-minutes: 120
+    # Pull requests run one screen class per family; master runs all six in a
+    # row, with a start-up retry each, which can take over two hours.
+    timeout-minutes: ${{ github.ref == 'refs/heads/master' && 300 || 120 }}
     env:
       UI_TEST_RUNTIME_VERSION: '26.2'
       UI_TEST_CLASSES: ${{ github.ref != 'refs/heads/master' && (inputs.family == 'iphone' && 'iphone-pro' || 'ipad-pro-11') || '' }}
