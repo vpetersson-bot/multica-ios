@@ -42,7 +42,7 @@ jobs:
             -scheme Multica \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_ALLOWED=NO SENTRY_DSN= \
             -quiet 2>&1 | tee xcodebuild.log
       - name: UI tests (${{ env.UI_TEST_CLASSES || format('every supported {0} screen class', inputs.family) }})
         run: scripts/ui-test-devices.sh ${{ inputs.family }}

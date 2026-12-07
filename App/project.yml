@@ -19,9 +19,16 @@ settings:
     APP_BUNDLE_ID: com.vpetersson.multica
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     SWIFT_STRICT_CONCURRENCY: complete
+    # Our targets (app, widgets, test bundles, Mac) build warning-free. Set here
+    # rather than on the xcodebuild command line, which would also apply it to
+    # Swift package targets such as Sentry's, some of which suppress warnings.
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
 packages:
   MulticaKit:
     path: ..
+  Sentry:
+    url: https://github.com/getsentry/sentry-cocoa
+    from: 8.58.4
 targets:
   # One multiplatform target: the same sources build the iOS app and the
   # native macOS app (not Mac Catalyst). Platform differences live behind
@@ -35,6 +42,9 @@ targets:
       - path: Resources
     dependencies:
       - package: MulticaKit
+      # Crash and error reports; the widgets don't report.
+      - package: Sentry
+        product: Sentry
       # Widgets are an iOS app extension; the Mac app doesn't embed them.
       - target: MulticaWidgets
         destinationFilters: [iOS]
@@ -49,6 +59,8 @@ targets:
         CFBundleDisplayName: Multica
         CFBundleLocalizations: [en, zh-Hans]
         MulticaAppGroup: group.$(APP_BUNDLE_ID)
+        # Where crash reports go; empty turns them off (see CrashReporting.swift).
+        SentryDSN: $(SENTRY_DSN)
         # multica:// links: the same scheme as the desktop app, also the
         # callback of the web sign-in hand-off.
         CFBundleURLTypes:
@@ -81,6 +93,9 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
         TARGETED_DEVICE_FAMILY: "1,2"
+        # A DSN only lets a client send events, so it is safe to publish. CI
+        # builds pass SENTRY_DSN= to send nothing; forks can do the same.
+        SENTRY_DSN: https://2cf9323ef68a2d896fdbd6bdc453c8a7@sentry.vikpire.com/12
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         CODE_SIGN_STYLE: Automatic

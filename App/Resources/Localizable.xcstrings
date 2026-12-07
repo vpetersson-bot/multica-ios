@@ -2671,6 +2671,16 @@
         }
       }
     },
+    "Crash and error reports help fix problems in the app. They include the app version, device model and system version, but not your name, email or account." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "崩溃和错误报告有助于修复应用中的问题。报告包含应用版本、设备型号和系统版本，但不包含你的姓名、邮箱或账户。"
+          }
+        }
+      }
+    },
     "Create" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8797,6 +8807,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "发送"
+          }
+        }
+      }
+    },
+    "Send Crash Reports" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发送崩溃报告"
           }
         }
       }

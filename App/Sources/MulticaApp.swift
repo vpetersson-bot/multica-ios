@@ -17,6 +17,7 @@ struct MulticaApp: App {
         let model = Self.makeModel()
         _model = State(initialValue: model)
         guard !Self.isHostingUnitTests else { return }
+        CrashReporting.start()
         // Created here rather than in a view so background launches (app
         // refresh, notification actions) find them before any scene appears.
         AppRouter.shared.attach(model)

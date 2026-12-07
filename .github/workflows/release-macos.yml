@@ -12,6 +12,8 @@ name: Release · macOS
 #                   Developer ID signing needs)
 #   ASC_ISSUER_ID   issuer ID of that key
 #   ASC_KEY_P8      the AuthKey_<id>.p8 file, base64-encoded
+# Optionally, to upload debug symbols to Sentry: the SENTRY_AUTH_TOKEN secret
+# and the SENTRY_ORG and SENTRY_PROJECT variables.
 # Without them (forks, or before they are added) the job prints a notice and
 # stops successfully. The bundle ID defaults to com.vpetersson.multica; set the
 # MULTICA_BUNDLE_ID variable to change it.
@@ -108,6 +110,25 @@ jobs:
             MARKETING_VERSION="$MARKETING" \
             CURRENT_PROJECT_VERSION="$BUILD" \
             -quiet 2>&1 | tee archive.log
+      - name: Upload debug symbols to Sentry
+        if: steps.config.outputs.ready == 'true'
+        env:
+          SENTRY_URL: https://sentry.vikpire.com/
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+        run: |
+          # Symbolicates crash reports. Optional: needs the SENTRY_AUTH_TOKEN
+          # secret and the SENTRY_ORG and SENTRY_PROJECT variables, and a
+          # failed upload doesn't stop the release.
+          if [ -z "$SENTRY_AUTH_TOKEN" ] || [ -z "$SENTRY_ORG" ] || [ -z "$SENTRY_PROJECT" ]; then
+            echo "::notice::Skipping the Sentry upload: set SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT in the prod environment."
+            exit 0
+          fi
+          if ! { brew install getsentry/tools/sentry-cli \
+            && sentry-cli debug-files upload "$RUNNER_TEMP/Multica.xcarchive/dSYMs"; }; then
+            echo "::warning::Uploading debug symbols to Sentry failed; crash reports from this build won't be symbolicated."
+          fi
       - name: Export with Developer ID
         if: steps.config.outputs.ready == 'true'
         run: |
