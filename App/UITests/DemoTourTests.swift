@@ -298,7 +298,9 @@ final class DemoTourTests: XCTestCase {
     @MainActor
     private func visitAutopilot(_ app: XCUIApplication) {
         find(app, "Nightly triage").tap()
-        XCTAssertTrue(find(app, "Go through new bug reports").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Nightly triage"].waitForExistence(timeout: 10))
+        // The instructions follow the settings rows, below the fold on small iPhones.
+        XCTAssertTrue(scrollTo(app, "Go through new bug reports").exists)
         // Triggers sit below the fold.
         XCTAssertTrue(scrollTo(app, "Bug form").exists)
         snapshot(app, named: "09b-autopilot")
@@ -517,8 +519,14 @@ final class DemoTourTests: XCTestCase {
         // issue detail, so keep scrolling until the element is clear of it.
         var element = find(app, text, wait: 0)
         var attempts = 0
-        while attempts < 8 && !(element.isHittable && element.frame.maxY < app.windows.firstMatch.frame.height * 0.75) {
-            app.swipeUp()
+        // Short, held drags rather than swipes: a swipe's momentum can carry a
+        // row from below the fold past the top on small iPhones, and lists
+        // drop rows that scroll out of view.
+        let window = app.windows.firstMatch
+        let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+        let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+        while attempts < 16 && !(element.isHittable && element.frame.maxY < window.frame.height * 0.75) {
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
             attempts += 1
             element = find(app, text, wait: 0)
         }
