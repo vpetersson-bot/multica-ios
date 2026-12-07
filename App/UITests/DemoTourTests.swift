@@ -248,7 +248,8 @@ final class DemoTourTests: XCTestCase {
         goBack(app)
         tapRow(app, "Custom Runtimes")
         tapRow(app, "Claude Sandbox")
-        XCTAssertTrue(find(app, "claude-sandbox").waitForExistence(timeout: 10))
+        // The list row also reads "claude-sandbox"; the title proves the detail opened.
+        XCTAssertTrue(app.navigationBars["Claude Sandbox"].waitForExistence(timeout: 10))
         snapshot(app, named: "08g2-custom-runtime")
         goBack(app)
         goBack(app)
@@ -581,7 +582,11 @@ final class DemoTourTests: XCTestCase {
             snapshot(app, named: "row-missing-\(text)")
             return XCTFail("No visible row for \(text)", file: file, line: line)
         }
-        target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        // Tap a window point rather than one relative to the row: XCUITest
+        // looks the row up again after the tap, and once the tap has pushed
+        // the next screen the row can already be gone, failing a tap that worked.
+        let frame = target.frame
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
     }
 
     /// The first on-screen button with this label, skipping hidden copies.
