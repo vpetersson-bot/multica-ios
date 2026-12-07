@@ -66,19 +66,16 @@ final class ImageViewerTests: XCTestCase {
         let surface = canvas.exists ? canvas : viewer
         var dismissed = false
         for _ in 0..<3 where timeLeft {
+            // Quick Look hides its controls after a few seconds. Don't tap the
+            // image to bring them back: on iPad (10th generation) that tap
+            // leaves the app's main thread busy for minutes, every query times
+            // out, and the test is killed. Swipe the viewer down instead.
             if let close = firstHittable(dismiss) ?? firstHittable(closeAnywhere) {
                 close.tap()
-            } else if viewer.exists, viewer.isHittable {
-                // A tap may reveal the overlay, but the gesture fallback does
-                // not depend on the controls being exposed to accessibility.
-                // The Image node can be a non-hittable Live Text subject
-                // ("Liftable subject available"), so tap the canvas coordinate.
-                surface.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-                if let close = waitForHittable(dismiss, timeout: 1) { close.tap() }
-            }
-            if waitForDismissal(viewer, issueActions: issueActions, timeout: 1) {
-                dismissed = true
-                break
+                if waitForDismissal(viewer, issueActions: issueActions, timeout: 1) {
+                    dismissed = true
+                    break
+                }
             }
             if viewer.exists, viewer.isHittable {
                 // Start inside the rendered image, rather than swiping the
