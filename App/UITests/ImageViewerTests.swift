@@ -2,11 +2,36 @@ import XCTest
 
 /// Tapping an image in a comment opens the native full-screen viewer (Quick Look).
 final class ImageViewerTests: XCTestCase {
+    /// Where the app writes main-thread backtraces when it stalls (the Debug-only
+    /// `MainThreadWatchdog`). The simulator's shared folder is visible to both.
+    private let stallLog: URL = {
+        let shared = ProcessInfo.processInfo.environment["SIMULATOR_SHARED_RESOURCES_DIRECTORY"] ?? NSTemporaryDirectory()
+        return URL(fileURLWithPath: shared).appendingPathComponent("multica-main-thread-stalls.txt")
+    }()
+
     override func setUp() {
         continueAfterFailure = false
         // Quick Look can keep the app from idling, which makes every query slow.
         // Fail within minutes instead of running into the 15-minute default.
         executionTimeAllowance = 300
+        try? FileManager.default.removeItem(at: stallLog)
+    }
+
+    /// On failure, keeps where the app's main thread was stuck, if it stalled:
+    /// in the result bundle and, on CI, with the screenshots.
+    override func tearDown() {
+        if testRun?.hasSucceeded == false, let text = try? String(contentsOf: stallLog, encoding: .utf8), !text.isEmpty {
+            let attachment = XCTAttachment(string: text)
+            attachment.name = "main-thread-stalls"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+            if let directory = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"], !directory.isEmpty {
+                let copy = URL(fileURLWithPath: directory).appendingPathComponent("main-thread-stalls.txt")
+                try? FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
+                try? text.write(to: copy, atomically: true, encoding: .utf8)
+            }
+        }
+        super.tearDown()
     }
 
     /// Every loop below stops at this point, so the test can't spin forever.
@@ -17,8 +42,13 @@ final class ImageViewerTests: XCTestCase {
     func testTappingACommentImageOpensTheViewer() {
         deadline = Date().addingTimeInterval(180)
         let app = XCUIApplication()
-        app.launchArguments = ["-ui-demo"]
+        // -ui-testing turns on the main-thread watchdog; the demo data still applies.
+        app.launchArguments = ["-ui-demo", "-ui-testing"]
+        app.launchEnvironment["MULTICA_STALL_LOG"] = stallLog.path
         app.launch()
+        XCTAssertTrue(
+            (try? String(contentsOf: stallLog, encoding: .utf8))?.hasPrefix("Watching") == true,
+            "The app's main-thread watchdog didn't start or can't write \(stallLog.path)")
 
         let issue = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS %@", "Design the issue detail screen"))
