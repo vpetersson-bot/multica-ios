@@ -15,20 +15,19 @@ import SwiftUI
 @Observable
 final class ImagePreviewer {
     var selection: URL?
-    private var onScreen: [ImageSource] = []
-    private var files: [ImageSource: URL] = [:]
-    private var loads: [ImageSource: Task<URL?, Never>] = [:]
+    /// The images Quick Look swipes through, fixed when it opens.
+    private(set) var items: [URL] = []
+    // Bookkeeping that changes as images scroll, load, and hide behind Quick
+    // Look. The host at the root of the window observes this object, so
+    // observing these made every change re-render the window and hand
+    // Quick Look a new item list while it was on screen, which hung the app.
+    @ObservationIgnored private var onScreen: [ImageSource] = []
+    @ObservationIgnored private var files: [ImageSource: URL] = [:]
+    @ObservationIgnored private var loads: [ImageSource: Task<URL?, Never>] = [:]
     private let api: APIClient
 
     init(api: APIClient) {
         self.api = api
-    }
-
-    /// The images on screen, in the order they appeared, for swiping in Quick Look.
-    var gallery: [URL] {
-        var urls = onScreen.compactMap { files[$0] }
-        if let selection, !urls.contains(selection) { urls.append(selection) }
-        return urls
     }
 
     func appeared(_ source: ImageSource) {
@@ -55,8 +54,14 @@ final class ImagePreviewer {
         return url
     }
 
+    /// Opens Quick Look on this image, with the other images on screen, in the
+    /// order they appeared, to swipe through.
     func open(_ source: ImageSource, name: String) async {
-        if let url = await file(for: source, name: name) { selection = url }
+        guard let url = await file(for: source, name: name) else { return }
+        var urls = onScreen.compactMap { files[$0] }
+        if !urls.contains(url) { urls.append(url) }
+        items = urls
+        selection = url
     }
 
     /// Writes into a folder per image so names can repeat, with an extension
@@ -99,7 +104,7 @@ private struct ImagePreviewHost: ViewModifier {
             .environment(previewer)
             .quickLookPreview(
                 Binding(get: { previewer?.selection }, set: { previewer?.selection = $0 }),
-                in: previewer?.gallery ?? []
+                in: previewer?.items ?? []
             )
             .task {
                 if previewer == nil { previewer = ImagePreviewer(api: session.api) }
